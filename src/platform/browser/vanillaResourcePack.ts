@@ -107,13 +107,13 @@ function drawTileIntoRgba(
   atlasHeight: number,
   uv: [number, number, number, number],
   bitmap: ImageBitmap | HTMLImageElement
-): void {
-  if (typeof document === "undefined") return;
+): boolean {
+  if (typeof document === "undefined") return false;
   const canvas = document.createElement("canvas");
   canvas.width = TILE_SIZE;
   canvas.height = TILE_SIZE;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return false;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, TILE_SIZE, TILE_SIZE);
   ctx.drawImage(bitmap, 0, 0, TILE_SIZE, TILE_SIZE);
@@ -134,6 +134,7 @@ function drawTileIntoRgba(
       targetRgba[dstIdx + 3] = imgData[srcIdx + 3];
     }
   }
+  return true;
 }
 
 function loadImage(url: string): Promise<HTMLImageElement | null> {
@@ -176,8 +177,7 @@ export async function loadVanillaAtlasFromCdn(
         const url = `https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/${version}/assets/minecraft/textures/block/${mcFile}.png`;
         const img = await loadImage(url);
         if (img) {
-          drawTileIntoRgba(rgba, base.width, base.height, uv, img);
-          loadedCount++;
+          if (drawTileIntoRgba(rgba, base.width, base.height, uv, img)) loadedCount++;
         }
       })
     );
@@ -223,9 +223,9 @@ export async function loadVanillaAtlasFromZip(
       copy.set(pngBytes);
       const blob = new Blob([copy.buffer], { type: "image/png" });
       const bitmap = await createImageBitmap(blob);
-      drawTileIntoRgba(rgba, base.width, base.height, uv, bitmap);
+      const drawn = drawTileIntoRgba(rgba, base.width, base.height, uv, bitmap);
       bitmap.close();
-      loadedCount++;
+      if (drawn) loadedCount++;
     } catch {
       // skip invalid png entry
     }
