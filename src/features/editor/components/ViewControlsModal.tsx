@@ -6,6 +6,7 @@ import {
   CONTROL_PRESETS,
   ControlPresetId,
   ControlsConfig,
+  isReservedCameraKey,
   KeyBindings,
   PanBindingMode,
   RotateMouseButton,
@@ -25,7 +26,6 @@ const KEY_LABELS: Array<{ key: keyof KeyBindings; label: string }> = [
   { key: "rotate_cw", label: "Rotate Selection CW" },
   { key: "delete_selected", label: "Delete Selection" },
   { key: "toggle_scope", label: "Toggle 表面 / 實心" },
-  { key: "toggle_fly", label: "Toggle Orbit / Fly" },
   { key: "toggle_ortho", label: "Toggle Persp / Ortho" },
   { key: "toggle_grid", label: "Toggle World Grid" },
   { key: "toggle_wireframe", label: "Toggle Wireframe" },
@@ -51,6 +51,8 @@ export function ViewControlsModal() {
         setCapturingKey(null);
         return;
       }
+      // WASD, space and shift move the camera; they cannot be bound to tools.
+      if (isReservedCameraKey(e.key)) return;
       const nextKey = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       setControlsConfig({
         keyBindings: {
@@ -208,7 +210,7 @@ export function ViewControlsModal() {
                 </label>
 
                 <label className="flex items-center justify-between rounded-lg bg-[#14161a] px-2.5 py-2 cursor-pointer">
-                  <span className="font-semibold">Continuous Drag Paint</span>
+                  <span className="font-semibold">粉刷時連續塗刷</span>
                   <input
                     type="checkbox"
                     checked={controlsConfig.continuousDragPaint}
@@ -222,7 +224,7 @@ export function ViewControlsModal() {
                 <div className="col-span-2 space-y-1">
                   <div className="flex justify-between text-[11px]">
                     <span className="font-semibold text-[#9ca3af]">
-                      Fly Mode Speed (WASD + Q/E)
+                      移動速度（WASD／空白鍵／Shift）
                     </span>
                     <span className="font-bold text-white">
                       {controlsConfig.flySpeed} blk/s

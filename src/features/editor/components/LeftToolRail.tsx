@@ -38,16 +38,16 @@ const TOOL_GROUPS: Array<{
   {
     group: "選取與變換",
     items: [
-      { id: "select", label: "選取 (Select)", shortcut: "Q", Icon: MousePointer },
+      { id: "select", label: "選取 (Select)", shortcut: "1", Icon: MousePointer },
       { id: "box_select", label: "範圍選取 (Box Select)", shortcut: "B", Icon: BoxSelect },
-      { id: "move", label: "移動 (Move)", shortcut: "2", Icon: Move },
-      { id: "rotate", label: "旋轉 (Rotate)", shortcut: "E", Icon: RotateCw },
+      { id: "move", label: "移動 (Move)", shortcut: "", Icon: Move },
+      { id: "rotate", label: "旋轉 (Rotate)", shortcut: "", Icon: RotateCw },
     ],
   },
   {
     group: "建造與編輯",
     items: [
-      { id: "place", label: "放置結構 (Place)", shortcut: "1", Icon: PlusSquare },
+      { id: "place", label: "放置結構 (Place)", shortcut: "2", Icon: PlusSquare },
       { id: "erase_block", label: "擦除結構 (Erase Block)", shortcut: "3", Icon: Eraser },
       { id: "erase_face", label: "擦除面 (Erase Face)", shortcut: "4", Icon: Scissors },
       { id: "paint_style", label: "粉刷風格 (Paint Style)", shortcut: "5", Icon: Paintbrush },
@@ -59,7 +59,7 @@ const TOOL_GROUPS: Array<{
       {
         id: "generate_cluster",
         label: "建築群生成 [實驗性] (Cluster)",
-        shortcut: "7",
+        shortcut: "6",
         Icon: Sparkles,
         badge: "EXP",
       },
@@ -97,7 +97,7 @@ export function LeftToolRail({
                   <button
                     key={id}
                     type="button"
-                    title={`${label} (${shortcut})`}
+                    title={shortcut ? `${label} (${shortcut})` : label}
                     onClick={() => onSelectOperation(id)}
                     className={`relative flex items-center rounded-lg transition-colors cursor-pointer ${
                       expanded
@@ -115,7 +115,7 @@ export function LeftToolRail({
                       <Icon className="h-4 w-4 shrink-0" />
                       {expanded && <span className="truncate">{label.replace(/\s*\(.*?\)/, "")}</span>}
                     </span>
-                    {expanded ? (
+                    {!shortcut ? null : expanded ? (
                       <span className="ml-1 shrink-0 rounded bg-black/25 px-1 text-[9px] font-bold opacity-80">
                         {shortcut}
                       </span>
