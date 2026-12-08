@@ -1,0 +1,12 @@
+{
+  // Type-checks src/engine/ without DOM typings so the engine stays runnable in
+  // Web Workers and Node. Any use of window/document/localStorage fails here.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "webworker"],
+    "incremental": false,
+    "plugins": []
+  },
+  "include": ["src/engine/**/*.ts"],
+  "exclude": ["node_modules"]
+}

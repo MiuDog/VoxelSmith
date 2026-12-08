@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { buildProceduralAtlas } from "../blocks/proceduralAtlas";
-import { parseStructureNbt } from "../exporters/nbtReader";
-import { exportStructureNbt } from "../exporters/structureNbtExporter";
+import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
+import { parseStructureNbt } from "@/engine/formats/nbt/nbtReader";
+import { exportStructureNbt } from "@/engine/formats/exporters/structureNbtExporter";
 import {
   CLUSTER_PRESETS,
   DEFAULT_CLUSTER_OPTIONS,
   generateBuildingCluster,
-} from "../generator/clusterGenerator";
-import { createEmptyTownDocument, TownCommandBus } from "../macro/macroGrid";
-import { meshVoxelGrid } from "../mesher/voxelMesher";
-import { solveTown } from "../solver/solveTown";
-import { WORLD_HERITAGE_STRUCTURE_TYPES } from "../solver/worldHeritageStructures";
-import { validatePlacement } from "../structures/constraintValidator";
+} from "@/engine/cluster/clusterGenerator";
+import { createEmptyTownDocument, TownCommandBus } from "@/engine/document/macroGrid";
+import { meshVoxelGrid } from "@/engine/meshing/voxelMesher";
+import { solveTown } from "@/engine/pipeline/solveTown";
+import { WORLD_HERITAGE_STRUCTURE_TYPES } from "@/engine/generators/worldHeritageStructures";
+import { validatePlacement } from "@/engine/structures/constraintValidator";
 import {
   exportStructureAsPackBundle,
   exportStructurePackZip,
@@ -21,8 +21,8 @@ import {
   listStructures,
   listStructuresByCategory,
   STRUCTURE_CATEGORIES,
-} from "../structures/structureRegistry";
-import { listStylePacks } from "../styles/styleRegistry";
+} from "@/engine/structures/structureRegistry";
+import { listStylePacks } from "@/engine/styles/styleRegistry";
 
 describe("Categorized Structure Registry & Constraints", () => {
   it("has 6 categories with at least 5 structures each (42 total including World Heritage pack)", () => {

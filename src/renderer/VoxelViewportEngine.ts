@@ -1,28 +1,12 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { buildProceduralAtlas } from "../engine/blocks/proceduralAtlas";
+import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
 import {
   ControlsConfig,
   DEFAULT_CONTROLS_CONFIG,
-} from "../engine/settings/controlsConfig";
-import {
-  BakeResult,
-  CameraNavMode,
-  CameraProjection,
-  CameraViewPreset,
-  CoreBrushType,
-  EditorOperation,
-  GridConfig,
-  MacroCell,
-  MeshData,
-  SeasonMode,
-  StairNode,
-  StructureDefinition,
-  StyleBrushSettings,
-  ToolType,
-  ViewportCursorInfo,
-  ViewportShading,
-} from "../engine/types";
+} from "@/shared/settings/controlsConfig";
+import { BakeResult, CoreBrushType, GridConfig, MacroCell, MeshData, SeasonMode, StairNode, StructureDefinition } from "@/engine/core/types";
+import { CameraNavMode, CameraProjection, CameraViewPreset, EditorOperation, StyleBrushSettings, ToolType, ViewportCursorInfo, ViewportShading } from "@/shared/types/editor";
 import { GridCursorOverlay, HoverTarget, StyleHoverTarget } from "./GridCursorOverlay";
 import { MeadowGroundSystem } from "./MeadowGroundSystem";
 import { createVoxelMaterial } from "./shaders/voxelShader";

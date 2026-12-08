@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildProceduralAtlas } from "../blocks/proceduralAtlas";
-import { meshVoxelGrid } from "../mesher/voxelMesher";
-import { getExamplePreset } from "../presets/exampleTowns";
-import { solveTown } from "../solver/solveTown";
+import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
+import { meshVoxelGrid } from "@/engine/meshing/voxelMesher";
+import { getExamplePreset } from "@/engine/presets/exampleTowns";
+import { solveTown } from "@/engine/pipeline/solveTown";
 
 describe("VoxelMesher", () => {
   it("culls interior faces, emits finite geometry, and packs bakeUvs in [0, 1]", () => {

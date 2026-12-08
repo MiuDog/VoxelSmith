@@ -1,15 +1,9 @@
 import { unzipSync, zipSync } from "fflate";
-import builtinPackJson from "../../data/structurePacks/builtinStructures.json";
-import worldHeritagePackJson from "../../data/structurePacks/worldHeritageStructures.json";
-import { base64ToBytes, bytesToBase64, parseStructureNbt } from "../exporters/nbtReader";
-import { exportStructureNbt } from "../exporters/structureNbtExporter";
-import {
-  MinecraftVersion,
-  StructureCategory,
-  StructureDefinition,
-  StructurePackBundle,
-  VoxelGrid,
-} from "../types";
+import builtinPackJson from "@/data/structurePacks/builtinStructures.json";
+import worldHeritagePackJson from "@/data/structurePacks/worldHeritageStructures.json";
+import { base64ToBytes, bytesToBase64, parseStructureNbt } from "@/engine/formats/nbt/nbtReader";
+import { exportStructureNbt } from "@/engine/formats/exporters/structureNbtExporter";
+import { MinecraftVersion, StructureCategory, StructureDefinition, StructurePackBundle, VoxelGrid } from "@/engine/core/types";
 
 export interface StructureCategoryMeta {
   id: StructureCategory;
@@ -27,7 +21,6 @@ export const STRUCTURE_CATEGORIES: StructureCategoryMeta[] = [
   { id: "civic_plaza", label: "廣場與庭園", labelEn: "Civic & Plaza", accentColor: "#14b8a6" },
 ];
 
-const CUSTOM_PACKS_STORAGE_KEY = "voxelsmith:custom-structure-packs:v1";
 
 const builtinBundle = builtinPackJson as unknown as StructurePackBundle;
 const worldHeritageBundle = worldHeritagePackJson as unknown as StructurePackBundle;
@@ -42,39 +35,36 @@ for (const pack of BUILTIN_PACKS) {
 const customPacks = new Map<string, StructurePackBundle>();
 const customStructuresMap = new Map<string, StructureDefinition>();
 
-function loadPersistedCustomPacks(): void {
-  if (typeof localStorage === "undefined") return;
-  try {
-    const raw = localStorage.getItem(CUSTOM_PACKS_STORAGE_KEY);
-    if (!raw) return;
-    const list = JSON.parse(raw) as StructurePackBundle[];
-    if (!Array.isArray(list)) return;
-    for (const bundle of list) {
-      if (bundle && Array.isArray(bundle.structures)) {
-        customPacks.set(bundle.packId, bundle);
-        for (const s of bundle.structures) {
-          customStructuresMap.set(s.id, s);
-        }
-      }
-    }
-  } catch {
-    // ignore corrupted localStorage
+/**
+ * Persistence for user-imported structure packs. The engine stays storage-agnostic:
+ * the host (browser main thread) installs an implementation via `setCustomPackStorage`.
+ */
+export interface CustomPackStorage {
+  load(): StructurePackBundle[];
+  save(packs: StructurePackBundle[]): void;
+}
+
+let customPackStorage: CustomPackStorage | null = null;
+
+function addCustomPack(bundle: StructurePackBundle): void {
+  customPacks.set(bundle.packId, bundle);
+  for (const s of bundle.structures) {
+    customStructuresMap.set(s.id, s);
+  }
+}
+
+/** Installs the storage backend and loads any previously persisted packs. */
+export function setCustomPackStorage(storage: CustomPackStorage | null): void {
+  customPackStorage = storage;
+  if (!storage) return;
+  for (const bundle of storage.load()) {
+    if (bundle && Array.isArray(bundle.structures)) addCustomPack(bundle);
   }
 }
 
 function persistCustomPacks(): void {
-  if (typeof localStorage === "undefined") return;
-  try {
-    localStorage.setItem(
-      CUSTOM_PACKS_STORAGE_KEY,
-      JSON.stringify(Array.from(customPacks.values()))
-    );
-  } catch {
-    // ignore storage quota errors
-  }
+  customPackStorage?.save(Array.from(customPacks.values()));
 }
-
-loadPersistedCustomPacks();
 
 export function getBuiltinStructurePack(): StructurePackBundle {
   return builtinBundle;
@@ -89,10 +79,7 @@ export function getCustomStructurePacks(): StructurePackBundle[] {
 }
 
 export function registerCustomStructurePack(bundle: StructurePackBundle): void {
-  customPacks.set(bundle.packId, bundle);
-  for (const s of bundle.structures) {
-    customStructuresMap.set(s.id, s);
-  }
+  addCustomPack(bundle);
   persistCustomPacks();
 }
 

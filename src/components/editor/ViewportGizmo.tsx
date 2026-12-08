@@ -1,11 +1,7 @@
 "use client";
 
 import React from "react";
-import {
-  CameraNavMode,
-  CameraProjection,
-  CameraViewPreset,
-} from "../../engine/types";
+import { CameraNavMode, CameraProjection, CameraViewPreset } from "@/shared/types/editor";
 
 interface ViewportGizmoProps {
   projection: CameraProjection;

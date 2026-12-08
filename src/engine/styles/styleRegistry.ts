@@ -1,11 +1,11 @@
-import { StylePack, StylePaletteVariant } from "../types";
-import { arcaneSakuraStylePack } from "./arcaneSakura/arcaneSakuraStyle";
-import { castleStylePack } from "./castle/castleStyle";
-import { desertStylePack } from "./desert/desertStyle";
-import { medievalStylePack } from "./medieval/medievalStyle";
-import { overgrownRuinsStylePack } from "./overgrownRuins/overgrownRuinsStyle";
-import { rusticStylePack } from "./rustic/rusticStyle";
-import { steampunkStylePack } from "./steampunk/steampunkStyle";
+import { StylePack, StylePaletteVariant } from "@/engine/core/types";
+import { arcaneSakuraStylePack } from "@/engine/styles/packs/arcaneSakura/arcaneSakuraStyle";
+import { castleStylePack } from "@/engine/styles/packs/castle/castleStyle";
+import { desertStylePack } from "@/engine/styles/packs/desert/desertStyle";
+import { medievalStylePack } from "@/engine/styles/packs/medieval/medievalStyle";
+import { overgrownRuinsStylePack } from "@/engine/styles/packs/overgrownRuins/overgrownRuinsStyle";
+import { rusticStylePack } from "@/engine/styles/packs/rustic/rusticStyle";
+import { steampunkStylePack } from "@/engine/styles/packs/steampunk/steampunkStyle";
 import {
   baroqueMedStylePack,
   chineseImperialStylePack,
@@ -13,7 +13,7 @@ import {
   islamicMoorishStylePack,
   japaneseTraditionalStylePack,
   nordicVikingStylePack,
-} from "./worldHeritage/worldHeritageStyles";
+} from "@/engine/styles/packs/worldHeritage/worldHeritageStyles";
 
 const STYLE_REGISTRY = new Map<string, StylePack>();
 

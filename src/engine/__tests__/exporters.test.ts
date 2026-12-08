@@ -1,15 +1,15 @@
 import { gunzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { formatBlockStateKey } from "../blocks/blockRegistry";
-import { exportGlb } from "../exporters/glbExporter";
-import { exportLitematic } from "../exporters/litematicExporter";
-import { exportMcStructure } from "../exporters/mcstructureExporter";
-import { NbtTagType, readNbt } from "../exporters/nbtWriter";
-import { exportSchem } from "../exporters/schemExporter";
-import { exportStructureNbt } from "../exporters/structureNbtExporter";
-import { getExamplePreset } from "../presets/exampleTowns";
-import { solveTown } from "../solver/solveTown";
-import { ExporterContext } from "../types";
+import { formatBlockStateKey } from "@/engine/blocks/blockRegistry";
+import { exportGlb } from "@/engine/formats/exporters/glbExporter";
+import { exportLitematic } from "@/engine/formats/exporters/litematicExporter";
+import { exportMcStructure } from "@/engine/formats/exporters/mcstructureExporter";
+import { NbtTagType, readNbt } from "@/engine/formats/nbt/nbtWriter";
+import { exportSchem } from "@/engine/formats/exporters/schemExporter";
+import { exportStructureNbt } from "@/engine/formats/exporters/structureNbtExporter";
+import { getExamplePreset } from "@/engine/presets/exampleTowns";
+import { solveTown } from "@/engine/pipeline/solveTown";
+import { ExporterContext } from "@/engine/core/types";
 
 function decodeVarInts(bytes: Uint8Array, expectedCount: number): number[] {
   const out: number[] = [];

@@ -1,54 +1,38 @@
 import { create } from "zustand";
-import { defaultTownRepository } from "../adapters/townRepository";
-import { runExporter } from "../engine/exporters/exporterRegistry";
+import { localStorageCustomPackStorage } from "@/platform/persistence/customPackStorage";
+import { defaultTownRepository } from "@/platform/persistence/townRepository";
+import { runExporter } from "@/engine/formats/exporters/exporterRegistry";
 import {
   ClusterGeneratorOptions,
   DEFAULT_CLUSTER_OPTIONS,
   generateBuildingCluster,
-} from "../engine/generator/clusterGenerator";
-import { exportTownProjectJson } from "../engine/importers/fileImporter";
-import { cellKey, createEmptyTownDocument, parseCellKey, TownCommandBus } from "../engine/macro/macroGrid";
-import { getExamplePreset } from "../engine/presets/exampleTowns";
+} from "@/engine/cluster/clusterGenerator";
+import { exportTownProjectJson } from "@/engine/formats/importers/fileImporter";
+import { createEmptyTownDocument, TownCommandBus } from "@/engine/document/macroGrid";
+import { cellKey, parseCellKey } from "@/engine/core/grid";
+import { getExamplePreset } from "@/engine/presets/exampleTowns";
 import {
   ControlsConfig,
   DEFAULT_CONTROLS_CONFIG,
   loadControlsConfig,
   saveControlsConfig,
-} from "../engine/settings/controlsConfig";
-import { solveTown } from "../engine/solver/solveTown";
-import { validatePlacement } from "../engine/structures/constraintValidator";
+} from "@/shared/settings/controlsConfig";
+import { solveTown } from "@/engine/pipeline/solveTown";
+import { validatePlacement } from "@/engine/structures/constraintValidator";
 import {
   exportStructureAsPackBundle,
   exportStructurePackZip,
   getStructureDefinition,
   importStructurePackFile,
-} from "../engine/structures/structureRegistry";
-import { getStylePack } from "../engine/styles/styleRegistry";
-import {
-  BakeResult,
-  BakeStage,
-  CameraNavMode,
-  CameraProjection,
-  CoreBrushType,
-  EditorOperation,
-  Facing,
-  HistoryEntry,
-  LayerVisibility,
-  MacroCell,
-  MacroGridAnalysis,
-  MeshData,
-  MinecraftVersion,
-  RoofStyle,
-  SeasonMode,
-  SemanticFace,
-  StructurePackBundle,
-  StyleBrushSettings,
-  TownDocument,
-  ViewportCursorInfo,
-  ViewportShading,
-  VoxelGrid,
-} from "../engine/types";
-import { EngineWorkerClient } from "../workers/workerClient";
+  setCustomPackStorage,
+} from "@/engine/structures/structureRegistry";
+import { getStylePack } from "@/engine/styles/styleRegistry";
+import { BakeResult, BakeStage, CoreBrushType, Facing, HistoryEntry, LayerVisibility, MacroCell, MacroGridAnalysis, MeshData, MinecraftVersion, RoofStyle, SeasonMode, SemanticFace, StructurePackBundle, TownDocument, VoxelGrid } from "@/engine/core/types";
+import { CameraNavMode, CameraProjection, EditorOperation, StyleBrushSettings, ViewportCursorInfo, ViewportShading } from "@/shared/types/editor";
+import { EngineWorkerClient } from "@/workers/workerClient";
+
+// Load user-imported structure packs persisted in this browser.
+setCustomPackStorage(localStorageCustomPackStorage);
 
 export type SaveStatus = "idle" | "updating" | "refining" | "saved";
 
