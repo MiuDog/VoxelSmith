@@ -1,6 +1,7 @@
 import { cellKey } from "@/engine/core/grid";
 import { MacroCell, StructureCategory, TownDocument } from "@/engine/core/types";
 import { getStructureDefinition } from "./structureRegistry";
+import { isSpatialDocument, validateSpatialPlacement } from "@/engine/spatial/townAdapter";
 
 export interface ValidationResult {
   valid: boolean;
@@ -36,6 +37,13 @@ export function validatePlacement(
 ): ValidationResult {
   if (options?.ignoreConstraints) {
     return { valid: true, reasons: [] };
+  }
+
+  if (isSpatialDocument(doc)) {
+    const docForCheck = options?.excludeKeys?.size
+      ? { ...doc, cells: Object.fromEntries(Object.entries(doc.cells).filter(([k]) => !options.excludeKeys!.has(k))) }
+      : doc;
+    return validateSpatialPlacement(docForCheck, cx, cy, cz, structureId);
   }
 
   const def = getStructureDefinition(structureId, doc.customStructures);

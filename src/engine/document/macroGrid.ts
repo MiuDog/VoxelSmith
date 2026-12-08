@@ -1,6 +1,7 @@
 import { cellKey } from "@/engine/core/grid";
 import { hashCoords } from "@/engine/core/rng";
 import { getGridStrides } from "@/engine/core/faceResolver";
+import { SPATIAL_RULESET_ID } from "@/engine/spatial/townAdapter";
 import { CellRotation, CoreBrushType, FaceOverrideMode, Facing, HistoryEntry, MacroCell, MacroGridAnalysis, MinecraftVersion, PorchRole, RoofStyle, SceneElement, SemanticFace, StairNode, StructureDefinition, StylePaintEntry, TerrainConfig, TownDocument } from "@/engine/core/types";
 
 const CARDINAL_OFFSETS: Array<{ dx: number; dz: number; facing: Facing; opposite: Facing }> = [
@@ -178,8 +179,11 @@ export function createEmptyTownDocument(params: {
   minecraftVersion?: MinecraftVersion;
   seed?: number;
   terrain?: TerrainConfig;
+  /** Rule set for new documents; defaults to the spatial model. Pass null for a legacy document. */
+  ruleSetId?: string | null;
 }): TownDocument {
   const now = Date.now();
+  const ruleSetId = params.ruleSetId === undefined ? SPATIAL_RULESET_ID : params.ruleSetId ?? undefined;
   return {
     id: params.id,
     name: params.name,
@@ -193,6 +197,7 @@ export function createEmptyTownDocument(params: {
     elements: [],
     terrain: params.terrain,
     season: "summer",
+    ...(ruleSetId ? { ruleSetId } : {}),
     createdAt: now,
     updatedAt: now,
   };

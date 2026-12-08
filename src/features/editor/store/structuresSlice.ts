@@ -72,6 +72,7 @@ export const createStructuresSlice: EditorSliceCreator<StructuresSlice> = (set, 
           styleId: doc.styleId,
           paletteId: doc.paletteId,
           minecraftVersion: doc.minecraftVersion,
+          ruleSetId: doc.ruleSetId ?? null,
         }),
         customStructures: doc.customStructures,
         cells: {

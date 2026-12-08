@@ -62,12 +62,17 @@
 
 `rules/exampleRuleSet.ts` 只是測試用的佔位（room / deck / frame，plain / stone），**不是**最終清單。
 
-## 5. 存檔與遷移
+## 5. 存檔、生成流程與遷移
 
-`TownDocument` v2 預計以 `spatial: SpatialDocumentData` 取代 `cells` 與 `gridConfig`。舊檔由 `spatialFromLegacyCells(cells, { typeMap })` 轉換：舊類型依對照表映射到新原型，`facing` 轉成旋轉，舊檔的 `erased` 面不再保留（數量回報在 `droppedErasedFaces`），無法映射的類型會列在 `unmapped`。對照表要等最終原型確定後才能定。
+- **存檔**：沿用 `TownDocument.cells`（鍵為 `"cx,cy,cz"`），每個 `MacroCell` 本來就只放中心參數（type、facing／rotation、variantSeed、styleOverride）。新增 `TownDocument.ruleSetId`：值為 `"draft-2026-12"` 時，`type` 是空間原型 id，`faces` 一律忽略。
+- **新文件**：`createEmptyTownDocument()` 預設建立空間文件（傳 `ruleSetId: null` 才會是舊版文件）。
+- **生成**：`solveWithLayers()` 遇到空間文件改走 `voxelizeSpatialDocument()`（解析 → 體素化 → 屋頂），地形與自由物件照舊；舊版文件仍走原本的生成器。
+- **放置檢查**：`validatePlacement()` 遇到空間文件改用空間建築規則，只回報這次放置造成的錯誤。
+- **專案檔 v2**：`CURRENT_PROJECT_FORMAT_VERSION = 2`。v1 → v2 由 `convertLegacyDocument()` 轉換：舊類型依 `LEGACY_TYPE_MAP` 對應到 8 種原型，無對應者移除；抹除面不保留；尚未提供的風格改用白模。轉換內容寫進 `ParsedProjectFile.warnings`，開檔提示會顯示。
+- 瀏覽器內建範例與瀏覽器資料庫裡的舊專案仍是舊版文件，照舊版流程生成。
 
 ## 6. 下一步
 
 1. 白模已完成體素化（`voxelize.ts`）與斜屋頂；樓梯依負責人指示暫緩。
 2. 之後逐一新增風格；每個風格必須通過 `checkStyleCompleteness`。
-3. 接上 `solveTown`，以新快照取代舊 golden 測試；專案檔 v1 → v2 遷移。
+3. 範例城鎮改用新原型重做；舊生成器在確認不再需要後移除。

@@ -28,7 +28,7 @@ describe("Procedural Architectural Solvers (7x7x7 Stride-6, 6-Face Pairwise & MC
   it("solves all Medieval palettes and cleanly re-solves after erasing a middle cell", () => {
     for (const paletteId of ["woodland", "townhouse", "keep"]) {
       const bus = new TownCommandBus(
-        createEmptyTownDocument({
+        createEmptyTownDocument({ ruleSetId: null,
           id: `med-${paletteId}`,
           name: "Medieval",
           styleId: "medieval",
@@ -59,7 +59,7 @@ describe("Procedural Architectural Solvers (7x7x7 Stride-6, 6-Face Pairwise & MC
 
   it("supports non-fixed-grid / arbitrary-shape SceneElements coexisting with macro-cells", () => {
     const bus = new TownCommandBus(
-      createEmptyTownDocument({
+      createEmptyTownDocument({ ruleSetId: null,
         id: "mixed-shapes",
         name: "Custom Shapes",
         styleId: "desert",
@@ -132,7 +132,7 @@ describe("Procedural Architectural Solvers (7x7x7 Stride-6, 6-Face Pairwise & MC
 
   it("decouples structure generation from style painting (white-box -> medieval -> desert)", () => {
     const bus = new TownCommandBus(
-      createEmptyTownDocument({
+      createEmptyTownDocument({ ruleSetId: null,
         id: "two-stage",
         name: "Two Stage",
         styleId: "none",
@@ -158,7 +158,7 @@ describe("Procedural Architectural Solvers (7x7x7 Stride-6, 6-Face Pairwise & MC
 
   it("uses 7x7x7 overlapping stride-6 seams between adjacent blocks and supports erase_face", () => {
     const bus = new TownCommandBus(
-      createEmptyTownDocument({
+      createEmptyTownDocument({ ruleSetId: null,
         id: "stride-6",
         name: "Stride 6",
         styleId: "none",
@@ -188,7 +188,7 @@ describe("Procedural Architectural Solvers (7x7x7 Stride-6, 6-Face Pairwise & MC
     );
 
     const bus = new TownCommandBus(
-      createEmptyTownDocument({
+      createEmptyTownDocument({ ruleSetId: null,
         id: "mc-version-test",
         name: "Pale Oak Test",
         styleId: "medieval",
@@ -209,7 +209,7 @@ describe("Procedural Architectural Solvers (7x7x7 Stride-6, 6-Face Pairwise & MC
 
   it("solves tower, bridge, courtyard, market_stall, stilt support, roofStyle & new style packs", () => {
     const bus = new TownCommandBus(
-      createEmptyTownDocument({
+      createEmptyTownDocument({ ruleSetId: null,
         id: "voxeldreamer-parity",
         name: "VoxelDreamer Parity",
         styleId: "castle",

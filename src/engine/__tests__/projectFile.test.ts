@@ -12,6 +12,7 @@ import { importFileToTownDocument } from "@/engine/formats/importers/fileImporte
 import { getExamplePreset } from "@/engine/presets/exampleTowns";
 import { solveTown } from "@/engine/pipeline/solveTown";
 import type { TownDocument } from "@/engine/core/types";
+import { convertLegacyDocument, SPATIAL_RULESET_ID } from "@/engine/spatial/townAdapter";
 
 const preset = getExamplePreset("woodland-house")!;
 const doc: TownDocument = {
@@ -64,7 +65,45 @@ describe("VoxelSmith project file (.voxelsmith)", () => {
     const parsed = parseProjectFile(legacy);
     expect(parsed.sourceVersion).toBe(0);
     expect(parsed.migrated).toBe(true);
-    expect(parsed.document).toEqual(doc);
+    // v0 -> v1 -> v2: the legacy document is converted to the spatial model.
+    expect(parsed.document).toEqual(convertLegacyDocument(doc).document);
+  });
+
+  it("migrates v1 documents to the spatial model (v2) and reports what changed", () => {
+    const v1 = {
+      format: PROJECT_FILE_FORMAT,
+      formatVersion: 1,
+      document: {
+        id: "old",
+        name: "Old Town",
+        styleId: "medieval",
+        seed: 7,
+        gridConfig: { cellSizeXZ: 7, storyHeight: 7, overlap: 1 },
+        season: "summer",
+        elements: [],
+        cells: {
+          "0,0,0": { cx: 0, cy: 0, cz: 0, type: "tudor_gabled_house", variantSeed: 3, facing: "east", faces: { north: { mode: "erased" } } },
+          "1,0,0": { cx: 1, cy: 0, cz: 0, type: "bridge", variantSeed: 1 },
+          "2,0,0": { cx: 2, cy: 0, cz: 0, type: "floating_island", variantSeed: 1 },
+        },
+      },
+    };
+    const parsed = parseProjectFile(gzipSync(strToU8(JSON.stringify(v1))));
+    expect(parsed.sourceVersion).toBe(1);
+    expect(parsed.migrated).toBe(true);
+    expect(parsed.document.ruleSetId).toBe(SPATIAL_RULESET_ID);
+    expect(parsed.document.styleId).toBe("none");
+    expect(parsed.document.cells).toEqual({
+      "0,0,0": { cx: 0, cy: 0, cz: 0, type: "building", variantSeed: 3, facing: "east" },
+      "1,0,0": { cx: 1, cy: 0, cz: 0, type: "walkway", variantSeed: 1 },
+    });
+    expect(parsed.warnings).toHaveLength(3);
+    expect(parsed.warnings.join("\n")).toContain("floating_island ×1");
+    // Saving and reopening the migrated document is lossless.
+    const again = parseProjectFile(serializeProjectFile(parsed.document));
+    expect(again.migrated).toBe(false);
+    expect(again.warnings).toEqual([]);
+    expect(again.document).toEqual(parsed.document);
   });
 
   it("fills defaults for sparse legacy files", () => {

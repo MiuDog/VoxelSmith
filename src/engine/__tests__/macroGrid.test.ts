@@ -4,7 +4,7 @@ import { cellKey } from "@/engine/core/grid";
 
 describe("MacroGrid & TownCommandBus", () => {
   it("maps connected building components, porch roles (ground, balcony, skybridge), and valid stair nodes", () => {
-    const doc = createEmptyTownDocument({
+    const doc = createEmptyTownDocument({ ruleSetId: null,
       id: "t1",
       name: "Test",
       styleId: "medieval",
@@ -40,7 +40,7 @@ describe("MacroGrid & TownCommandBus", () => {
   });
 
   it("supports Undo / Redo across macro cells and arbitrary SceneElements", () => {
-    const doc = createEmptyTownDocument({
+    const doc = createEmptyTownDocument({ ruleSetId: null,
       id: "t2",
       name: "History",
       styleId: "desert",

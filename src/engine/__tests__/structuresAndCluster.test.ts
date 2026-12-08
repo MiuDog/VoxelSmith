@@ -52,7 +52,7 @@ describe("Categorized Structure Registry & Constraints", () => {
     }
 
     for (const typeId of WORLD_HERITAGE_STRUCTURE_TYPES) {
-      const doc = createEmptyTownDocument({
+      const doc = createEmptyTownDocument({ ruleSetId: null,
         id: `wh-${typeId}`,
         name: typeId,
         styleId: "chinese_imperial",
@@ -64,7 +64,7 @@ describe("Categorized Structure Registry & Constraints", () => {
   });
 
   it("enforces ground, air-below, support-below, side-support, and forbidden adjacency constraints", () => {
-    const doc = createEmptyTownDocument({ id: "t1", name: "test", styleId: "steampunk" });
+    const doc = createEmptyTownDocument({ ruleSetId: null, id: "t1", name: "test", styleId: "steampunk" });
 
     // Floating island cannot be placed on Y=0
     expect(validatePlacement(doc, 0, 0, 0, "floating_island").valid).toBe(false);
@@ -100,7 +100,7 @@ describe("JSON + NBT Structure Pack Round-Trip", () => {
     const def = getStructureDefinition("timber_frame")!;
     expect(def).toBeDefined();
 
-    const doc = createEmptyTownDocument({ id: "pack-test", name: "pack-test", styleId: "steampunk" });
+    const doc = createEmptyTownDocument({ ruleSetId: null, id: "pack-test", name: "pack-test", styleId: "steampunk" });
     doc.cells["0,0,0"] = { cx: 0, cy: 0, cz: 0, type: "timber_frame", variantSeed: 42 };
     const { grid } = solveTown(doc);
 
@@ -128,7 +128,7 @@ describe("JSON + NBT Structure Pack Round-Trip", () => {
 describe("Experimental Cluster Generator & Multi-Cell CommandBus", () => {
   it("generates constraint-compliant clusters for all presets", () => {
     for (const preset of CLUSTER_PRESETS) {
-      const doc = createEmptyTownDocument({ id: `c-${preset.id}`, name: preset.label });
+      const doc = createEmptyTownDocument({ ruleSetId: null, id: `c-${preset.id}`, name: preset.label });
       const res = generateBuildingCluster(doc, {
         ...DEFAULT_CLUSTER_OPTIONS,
         preset: preset.id,
@@ -140,7 +140,7 @@ describe("Experimental Cluster Generator & Multi-Cell CommandBus", () => {
   });
 
   it("supports multi-cell rotate, move, delete, and undo/redo", () => {
-    const doc = createEmptyTownDocument({ id: "bus-test", name: "bus-test" });
+    const doc = createEmptyTownDocument({ ruleSetId: null, id: "bus-test", name: "bus-test" });
     const bus = new TownCommandBus(doc);
     bus.placeCell({ cx: 0, cy: 0, cz: 0, type: "timber_frame" });
     bus.placeCell({ cx: 1, cy: 0, cz: 0, type: "crane_frame" });
@@ -163,7 +163,7 @@ describe("Experimental Cluster Generator & Multi-Cell CommandBus", () => {
 
   it("adapts building & tower geometry (not just block materials) to the active style", () => {
     const countNonAir = (styleId: string, type: "building" | "tower") => {
-      const doc = createEmptyTownDocument({ id: `adapt-${styleId}`, name: styleId, styleId });
+      const doc = createEmptyTownDocument({ ruleSetId: null, id: `adapt-${styleId}`, name: styleId, styleId });
       doc.cells["0,0,0"] = { cx: 0, cy: 0, cz: 0, type, variantSeed: 7 };
       const { grid } = solveTown(doc);
       let solid = 0;
@@ -193,7 +193,7 @@ describe("Experimental Cluster Generator & Multi-Cell CommandBus", () => {
 
   it("assigns popWeight=0 to unchanged voxels and popWeight=1 to newly added/changed voxels", () => {
     const atlas = buildProceduralAtlas();
-    const doc1 = createEmptyTownDocument({ id: "diff-1", name: "diff", styleId: "medieval" });
+    const doc1 = createEmptyTownDocument({ ruleSetId: null, id: "diff-1", name: "diff", styleId: "medieval" });
     doc1.cells["0,0,0"] = { cx: 0, cy: 0, cz: 0, type: "building", variantSeed: 5 };
     const { grid: grid1 } = solveTown(doc1);
 
@@ -218,11 +218,11 @@ describe("Experimental Cluster Generator & Multi-Cell CommandBus", () => {
   });
 
   it("synthesizes emergent alleyway decorations in shared air cells between two opposing buildings", () => {
-    const docSingle = createEmptyTownDocument({ id: "air-1", name: "air", styleId: "medieval" });
+    const docSingle = createEmptyTownDocument({ ruleSetId: null, id: "air-1", name: "air", styleId: "medieval" });
     docSingle.cells["0,0,0"] = { cx: 0, cy: 0, cz: 0, type: "building", variantSeed: 3 };
     const { grid: singleGrid } = solveTown(docSingle);
 
-    const docAlley = createEmptyTownDocument({ id: "air-2", name: "air", styleId: "medieval" });
+    const docAlley = createEmptyTownDocument({ ruleSetId: null, id: "air-2", name: "air", styleId: "medieval" });
     docAlley.cells["0,0,0"] = { cx: 0, cy: 0, cz: 0, type: "building", variantSeed: 3 };
     docAlley.cells["2,0,0"] = { cx: 2, cy: 0, cz: 0, type: "building", variantSeed: 4 };
     const { grid: alleyGrid } = solveTown(docAlley);
@@ -252,7 +252,7 @@ describe("Experimental Cluster Generator & Multi-Cell CommandBus", () => {
 
   it("auto-generates style-adaptive support columns beneath elevated structures", () => {
     const countGroundSupportVoxels = (styleId: string) => {
-      const doc = createEmptyTownDocument({ id: `sup-${styleId}`, name: styleId, styleId });
+      const doc = createEmptyTownDocument({ ruleSetId: null, id: `sup-${styleId}`, name: styleId, styleId });
       doc.cells["0,2,0"] = { cx: 0, cy: 2, cz: 0, type: "building", variantSeed: 12 };
       const { grid } = solveTown(doc);
       let supportCount = 0;

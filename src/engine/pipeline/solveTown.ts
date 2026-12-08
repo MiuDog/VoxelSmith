@@ -10,6 +10,7 @@ import { rotateLocalXZ } from "@/engine/primitives/blueprintWriter";
 import { getGridStrides } from "@/engine/core/faceResolver";
 import { getStructureGenerator } from "@/engine/generators/structureGenerator";
 import { getStylePainter, NEUTRAL_WHITEBOX_PALETTE } from "@/engine/styles/stylePainter";
+import { isSpatialDocument, voxelizeSpatialDocument } from "@/engine/spatial/townAdapter";
 
 export function solveWithLayers(
   doc: TownDocument,
@@ -17,13 +18,17 @@ export function solveWithLayers(
   layers: LayerVisibility = { terrain: false, structures: true, elements: true }
 ): VoxelGrid {
   const builder = new VoxelGridBuilder();
-  const isWhitebox = doc.styleId === "none";
+  const spatial = isSpatialDocument(doc);
+  const isWhitebox = doc.styleId === "none" || spatial;
   const mcVersion = doc.minecraftVersion ?? "1.21.4";
   const palette = isWhitebox
     ? NEUTRAL_WHITEBOX_PALETTE
     : getPaletteForStyle(doc.styleId, doc.paletteId);
 
-  if (layers.structures) {
+  if (layers.structures && spatial) {
+    // Spatial model v2: cells hold only center parameters; faces/edges/roofs are derived.
+    voxelizeSpatialDocument(doc, builder);
+  } else if (layers.structures) {
     const structureGen = getStructureGenerator(doc.structureGeneratorId);
     const blueprint = structureGen.generate(doc, analysis, () => 0);
 

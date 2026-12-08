@@ -33,7 +33,7 @@ function docFingerprint(doc: TownDocument): string {
 
 function sampleLayout(styleId: string, paletteId: string): TownDocument {
   const bus = new TownCommandBus(
-    createEmptyTownDocument({ id: `golden-${styleId}-${paletteId}`, name: "Golden", styleId, paletteId, seed: 1234 })
+    createEmptyTownDocument({ ruleSetId: null, id: `golden-${styleId}-${paletteId}`, name: "Golden", styleId, paletteId, seed: 1234 })
   );
   bus.placeCell({ cx: 0, cy: 0, cz: 0, type: "building" });
   bus.placeCell({ cx: 1, cy: 0, cz: 0, type: "building" });
@@ -65,7 +65,7 @@ describe("golden engine output", () => {
     const out: Record<string, string> = {};
     for (const def of listStructures()) {
       const bus = new TownCommandBus(
-        createEmptyTownDocument({ id: `golden-${def.id}`, name: "Golden", styleId: "medieval", seed: 99 })
+        createEmptyTownDocument({ ruleSetId: null, id: `golden-${def.id}`, name: "Golden", styleId: "medieval", seed: 99 })
       );
       bus.placeCell({ cx: 0, cy: 0, cz: 0, type: def.id });
       out[def.id] = docFingerprint(bus.getDocument());

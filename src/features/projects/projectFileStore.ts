@@ -115,7 +115,7 @@ export async function adoptOpenedProject(opened: OpenedProjectFile): Promise<Tow
   if (opened.migrated) {
     useProjectFileStore.getState().setNotice({
       kind: "info",
-      text: "This file used an older project format. Save to update it.",
+      text: ["這個檔案是舊版格式，已轉換成新的空間模型，儲存後才會更新檔案。", ...(opened.warnings ?? [])].join(" "),
     });
   }
   return doc;

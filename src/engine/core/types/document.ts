@@ -135,6 +135,12 @@ export interface TownDocument {
   customStructures?: Record<string, StructureDefinition>;
   terrain?: TerrainConfig;
   structureGeneratorId?: string;
+  /**
+   * Rule set that solves `cells`. When it names the spatial rule set ("draft-2026-12"),
+   * cell types are spatial archetype ids, faces are derived (never stored) and the
+   * spatial resolver generates the town. Absent = legacy pipeline.
+   */
+  ruleSetId?: string;
   season: SeasonMode;
   createdAt: number;
   updatedAt: number;
