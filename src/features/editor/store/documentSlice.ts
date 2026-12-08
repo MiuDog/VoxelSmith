@@ -271,6 +271,21 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
       });
     },
 
+    openDocument: (doc) => {
+      runtime.commandBus = new TownCommandBus(doc);
+      set({
+        activeOperation: "place",
+        moveSourceCell: null,
+        selectedCellKeys: [],
+        boxSelectAnchor: null,
+        latestGrid: null,
+        latestMesh: null,
+        latestAnalysis: null,
+        latestBake: null,
+      });
+      dispatchSolve(doc);
+    },
+
     loadSavedTown: async (id) => {
       const loaded = await defaultTownRepository.loadTown(id);
       if (!loaded) return;

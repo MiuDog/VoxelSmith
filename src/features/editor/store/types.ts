@@ -48,6 +48,8 @@ export interface DocumentSlice {
   rerollSeed: () => void;
   setSeason: (season: SeasonMode) => void;
   renameTown: (name: string) => void;
+  /** Replace the open document (e.g. one read from a local .voxelsmith file). */
+  openDocument: (doc: TownDocument) => void;
   createNewTown: (mcVersion?: MinecraftVersion) => void;
   loadSavedTown: (id: string) => Promise<void>;
   dispose: () => void;
@@ -126,7 +128,6 @@ export interface ViewSlice {
 
 export interface ExportSlice {
   exportingFormat: string | null;
-  downloadProjectJson: () => void;
   exportTown: (exporterId: string) => Promise<void>;
 }
 

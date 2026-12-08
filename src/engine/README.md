@@ -10,11 +10,11 @@ src/
   app/          Next.js 路由頁（只放薄薄的 page.tsx）
   features/
     editor/       /build 編輯器：BuildPage、components/、hooks/、store/（Zustand slices）
-    projects/     首頁專案清單與檔案匯入
+    projects/     首頁專案清單、檔案匯入、.voxelsmith 開啟／儲存（projectFileStore）
     examples/     範例藝廊的 3D 檢視
   renderer/     three.js 視窗、游標覆蓋、地面、shader
   workers/      solve → mesh → bake 的 Web Worker
-  platform/     瀏覽器專屬實作：IndexedDB / localStorage 存檔、resource pack 載入、下載
+  platform/     瀏覽器專屬實作：IndexedDB / localStorage 存檔、本機專案檔存取（files/）、resource pack 載入、下載
   shared/       跨層共用：編輯器 UI 型別、視角操作設定、共用 UI 元件
   engine/       純 TypeScript 核心（本資料夾）
     core/         型別、亂數、格座標與朝向工具、相鄰面決策
@@ -29,7 +29,7 @@ src/
     pipeline/     solveTown、任意幾何合成
     meshing/      體素網格化
     lighting/     光追光照烘焙
-    formats/      nbt/、exporters/、importers/
+    formats/      nbt/、exporters/、importers/、project/（.voxelsmith 專案檔格式與版本遷移）
     cluster/      聚落生成
     presets/      範例城鎮
 ```

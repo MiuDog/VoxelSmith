@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 import { exportLitematic } from "@/engine/formats/exporters/litematicExporter";
 import { exportSchem } from "@/engine/formats/exporters/schemExporter";
 import { exportStructureNbt } from "@/engine/formats/exporters/structureNbtExporter";
-import {
-  exportTownProjectJson,
-  importFileToTownDocument,
-} from "@/engine/formats/importers/fileImporter";
+import { importFileToTownDocument } from "@/engine/formats/importers/fileImporter";
+import { serializeProjectFile } from "@/engine/formats/project/projectFile";
 import { getExamplePreset } from "@/engine/presets/exampleTowns";
 import { solveTown } from "@/engine/pipeline/solveTown";
 import { ExporterContext } from "@/engine/core/types";
@@ -29,9 +27,9 @@ describe("File Importer (.json, .schem, .litematic, .nbt)", () => {
     minecraftVersion: "1.21.4",
   };
 
-  it("round-trips .voxelsmith.json project preserving cells and style", () => {
-    const jsonBytes = exportTownProjectJson(preset.document);
-    const imported = importFileToTownDocument("woodland.voxelsmith.json", jsonBytes);
+  it("round-trips a .voxelsmith project preserving cells and style", () => {
+    const bytes = serializeProjectFile(preset.document);
+    const imported = importFileToTownDocument("woodland.voxelsmith", bytes);
     expect(imported.styleId).toBe("medieval");
     expect(Object.keys(imported.cells).length).toBe(
       Object.keys(preset.document.cells).length
