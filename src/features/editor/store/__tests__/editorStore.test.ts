@@ -139,4 +139,22 @@ describe("editor store", () => {
     useEditorStore.getState().nudgeSelectedCells(0, 0, 2);
     expect(Object.keys(useEditorStore.getState().doc.cells).sort()).toEqual(["0,0,2", "0,1,2", "3,0,0"]);
   });
+
+  it("sets the style for the whole project and clears per-cell overrides", () => {
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    s.handleBlockClick({ cx: 0, cy: 0, cz: 0 });
+    useEditorStore.setState({ styleBrush: { styleId: "castle", scope: "volume" } });
+    useEditorStore.getState().handleStyleBrushStroke({ cellKey: "0,0,0", face: "north" } as never);
+    expect(useEditorStore.getState().doc.styleOverrides).toBeTruthy();
+
+    useEditorStore.getState().setProjectStyle("desert");
+    const doc = useEditorStore.getState().doc;
+    expect(doc.styleId).toBe("desert");
+    expect(doc.paletteId).toBeTruthy();
+    expect(doc.styleOverrides).toBeUndefined();
+
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().doc.styleId).not.toBe("desert");
+  });
 });

@@ -137,8 +137,6 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
         // Spatial documents derive their faces, so there is nothing to erase.
         if (!isSpatialDocument(useEditorStore.getState().doc)) useEditorStore.getState().setActiveOperation("erase_face");
       }
-      else if (matchKey(kb.op_paint_style)) useEditorStore.getState().setActiveOperation("paint_style");
-      else if (matchKey(kb.op_paint_bucket)) useEditorStore.getState().setActiveOperation("paint_bucket");
       else if (matchKey(kb.op_cluster)) useEditorStore.getState().setActiveOperation("generate_cluster");
       else if (e.key === "[" || e.key === "]") {
         const bar = barStructuresFor(isSpatialDocument(useEditorStore.getState().doc));
@@ -163,9 +161,6 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
       } else if (matchKey(kb.toggle_wireframe)) {
         const cur = useEditorStore.getState().viewportShading;
         useEditorStore.getState().setViewportShading(cur === "lit" ? "wireframe" : "lit");
-      } else if (matchKey(kb.toggle_scope)) {
-        const cur = useEditorStore.getState().styleBrush.scope;
-        useEditorStore.getState().setStyleBrush({ scope: cur === "surface" ? "volume" : "surface" });
       } else if (matchKey(kb.reroll_seed)) {
         useEditorStore.getState().rerollSeed();
       } else if (matchKey(kb.frame_camera)) {

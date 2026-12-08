@@ -32,6 +32,20 @@ export const createStyleSlice: EditorSliceCreator<StyleSlice> = (set, get) => {
       dispatchSolve(res.doc);
     },
 
+    setProjectStyle: (styleId) => {
+      if (!runtime.commandBus) return;
+      const doc = get().doc;
+      const pack = styleId === "none" ? null : getStylePack(styleId);
+      const paletteId = pack ? pack.palettes[0]?.id : undefined;
+      if (doc.styleId === styleId && doc.paletteId === paletteId && !doc.styleOverrides) return;
+      const next = runtime.commandBus.updateMeta({
+        styleId: pack ? pack.id : "none",
+        paletteId,
+        styleOverrides: undefined,
+      });
+      dispatchSolve(next);
+    },
+
     applyStyleBrushToAll: () => {
       if (!runtime.commandBus) return;
       const brush = get().styleBrush;

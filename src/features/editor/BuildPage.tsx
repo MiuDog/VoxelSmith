@@ -46,7 +46,6 @@ function BuildWorkspaceInner() {
     constraintToast,
     rectPreview,
     clusterOptions,
-    styleBrush,
     cameraProjection,
     viewportShading,
     showGrid,
@@ -68,13 +67,10 @@ function BuildWorkspaceInner() {
     duplicateSelectedCells,
     setClusterOptions,
     runClusterGenerator,
-    setStyleBrush,
     setCameraProjection,
     setViewportShading,
     setShowGrid,
-    clearStyleOverrides,
     restoreAllFaces,
-    applyStyleBrushToAll,
     undo,
     redo,
     renameTown,
@@ -234,7 +230,6 @@ function BuildWorkspaceInner() {
           clusterOptions={clusterOptions}
           onChangeClusterOptions={setClusterOptions}
           onRunClusterGenerator={() => runClusterGenerator()}
-          onClearStyleOverrides={clearStyleOverrides}
           onRestoreAllFaces={restoreAllFaces}
         />
       </div>
@@ -278,10 +273,7 @@ function BuildWorkspaceInner() {
         activeOperation={activeOperation}
         selectedStructure={selectedStructure}
         spatial={spatial}
-        styleBrush={styleBrush}
         onSelectStructure={setSelectedStructure}
-        onChangeStyleBrush={setStyleBrush}
-        onApplyStyleAll={applyStyleBrushToAll}
       />
 
       <EditorStatusBar

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Eraser, Maximize2, MousePointer, PaintBucket, Paintbrush, PlusSquare, Scissors, Sparkles } from "lucide-react";
+import { Eraser, Maximize2, MousePointer, PlusSquare, Scissors, Sparkles } from "lucide-react";
 import { EditorOperation } from "@/shared/types/editor";
 
 interface LeftToolRailProps {
@@ -23,13 +23,11 @@ export const RAIL_TOOLS: Array<{
   { id: "place", label: "新增", hint: "點一下放一格，拖曳放一個矩形", shortcut: "1", Icon: PlusSquare },
   { id: "erase_block", label: "擦除", hint: "點一下擦一格，拖曳擦一個矩形", shortcut: "2", Icon: Eraser },
   { id: "select", label: "選取", hint: "點選或拖曳框選；拖曳已選範圍可移動", shortcut: "3", Icon: MousePointer },
-  { id: "paint_style", label: "粉刷", hint: "手動在單一結構上塗上風格", shortcut: "4", Icon: Paintbrush },
-  { id: "paint_bucket", label: "油漆桶", hint: "選一個風格，點一下套用到全部建築", shortcut: "5", Icon: PaintBucket },
-  { id: "generate_cluster", label: "建築群生成", hint: "進階：一次生成一群建築", shortcut: "6", Icon: Sparkles },
-  { id: "erase_face", label: "擦除面", hint: "只擦掉牆、地板或屋頂的一個面（舊版文件）", shortcut: "7", Icon: Scissors },
+  { id: "generate_cluster", label: "建築群生成", hint: "進階：一次生成一群建築", shortcut: "4", Icon: Sparkles },
+  { id: "erase_face", label: "擦除面", hint: "只擦掉牆、地板或屋頂的一個面（舊版文件）", shortcut: "5", Icon: Scissors },
 ];
 
-/** Tools that now live inside "select" and map back to it for highlighting. */
+/** Retired tools that map back to "select" for highlighting. */
 const SELECT_ALIASES: EditorOperation[] = ["box_select", "move", "rotate"];
 
 export function LeftToolRail({
