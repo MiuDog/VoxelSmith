@@ -3,6 +3,7 @@
  * styles are *not* the product catalogue; the final archetype and style list is chosen
  * by the project owner and will replace this file.
  */
+import { NEUTRAL_RENDERER } from "@/engine/spatial/voxelize";
 import type { RuleSet } from "@/engine/spatial/types";
 
 export const EXAMPLE_RULE_SET: RuleSet = {
@@ -44,6 +45,7 @@ export const EXAMPLE_RULE_SET: RuleSet = {
         base: [{ block: "minecraft:cobblestone" }],
       },
       grammar: { roof: "gable", corner: "post", floorBand: true, windowRhythm: "alternate", base: "plinth", eave: "overhang" },
+      render: NEUTRAL_RENDERER,
     },
     stone: {
       id: "stone",
@@ -61,6 +63,7 @@ export const EXAMPLE_RULE_SET: RuleSet = {
         base: [{ block: "minecraft:polished_andesite" }],
       },
       grammar: { roof: "hip", corner: "quoin", floorBand: false, windowRhythm: "center_only", base: "plinth", eave: "flush" },
+      render: NEUTRAL_RENDERER,
     },
   },
 };

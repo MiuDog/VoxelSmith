@@ -52,9 +52,11 @@
 ## 4. 規則系統：少量元件、靠組合產生變化
 
 - **結構原型 `Archetype`**：只宣告六個方向的 socket（可有正面／背面差異，隨旋轉轉動）與嚴格規則（`support`：ground / below / below_or_side / any、`maxStack`、`forbiddenNeighbors`）。新增一個原型不需要和其他原型逐一配對。
-- **風格 `StyleSpec`**：10 個材質角色（structure、wall、wall_upper、roof、floor、trim、opening、glass、railing、base，可加權隨機）＋6 個離散文法開關：
-  `roof`（gable / hip / flat / mansard）、`corner`（post / flush / quoin）、`floorBand`、`windowRhythm`（every / alternate / center_only / none）、`base`、`eave`。
-  會改變拓撲的開關（目前只有 `windowRhythm`）在解析時套用；只改幾何的開關由後續體素化階段套用。
+- **風格 `StyleSpec`**：決定「每種結構狀態怎麼呈現」，不只是換材質。包含三部分：
+  1. `materials`：10 個材質角色（structure、wall、wall_upper、roof、floor、trim、opening、glass、railing、base，可加權隨機）。
+  2. `grammar`：6 個離散開關，`roof`（gable / hip / flat / mansard）、`corner`、`floorBand`、`windowRhythm`、`base`、`eave`。
+  3. `render`：每一種面／邊／角形態的生成配方（recipe）。型別強制每個風格都要列出全部形態，所以設計一個風格就等於設計所有狀態；新風格從 `NEUTRAL_RENDERER` 複製，再換掉呈現不同的部分（例如中式把 `window` 換成格窗、`corner_post` 換成紅柱加斗栱）。
+  每個槽位由擁有它的那一格的風格來畫，所以同一棟建築的不同格子可以用不同風格。配方只能寫進自己槽位的體素範圍，`checkStyleCompleteness()` 會列出缺少的材質或沒定義的形態。
 - **多樣性來源**：原型 × 旋轉 × 鄰接情境（邊、角、交界分類）× 風格文法 × 種子。
 - **建築規則**（`rules/architecturalRules.ts`）：`support`、`max_stack`、`forbidden_neighbor`、`grounded`（每組結構必須接地），每條是獨立純函式，可再增加。
 

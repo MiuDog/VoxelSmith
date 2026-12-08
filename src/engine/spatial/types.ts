@@ -114,11 +114,49 @@ export interface StyleGrammar {
   eave: "overhang" | "flush";
 }
 
+/**
+ * A style decides how each structural state is presented, not only which blocks it uses.
+ * `render` must give a recipe for every face, edge and corner form (the type system
+ * enforces it), so designing a style means designing every state. Start from
+ * `NEUTRAL_RENDERER` and replace the recipes the style presents differently.
+ */
 export interface StyleSpec {
   id: string;
   label: string;
   materials: Record<MaterialRole, WeightedBlock[]>;
   grammar: StyleGrammar;
+  render: StyleRenderer;
+}
+
+/** What a recipe may do. Writes are clipped to the slot's own voxel box. */
+export interface RecipeContext {
+  style: StyleSpec;
+  slot: SlotCoord;
+  box: { min: [number, number, number]; max: [number, number, number] };
+  /** Weighted material pick for a role, stable per slot. */
+  pick(role: MaterialRole): string;
+  /** Fill the whole slot box with a role's material. */
+  fill(role: MaterialRole): void;
+  /** Set one voxel (world coordinates); ignored outside the slot box. */
+  set(x: number, y: number, z: number, block: string, props?: Record<string, string>): void;
+  /** World position of (u, v) on a vertical face: u along the wall, v up from its bottom. */
+  faceLocal(u: number, v: number): [number, number, number];
+  /** "wall" on the ground storey, "wall_upper" above. */
+  wallRole(): MaterialRole;
+  /** Role of the horizontal surface next to this edge/corner (roof / base / floor). */
+  surfaceRole(fallback: MaterialRole): MaterialRole;
+  /** Read any other slot's resolution, e.g. to look at neighbours. */
+  resolve(s: SlotCoord): SlotResolution | undefined;
+}
+
+export type FaceRecipe = (ctx: RecipeContext, r: FaceResolution) => void;
+export type EdgeRecipe = (ctx: RecipeContext, r: EdgeResolution) => void;
+export type CornerRecipe = (ctx: RecipeContext, r: CornerResolution) => void;
+
+export interface StyleRenderer {
+  face: Record<FaceForm, FaceRecipe>;
+  edge: Record<EdgeForm, EdgeRecipe>;
+  corner: Record<CornerForm, CornerRecipe>;
 }
 
 export interface RuleSet {
@@ -251,6 +289,8 @@ export type SlotResolution =
   | EdgeResolution
   | CornerResolution
   | JunctionResolution;
+
+
 
 export interface RuleViolation {
   rule: string;

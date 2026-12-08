@@ -357,3 +357,53 @@ describe("roofs", () => {
     expect(lean.heights.has("6,3")).toBe(false);
   });
 });
+
+describe("style-specific presentation", () => {
+  it("lets each cell's style present the same form differently", async () => {
+    const { DRAFT_CATALOG, NEUTRAL_RENDERER, voxelizeSpatial, checkStyleCompleteness } = await import("@/engine/spatial");
+    const neutral = DRAFT_CATALOG.styles.neutral;
+    // A style that presents windows as a full-height glass curtain and corners as nothing.
+    const curtain = {
+      ...neutral,
+      id: "curtain",
+      label: "玻璃帷幕",
+      render: {
+        ...NEUTRAL_RENDERER,
+        face: { ...NEUTRAL_RENDERER.face, window: (ctx: Parameters<typeof NEUTRAL_RENDERER.face.window>[0]) => ctx.fill("glass") },
+      },
+    };
+    expect(checkStyleCompleteness(curtain)).toEqual([]);
+    const RS = { ...DRAFT_CATALOG, styles: { neutral, curtain } };
+    const m = new SpatialModel({ ruleSetId: RS.id, defaultStyle: "neutral" });
+    m.setCell({ cx: 0, cy: 0, cz: 0 }, { structure: "building" });
+    m.setCell({ cx: 3, cy: 0, cz: 0 }, { structure: "building", style: "curtain" });
+    const r = new SpatialResolver(m, RS);
+    r.resolveAll();
+    const vox = new Map<string, string>();
+    const out = {
+      set: (x: number, y: number, z: number, id: string) => void vox.set(`${x},${y},${z}`, id),
+      fill(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, id: string) {
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) this.set(x, y, z, id);
+      },
+      get: () => undefined,
+      has: (x: number, y: number, z: number) => vox.has(`${x},${y},${z}`),
+      remove: () => {},
+    };
+    voxelizeSpatial(r, RS, out, { defaultStyle: "neutral" });
+    // South wall (z = 6) of each building, ground storey, a non-window corner of the face.
+    const southFace = (x0: number) => [1, 2, 3, 4, 5].map((v) => vox.get(`${x0 + 1},${v},6`));
+    const neutralFace = r.get(faceOf({ cx: 0, cy: 0, cz: 0 }, "+z")) as { form: string };
+    const curtainFace = r.get(faceOf({ cx: 3, cy: 0, cz: 0 }, "+z")) as { form: string };
+    if (neutralFace.form === "window") expect(southFace(0)).toContain("minecraft:white_concrete");
+    if (curtainFace.form === "window") expect(new Set(southFace(18))).toEqual(new Set(["minecraft:glass_pane"]));
+    expect([neutralFace.form, curtainFace.form]).toContain("window");
+  });
+
+  it("flags a style that leaves a state undesigned", async () => {
+    const { DRAFT_CATALOG, NEUTRAL_RENDERER, checkStyleCompleteness } = await import("@/engine/spatial");
+    const face = { ...NEUTRAL_RENDERER.face } as Record<string, unknown>;
+    delete face.railing;
+    const broken = { ...DRAFT_CATALOG.styles.neutral, id: "broken", render: { ...NEUTRAL_RENDERER, face } } as unknown as typeof DRAFT_CATALOG.styles.neutral;
+    expect(checkStyleCompleteness(broken)).toEqual(["broken: 沒有定義 face:railing 的呈現方式"]);
+  });
+});

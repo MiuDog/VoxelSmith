@@ -5,6 +5,7 @@
  * Every structure works with every style: variety comes from the combination, not from
  * per-style structures.
  */
+import { NEUTRAL_RENDERER } from "@/engine/spatial/voxelize";
 import type { Archetype, MaterialRole, RuleSet, StyleGrammar, StyleSpec, WeightedBlock } from "@/engine/spatial/types";
 
 const archetypes: Archetype[] = [
@@ -21,8 +22,8 @@ const archetypes: Archetype[] = [
 const b = (...ids: Array<string | [string, number]>): WeightedBlock[] =>
   ids.map((x) => (typeof x === "string" ? { block: `minecraft:${x}` } : { block: `minecraft:${x[0]}`, weight: x[1] }));
 
-function style(id: string, label: string, m: Record<MaterialRole, WeightedBlock[]>, grammar: StyleGrammar): StyleSpec {
-  return { id, label, materials: m, grammar };
+function style(id: string, label: string, m: Record<MaterialRole, WeightedBlock[]>, grammar: StyleGrammar, render = NEUTRAL_RENDERER): StyleSpec {
+  return { id, label, materials: m, grammar, render };
 }
 
 /**

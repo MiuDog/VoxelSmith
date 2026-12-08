@@ -2,42 +2,21 @@
  * Writes resolved slots into a voxel builder. Each slot writes only inside its own voxel
  * box (`slotVoxelBox`), so slots never overwrite each other.
  *
- * Every face / edge / corner form has a recipe here; a style only supplies materials and
- * grammar knobs, so a new style automatically renders every structural state.
+ * Presentation belongs to the style: every style carries a `render` table with a recipe
+ * for every face / edge / corner form, and each slot is drawn by the style of the cell
+ * that owns it. `NEUTRAL_RENDERER` is the white-box presentation and the starting point
+ * for new styles.
  */
 import type { VoxelGridBuilderLike } from "@/engine/core/types";
 import { DEFAULT_METRICS, LatticeMetrics, SlotCoord, facesAround, slotAxis, slotVoxelBox } from "@/engine/spatial/lattice";
 import { hashSlot } from "@/engine/spatial/hash";
 import { solveRoofs, voxelizeRoofs } from "@/engine/spatial/roofs";
 import type { SpatialResolver } from "@/engine/spatial/resolver";
-import type {
-  CornerForm,
-  EdgeForm,
-  EdgeResolution,
-  FaceForm,
-  FaceResolution,
-  MaterialRole,
-  RuleSet,
-  SlotResolution,
-  StyleSpec,
-  CornerResolution,
-} from "@/engine/spatial/types";
+import type { MaterialRole, RecipeContext, RuleSet, SlotResolution, StyleRenderer, StyleSpec } from "@/engine/spatial/types";
 
-type Box = { min: [number, number, number]; max: [number, number, number] };
+export const MATERIAL_ROLES: MaterialRole[] = ["structure", "wall", "wall_upper", "roof", "floor", "trim", "opening", "glass", "railing", "base"];
 
-interface Ctx {
-  out: VoxelGridBuilderLike;
-  style: StyleSpec;
-  slot: SlotCoord;
-  box: Box;
-  resolver: SpatialResolver;
-}
-
-function pick(ctx: Ctx, role: MaterialRole): string {
-  return pickMaterial(ctx.style, role, ctx.slot);
-}
-
-function pickMaterial(style: StyleSpec, role: MaterialRole, at: SlotCoord): string {
+export function pickMaterial(style: StyleSpec, role: MaterialRole, at: SlotCoord): string {
   const list = style.materials[role];
   if (list.length === 1) return list[0].block;
   const total = list.reduce((n, w) => n + (w.weight ?? 1), 0);
@@ -49,108 +28,122 @@ function pickMaterial(style: StyleSpec, role: MaterialRole, at: SlotCoord): stri
   return list[list.length - 1].block;
 }
 
-const fillBox = (ctx: Ctx, role: MaterialRole) => {
-  const { min, max } = ctx.box;
-  ctx.out.fill(min[0], min[1], min[2], max[0], max[1], max[2], pick(ctx, role));
-};
-
-/** Local (u, v) on a vertical face: u runs along the wall, v up from its bottom. */
-function faceLocal(ctx: Ctx, u: number, v: number): [number, number, number] {
-  const { min } = ctx.box;
-  return slotAxis(ctx.slot) === 0 ? [min[0], min[1] + v, min[2] + u] : [min[0] + u, min[1] + v, min[2]];
-}
-
-const wallRole = (ctx: Ctx): MaterialRole => (ctx.slot.ly <= 1 ? "wall" : "wall_upper");
-
-/** Role of the nearest horizontal face around an edge/corner, so seams match the surface. */
-function surfaceRole(ctx: Ctx, fallback: MaterialRole): MaterialRole {
-  for (const f of facesAround(ctx.slot)) {
-    if (slotAxis(f) !== 1) continue;
-    const r = ctx.resolver.get(f);
-    if (r?.kind !== "face") continue;
-    if (r.form === "roof") return "roof";
-    if (r.form === "foundation") return "base";
-    if (r.form === "floor" || r.form === "soffit") return "floor";
-  }
-  return fallback;
+function makeContext(style: StyleSpec, slot: SlotCoord, out: VoxelGridBuilderLike, resolver: SpatialResolver, metrics: LatticeMetrics): RecipeContext {
+  const box = slotVoxelBox(slot, metrics);
+  const inside = (x: number, y: number, z: number) =>
+    x >= box.min[0] && x <= box.max[0] && y >= box.min[1] && y <= box.max[1] && z >= box.min[2] && z <= box.max[2];
+  const ctx: RecipeContext = {
+    style,
+    slot,
+    box,
+    pick: (role) => pickMaterial(style, role, slot),
+    fill: (role) => out.fill(box.min[0], box.min[1], box.min[2], box.max[0], box.max[1], box.max[2], ctx.pick(role)),
+    set: (x, y, z, block, props) => {
+      if (inside(x, y, z)) out.set(x, y, z, block, props);
+    },
+    faceLocal: (u, v) => (slotAxis(slot) === 0 ? [box.min[0], box.min[1] + v, box.min[2] + u] : [box.min[0] + u, box.min[1] + v, box.min[2]]),
+    wallRole: () => (slot.ly <= 1 ? "wall" : "wall_upper"),
+    surfaceRole: (fallback) => {
+      for (const f of facesAround(slot)) {
+        if (slotAxis(f) !== 1) continue;
+        const r = resolver.get(f);
+        if (r?.kind !== "face") continue;
+        if (r.form === "roof") return "roof";
+        if (r.form === "foundation") return "base";
+        if (r.form === "floor" || r.form === "soffit") return "floor";
+      }
+      return fallback;
+    },
+    resolve: (s) => resolver.get(s),
+  };
+  return ctx;
 }
 
 const FACING = { "+x": "east", "-x": "west", "+z": "south", "-z": "north", "+y": "up", "-y": "down" } as const;
+const nothing = () => {};
+const fillWith = (role: MaterialRole) => (ctx: RecipeContext) => ctx.fill(role);
 
-const FACE_RECIPES: Record<FaceForm, (ctx: Ctx, r: FaceResolution) => void> = {
-  none: () => {},
-  open: () => {},
-  passage: () => {},
-  wall: (ctx) => fillBox(ctx, wallRole(ctx)),
-  window: (ctx) => {
-    fillBox(ctx, wallRole(ctx));
-    const glass = pick(ctx, "glass");
-    for (let u = 1; u <= 3; u++) for (let v = 2; v <= 3; v++) ctx.out.set(...faceLocal(ctx, u, v), glass);
+/** White-box presentation; also the base that other styles copy and change. */
+export const NEUTRAL_RENDERER: StyleRenderer = {
+  face: {
+    none: nothing,
+    open: nothing,
+    passage: nothing,
+    wall: (ctx) => ctx.fill(ctx.wallRole()),
+    window: (ctx) => {
+      ctx.fill(ctx.wallRole());
+      const glass = ctx.pick("glass");
+      for (let u = 1; u <= 3; u++) for (let v = 2; v <= 3; v++) ctx.set(...ctx.faceLocal(u, v), glass);
+    },
+    door: (ctx, r) => {
+      ctx.fill(ctx.wallRole());
+      const door = ctx.pick("opening");
+      const facing = FACING[r.outward];
+      ctx.set(...ctx.faceLocal(2, 0), door, { facing, half: "lower", hinge: "left", open: "false" });
+      ctx.set(...ctx.faceLocal(2, 1), door, { facing, half: "upper", hinge: "left", open: "false" });
+    },
+    partition: (ctx) => {
+      ctx.fill(ctx.wallRole());
+      for (let v = 0; v <= 2; v++) ctx.set(...ctx.faceLocal(2, v), "minecraft:air");
+    },
+    railing: (ctx) => {
+      const rail = ctx.pick("railing");
+      for (let u = 0; u <= 4; u++) ctx.set(...ctx.faceLocal(u, 0), rail);
+    },
+    floor: fillWith("floor"),
+    soffit: fillWith("floor"),
+    foundation: fillWith("base"),
+    roof: fillWith("roof"),
   },
-  door: (ctx, r) => {
-    fillBox(ctx, wallRole(ctx));
-    const door = pick(ctx, "opening");
-    const facing = FACING[r.outward];
-    ctx.out.set(...faceLocal(ctx, 2, 0), door, { facing, half: "lower", hinge: "left", open: "false" });
-    ctx.out.set(...faceLocal(ctx, 2, 1), door, { facing, half: "upper", hinge: "left", open: "false" });
+  edge: {
+    none: nothing,
+    corner_post: fillWith("structure"),
+    inner_corner: fillWith("structure"),
+    double_corner: fillWith("structure"),
+    pilaster: (ctx) => ctx.fill(ctx.style.grammar.corner === "post" ? "structure" : ctx.wallRole()),
+    eave: fillWith("trim"),
+    roof_seam: fillWith("roof"),
+    setback: fillWith("trim"),
+    floor_band: (ctx) => ctx.fill(ctx.style.grammar.floorBand ? "trim" : ctx.wallRole()),
+    plinth: (ctx) => ctx.fill(ctx.style.grammar.base === "plinth" ? "base" : "floor"),
+    overhang: fillWith("floor"),
+    floor_seam: (ctx) => ctx.fill(ctx.surfaceRole("floor")),
+    rail_joint: (ctx) => ctx.set(ctx.box.min[0], ctx.box.min[1], ctx.box.min[2], ctx.pick("railing")),
   },
-  partition: (ctx) => {
-    fillBox(ctx, wallRole(ctx));
-    for (let v = 0; v <= 2; v++) ctx.out.set(...faceLocal(ctx, 2, v), "minecraft:air");
+  corner: {
+    none: nothing,
+    post_cap: fillWith("structure"),
+    post_base: fillWith("structure"),
+    post_hang: fillWith("structure"),
+    post_joint: fillWith("structure"),
+    inner_joint: fillWith("structure"),
+    roof_joint: fillWith("roof"),
+    floor_joint: (ctx) => ctx.fill(ctx.surfaceRole("floor")),
+    wall_joint: (ctx) => ctx.fill(ctx.style.grammar.floorBand ? "trim" : ctx.wallRole()),
   },
-  railing: (ctx) => {
-    const rail = pick(ctx, "railing");
-    for (let u = 0; u <= 4; u++) ctx.out.set(...faceLocal(ctx, u, 0), rail);
-  },
-  floor: (ctx) => fillBox(ctx, "floor"),
-  soffit: (ctx) => fillBox(ctx, "floor"),
-  foundation: (ctx) => fillBox(ctx, "base"),
-  roof: (ctx) => fillBox(ctx, "roof"),
 };
 
-const EDGE_RECIPES: Record<EdgeForm, (ctx: Ctx, r: EdgeResolution) => void> = {
-  none: () => {},
-  corner_post: (ctx) => fillBox(ctx, "structure"),
-  inner_corner: (ctx) => fillBox(ctx, "structure"),
-  double_corner: (ctx) => fillBox(ctx, "structure"),
-  pilaster: (ctx) => fillBox(ctx, ctx.style.grammar.corner === "post" ? "structure" : wallRole(ctx)),
-  eave: (ctx) => fillBox(ctx, "trim"),
-  roof_seam: (ctx) => fillBox(ctx, "roof"),
-  setback: (ctx) => fillBox(ctx, "trim"),
-  floor_band: (ctx) => fillBox(ctx, ctx.style.grammar.floorBand ? "trim" : wallRole(ctx)),
-  plinth: (ctx) => fillBox(ctx, ctx.style.grammar.base === "plinth" ? "base" : "floor"),
-  overhang: (ctx) => fillBox(ctx, "floor"),
-  floor_seam: (ctx) => fillBox(ctx, surfaceRole(ctx, "floor")),
-  rail_joint: (ctx) => ctx.out.set(ctx.box.min[0], ctx.box.min[1], ctx.box.min[2], pick(ctx, "railing")),
-};
-
-const CORNER_RECIPES: Record<CornerForm, (ctx: Ctx, r: CornerResolution) => void> = {
-  none: () => {},
-  post_cap: (ctx) => fillBox(ctx, "structure"),
-  post_base: (ctx) => fillBox(ctx, "structure"),
-  post_hang: (ctx) => fillBox(ctx, "structure"),
-  post_joint: (ctx) => fillBox(ctx, "structure"),
-  inner_joint: (ctx) => fillBox(ctx, "structure"),
-  roof_joint: (ctx) => fillBox(ctx, "roof"),
-  floor_joint: (ctx) => fillBox(ctx, surfaceRole(ctx, "floor")),
-  wall_joint: (ctx) => fillBox(ctx, ctx.style.grammar.floorBand ? "trim" : wallRole(ctx)),
-};
-
-/** All forms a style must be able to render; used by completeness checks and tests. */
+/** All forms a style must present; used by completeness checks and tests. */
 export const RENDERED_FORMS = {
-  face: Object.keys(FACE_RECIPES) as FaceForm[],
-  edge: Object.keys(EDGE_RECIPES) as EdgeForm[],
-  corner: Object.keys(CORNER_RECIPES) as CornerForm[],
+  face: Object.keys(NEUTRAL_RENDERER.face) as Array<keyof StyleRenderer["face"]>,
+  edge: Object.keys(NEUTRAL_RENDERER.edge) as Array<keyof StyleRenderer["edge"]>,
+  corner: Object.keys(NEUTRAL_RENDERER.corner) as Array<keyof StyleRenderer["corner"]>,
 };
 
-export function voxelizeSlot(r: SlotResolution, ctxBase: Omit<Ctx, "slot" | "box" | "style">, rules: RuleSet, defaultStyle: string, metrics: LatticeMetrics): void {
+export function voxelizeSlot(
+  r: SlotResolution,
+  env: { out: VoxelGridBuilderLike; resolver: SpatialResolver },
+  rules: RuleSet,
+  defaultStyle: string,
+  metrics: LatticeMetrics
+): void {
   if (r.kind === "center" || r.kind === "junction") return; // centers are interior space; junctions are hints for now
   const style = rules.styles[r.style ?? defaultStyle] ?? rules.styles[defaultStyle];
   if (!style) return;
-  const ctx: Ctx = { ...ctxBase, style, slot: r.slot, box: slotVoxelBox(r.slot, metrics) };
-  if (r.kind === "face") (FACE_RECIPES as Record<string, typeof FACE_RECIPES.none>)[r.form]?.(ctx, r);
-  else if (r.kind === "edge") (EDGE_RECIPES as Record<string, typeof EDGE_RECIPES.none>)[r.form]?.(ctx, r);
-  else (CORNER_RECIPES as Record<string, typeof CORNER_RECIPES.none>)[r.form]?.(ctx, r);
+  const ctx = makeContext(style, r.slot, env.out, env.resolver, metrics);
+  if (r.kind === "face") style.render.face[r.form](ctx, r);
+  else if (r.kind === "edge") style.render.edge[r.form](ctx, r);
+  else style.render.corner[r.form](ctx, r);
 }
 
 export function voxelizeSpatial(
@@ -166,14 +159,17 @@ export function voxelizeSpatial(
   voxelizeRoofs(regions, rules, out, (styleId, role, x, y, z) => pickMaterial(rules.styles[styleId], role, { lx: x, ly: y, lz: z }));
 }
 
-/** Problems that would stop a style from rendering every structural state. */
+/** Problems that would stop a style from presenting every structural state. */
 export function checkStyleCompleteness(style: StyleSpec, knownBlock?: (id: string) => boolean): string[] {
   const problems: string[] = [];
-  const roles: MaterialRole[] = ["structure", "wall", "wall_upper", "roof", "floor", "trim", "opening", "glass", "railing", "base"];
-  for (const role of roles) {
+  for (const role of MATERIAL_ROLES) {
     const list = style.materials[role];
     if (!list?.length) problems.push(`${style.id}: 缺少材質角色 ${role}`);
     else for (const w of list) if (knownBlock && !knownBlock(w.block)) problems.push(`${style.id}: ${role} 使用未知方塊 ${w.block}`);
   }
+  for (const kind of ["face", "edge", "corner"] as const)
+    for (const form of RENDERED_FORMS[kind])
+      if (typeof (style.render?.[kind] as Record<string, unknown> | undefined)?.[form] !== "function")
+        problems.push(`${style.id}: 沒有定義 ${kind}:${form} 的呈現方式`);
   return problems;
 }
