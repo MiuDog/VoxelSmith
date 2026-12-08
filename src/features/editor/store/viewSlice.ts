@@ -16,7 +16,7 @@ export const createViewSlice: EditorSliceCreator<ViewSlice> = (set, get) => {
 
     cursorInfo: null,
 
-    rightPanelOpen: true,
+    projectOverlay: null,
 
     controlsConfig: loadControlsConfig(),
 
@@ -65,6 +65,6 @@ export const createViewSlice: EditorSliceCreator<ViewSlice> = (set, get) => {
 
     setCursorInfo: (info) => set({ cursorInfo: info }),
 
-    setRightPanelOpen: (open) => set({ rightPanelOpen: open }),
+    setProjectOverlay: (tab) => set({ projectOverlay: tab }),
   };
 };

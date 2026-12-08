@@ -4,10 +4,7 @@ export type PanBindingMode = "middle_or_shift_right" | "right" | "middle";
 
 export interface KeyBindings {
   op_select: string;
-  op_box_select: string;
   op_place: string;
-  op_move: string;
-  op_rotate: string;
   op_erase_block: string;
   op_erase_face: string;
   op_paint_style: string;
@@ -18,7 +15,6 @@ export interface KeyBindings {
   toggle_ortho: string;
   toggle_grid: string;
   toggle_wireframe: string;
-  toggle_inspector: string;
   reroll_seed: string;
   frame_camera: string;
 }
@@ -36,7 +32,7 @@ export interface ControlsConfig {
 }
 
 /** Bumped when the default key layout changes in a way old saved bindings would clash with. */
-export const CONTROLS_BINDINGS_VERSION = 2;
+export const CONTROLS_BINDINGS_VERSION = 3;
 
 /** Keys the viewport uses for camera movement; tools can never be bound to them. */
 const RESERVED_CAMERA_KEYS = new Set(["w", "a", "s", "d", " ", "shift"]);
@@ -47,10 +43,7 @@ export function isReservedCameraKey(key: string): boolean {
 
 export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   op_select: "1",
-  op_box_select: "b",
   op_place: "2",
-  op_move: "",
-  op_rotate: "",
   op_erase_block: "3",
   op_erase_face: "4",
   op_paint_style: "5",
@@ -61,7 +54,6 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   toggle_ortho: "o",
   toggle_grid: "g",
   toggle_wireframe: "z",
-  toggle_inspector: "\\",
   reroll_seed: "k",
   frame_camera: "f",
 };

@@ -130,10 +130,7 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
         bound !== "" && (bound.length === 1 ? key === bound.toLowerCase() : e.key === bound);
 
       if (matchKey(kb.op_select)) useEditorStore.getState().setActiveOperation("select");
-      else if (matchKey(kb.op_box_select)) useEditorStore.getState().setActiveOperation("box_select");
       else if (matchKey(kb.op_place)) useEditorStore.getState().setActiveOperation("place");
-      else if (matchKey(kb.op_move)) useEditorStore.getState().setActiveOperation("move");
-      else if (matchKey(kb.op_rotate)) useEditorStore.getState().setActiveOperation("rotate");
       else if (matchKey(kb.op_erase_block)) useEditorStore.getState().setActiveOperation("erase_block");
       else if (matchKey(kb.op_erase_face)) useEditorStore.getState().setActiveOperation("erase_face");
       else if (matchKey(kb.op_paint_style)) useEditorStore.getState().setActiveOperation("paint_style");
@@ -161,8 +158,6 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
       } else if (matchKey(kb.toggle_wireframe)) {
         const cur = useEditorStore.getState().viewportShading;
         useEditorStore.getState().setViewportShading(cur === "lit" ? "wireframe" : "lit");
-      } else if (matchKey(kb.toggle_inspector)) {
-        useEditorStore.getState().setRightPanelOpen(!useEditorStore.getState().rightPanelOpen);
       } else if (matchKey(kb.toggle_scope)) {
         const cur = useEditorStore.getState().styleBrush.scope;
         useEditorStore.getState().setStyleBrush({ scope: cur === "surface" ? "volume" : "surface" });

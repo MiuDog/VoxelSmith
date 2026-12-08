@@ -6,17 +6,18 @@ import { BottomContextBar } from "@/features/editor/components/BottomContextBar"
 import { EditorMenuBar } from "@/features/editor/components/EditorMenuBar";
 import { EditorStatusBar } from "@/features/editor/components/EditorStatusBar";
 import { LeftToolRail } from "@/features/editor/components/LeftToolRail";
-import { RightInspectorPanel } from "@/features/editor/components/RightInspectorPanel";
+import { SelectionCard, ToolOptionsCard } from "@/features/editor/components/FloatingToolCards";
 import { ViewportGizmo } from "@/features/editor/components/ViewportGizmo";
 import type { MinecraftVersion } from "@/engine";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
 import { useEditorShortcuts } from "@/features/editor/hooks/useEditorShortcuts";
-import { usePanelWidths } from "@/features/editor/hooks/usePanelWidths";
 import { useResourcePack } from "@/features/editor/hooks/useResourcePack";
 import { useViewportEngine } from "@/features/editor/hooks/useViewportEngine";
 import { useViewportSync } from "@/features/editor/hooks/useViewportSync";
 import { useEditorStore } from "@/features/editor/store/editorStore";
 import { ProjectFileToast } from "@/features/projects/ProjectFileToast";
+import { ProjectOverlay } from "@/features/projects/ProjectOverlay";
+import { defaultTownRepository } from "@/platform/persistence/townRepository";
 import { isFileBehind, linkFor, useProjectFileStore } from "@/features/projects/projectFileStore";
 import {
   openDroppedProjectInEditor,
@@ -34,8 +35,6 @@ function BuildWorkspaceInner() {
   const containerRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<VoxelViewportEngine | null>(null);
 
-  const { leftRailWidth, rightPanelWidth, startResizeSide } = usePanelWidths();
-
   const {
     doc,
     activeOperation,
@@ -43,7 +42,6 @@ function BuildWorkspaceInner() {
     moveSourceCell,
     selectedCellKeys,
     boxSelectAnchor,
-    ignoreConstraints,
     constraintToast,
     rectPreview,
     clusterOptions,
@@ -51,54 +49,46 @@ function BuildWorkspaceInner() {
     cameraProjection,
     viewportShading,
     showGrid,
-    layers,
     cursorInfo,
-    rightPanelOpen,
-    resourcePackStatus,
-    historyState,
     saveStatus,
     exportingFormat,
     canUndo,
     canRedo,
-    savedTowns,
     latestMesh,
     latestGrid,
+    projectOverlay,
+    setProjectOverlay,
     initEditor,
     setActiveOperation,
     setSelectedStructure,
-    cancelMove,
     clearSelection,
     deleteSelectedCells,
     rotateSelectedCells,
     duplicateSelectedCells,
-    setIgnoreConstraints,
     setClusterOptions,
     runClusterGenerator,
     setStyleBrush,
-    setMinecraftVersion,
-    setRoofStyle,
     setCameraProjection,
     setViewportShading,
     setShowGrid,
-    toggleLayer,
-    setRightPanelOpen,
-    jumpHistory,
     clearStyleOverrides,
     restoreAllFaces,
     applyStyleBrushToAll,
     undo,
     redo,
-    rerollSeed,
-    setSeason,
     renameTown,
-    createNewTown,
-    loadSavedTown,
     exportTown,
     dispose,
   } = useEditorStore();
 
   useEffect(() => {
     void initEditor({ exampleSlug, townId, newStyle, mcVersion: mcParam });
+    // Landing on the editor with nothing to open: offer the project overlay.
+    if (!exampleSlug && !townId && !newStyle && !mcParam) {
+      void defaultTownRepository.listTowns().then((towns) => {
+        useEditorStore.getState().setProjectOverlay(towns.length > 0 ? "recent" : "new");
+      });
+    }
     return () => {
       dispose();
     };
@@ -140,7 +130,7 @@ function BuildWorkspaceInner() {
 
   return (
     <div
-      className="relative flex w-screen flex-col overflow-hidden bg-white/70 select-none"
+      className="relative w-screen overflow-hidden bg-[#eef1f4] select-none"
       style={{ height: "var(--build-viewport-height)" }}
       onDragEnter={(e) => {
         if (!isFileDrag(e)) return;
@@ -163,30 +153,30 @@ function BuildWorkspaceInner() {
         void openDroppedProjectInEditor(e.dataTransfer);
       }}
     >
+      {/* Full-screen 3D view; every panel floats on top of it. */}
+      <div ref={containerRef} className="absolute inset-0" />
+
       {fileDragOver && (
-        <div className="pointer-events-none absolute inset-0 z-[60] flex items-center justify-center bg-white/60">
-          <div className="rounded-2xl border-2 border-dashed border-[#4c8c53] bg-white/70 px-8 py-6 text-sm font-bold text-[#111827]">
-            Drop a .voxelsmith file to open it
+        <div className="pointer-events-none absolute inset-0 z-[80] flex items-center justify-center bg-white/50">
+          <div className="vs-glass border-2 border-dashed !border-[#4c8c53] px-8 py-6 text-sm font-bold text-[#111827]">
+            放開以開啟 .voxelsmith 專案檔
           </div>
         </div>
       )}
-      <ProjectFileToast />
+      <ProjectFileToast theme="light" />
+
       <EditorMenuBar
         projectName={doc.name}
-        minecraftVersion={mcVersion}
-        resourcePackStatus={resourcePackStatus}
         saveStatus={saveStatus}
         canUndo={canUndo}
         canRedo={canRedo}
         showGrid={showGrid}
         shading={viewportShading}
         projection={cameraProjection}
-        rightPanelOpen={rightPanelOpen}
         exportDisabled={!latestGrid || !hasContent}
         exportingFormat={exportingFormat}
         onRename={renameTown}
-        onChangeMcVersion={setMinecraftVersion}
-        onUploadResourcePack={handleUploadResourcePack}
+        onOpenProjects={() => setProjectOverlay("recent")}
         onUndo={undo}
         onRedo={redo}
         onToggleGrid={() => setShowGrid(!showGrid)}
@@ -198,7 +188,6 @@ function BuildWorkspaceInner() {
             cameraProjection === "perspective" ? "orthographic" : "perspective"
           )
         }
-        onToggleRightPanel={() => setRightPanelOpen(!rightPanelOpen)}
         fileName={linkedFile?.fileName ?? null}
         fileBehind={fileBehind}
         fileBusy={fileBusy}
@@ -208,137 +197,80 @@ function BuildWorkspaceInner() {
         onExport={exportTown}
       />
 
-      <div className="flex min-h-0 flex-1">
-        <LeftToolRail
-          width={leftRailWidth}
-          activeOperation={activeOperation}
-          selectedCount={selectedCellKeys.length}
-          onSelectOperation={setActiveOperation}
-          onFrameCamera={() => engineRef.current?.reframeCurrent()}
-          onRerollSeed={rerollSeed}
-        />
+      <LeftToolRail
+        activeOperation={activeOperation}
+        selectedCount={selectedCellKeys.length}
+        onSelectOperation={setActiveOperation}
+        onFrameCamera={() => engineRef.current?.reframeCurrent()}
+      />
 
-        {/* Left Sidebar Resize Handle */}
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          title="拖曳調整左側工具列寬度"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            startResizeSide("left", e.clientX);
-          }}
-          className="z-30 w-1.5 shrink-0 cursor-col-resize bg-white/70 transition-colors hover:bg-[#4c8c53]/70 active:bg-[#4c8c53]"
-        />
+      <ViewportGizmo onSelectView={(preset) => engineRef.current?.setCameraView(preset)} />
 
-        <main className="relative min-w-0 flex-1 overflow-hidden">
-          <div ref={containerRef} className="h-full w-full" />
-
-          <ViewportGizmo
-            projection={cameraProjection}
-                onSelectView={(preset) => engineRef.current?.setCameraView(preset)}
-            onToggleProjection={() =>
-              setCameraProjection(
-                cameraProjection === "perspective" ? "orthographic" : "perspective"
-              )
-            }
+      {/* Right column: only shows what the current selection / tool needs. */}
+      <div className="pointer-events-none absolute right-3 top-[100px] z-20 flex flex-col items-end gap-2">
+        {selectedCellKeys.length > 0 && (
+          <SelectionCard
+            count={selectedCellKeys.length}
+            onRotate={rotateSelectedCells}
+            onDuplicate={duplicateSelectedCells}
+            onDelete={deleteSelectedCells}
+            onClear={clearSelection}
           />
-
-          {/* Compact Top-Center Contextual Alert / Hint */}
-          {(rectPreview ||
-            constraintToast ||
-            cursorInfo?.constraintError ||
-            boxSelectAnchor ||
-            moveSourceCell ||
-            selectedCellKeys.length > 0) && (
-            <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-4">
-              {rectPreview ? (
-                <div className="pointer-events-auto rounded-lg border border-white/30 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#111827] shadow-lg backdrop-blur-md">
-                  {rectPreview.op === "move"
-                    ? `移動 ${rectPreview.w}, ${rectPreview.d}`
-                    : `${{ place: "放置", erase_block: "擦除", select: "框選" }[rectPreview.op]} ${rectPreview.w} × ${rectPreview.d}`}
-                  {rectPreview.skipped > 0 && (
-                    <span className="text-[#b91c1c]"> · 會略過 {rectPreview.skipped} 格</span>
-                  )}
-                  <span className="font-normal text-[#6b7280]">
-                    {" · "}放開{{ place: "建立", erase_block: "擦除", select: "選取", move: "移動" }[rectPreview.op]} · Esc 或右鍵取消
-                  </span>
-                </div>
-              ) : constraintToast || cursorInfo?.constraintError ? (
-                <div className="pointer-events-auto rounded-lg border border-[#ef4444]/60 bg-[#fee2e2]/95 px-3.5 py-1.5 text-xs font-semibold text-[#991b1b] shadow-lg backdrop-blur-md">
-                  ⚠ {constraintToast ?? cursorInfo?.constraintError}
-                </div>
-              ) : boxSelectAnchor ? (
-                <div className="pointer-events-auto rounded-lg border border-[#38bdf8]/40 bg-white/85 px-3.5 py-1.5 text-xs text-[#075985] shadow-lg backdrop-blur-md">
-                  範圍起點 ({boxSelectAnchor.cx}, {boxSelectAnchor.cy}, {boxSelectAnchor.cz}) — 請點擊對角終點 (Esc 取消)
-                </div>
-              ) : moveSourceCell ? (
-                <div className="pointer-events-auto rounded-lg border border-[#38bdf8]/40 bg-white/85 px-3.5 py-1.5 text-xs text-[#075985] shadow-lg backdrop-blur-md">
-                  移動起點 ({moveSourceCell.cx}, {moveSourceCell.cy}, {moveSourceCell.cz}) — 請點擊目標位置 (Esc 取消)
-                </div>
-              ) : (
-                <div className="pointer-events-auto rounded-lg border border-[#38bdf8]/40 bg-white/85 px-3.5 py-1.5 text-xs text-[#075985] shadow-lg backdrop-blur-md">
-                  已選取 {selectedCellKeys.length} 個區塊 · 方向鍵移動 · R 旋轉 · Ctrl+D 複製 · Del 刪除 · Esc 取消
-                </div>
-              )}
-            </div>
-          )}
-
-          <BottomContextBar
-            activeOperation={activeOperation}
-            selectedStructure={selectedStructure}
-            styleBrush={styleBrush}
-            onSelectStructure={setSelectedStructure}
-            onChangeStyleBrush={setStyleBrush}
-            onApplyStyleAll={applyStyleBrushToAll}
-          />
-        </main>
-
-        {rightPanelOpen && (
-          <>
-            {/* Right Sidebar Resize Handle */}
-            <div
-              role="separator"
-              aria-orientation="vertical"
-              title="拖曳調整右側屬性欄寬度"
-              onPointerDown={(e) => {
-                e.preventDefault();
-                startResizeSide("right", e.clientX);
-              }}
-              className="z-30 w-1.5 shrink-0 cursor-col-resize bg-white/70 transition-colors hover:bg-[#4c8c53]/70 active:bg-[#4c8c53]"
-            />
-            <RightInspectorPanel
-              width={rightPanelWidth}
-              doc={doc}
-              activeOperation={activeOperation}
-              selectedStructure={selectedStructure}
-              selectedCellKeys={selectedCellKeys}
-              moveSourceCell={moveSourceCell}
-              ignoreConstraints={ignoreConstraints}
-              clusterOptions={clusterOptions}
-              layers={layers}
-              resourcePackStatus={resourcePackStatus}
-              savedTowns={savedTowns}
-              historyState={historyState}
-              onCancelMove={cancelMove}
-              onRotateSelection={rotateSelectedCells}
-              onDuplicateSelection={duplicateSelectedCells}
-              onDeleteSelection={deleteSelectedCells}
-              onClearSelection={clearSelection}
-              onToggleIgnoreConstraints={setIgnoreConstraints}
-              onChangeClusterOptions={setClusterOptions}
-              onRunClusterGenerator={() => runClusterGenerator()}
-              onClearStyleOverrides={clearStyleOverrides}
-              onRestoreAllFaces={restoreAllFaces}
-              onChangeRoofStyle={setRoofStyle}
-              onSelectSeason={setSeason}
-              onToggleLayer={toggleLayer}
-              onJumpHistory={jumpHistory}
-              onNewTown={createNewTown}
-              onLoadTown={loadSavedTown}
-            />
-          </>
         )}
+        <ToolOptionsCard
+          doc={doc}
+          activeOperation={activeOperation}
+          clusterOptions={clusterOptions}
+          onChangeClusterOptions={setClusterOptions}
+          onRunClusterGenerator={() => runClusterGenerator()}
+          onClearStyleOverrides={clearStyleOverrides}
+          onRestoreAllFaces={restoreAllFaces}
+        />
       </div>
+
+      {/* Top-centre contextual hint */}
+      {(rectPreview ||
+        constraintToast ||
+        cursorInfo?.constraintError ||
+        boxSelectAnchor ||
+        moveSourceCell) && (
+        <div className="pointer-events-none absolute inset-x-0 top-[60px] z-20 flex justify-center px-4">
+          {rectPreview ? (
+            <div className="vs-glass px-3.5 py-1.5 text-xs font-semibold text-[#111827]">
+              {rectPreview.op === "move"
+                ? `移動 ${rectPreview.w}, ${rectPreview.d}`
+                : `${{ place: "放置", erase_block: "擦除", select: "框選" }[rectPreview.op]} ${rectPreview.w} × ${rectPreview.d}`}
+              {rectPreview.skipped > 0 && (
+                <span className="text-[#b91c1c]"> · 會略過 {rectPreview.skipped} 格</span>
+              )}
+              <span className="font-normal text-[#6b7280]">
+                {" · "}放開{{ place: "建立", erase_block: "擦除", select: "選取", move: "移動" }[rectPreview.op]} · Esc 或右鍵取消
+              </span>
+            </div>
+          ) : constraintToast || cursorInfo?.constraintError ? (
+            <div className="rounded-[14px] border border-[#ef4444]/50 bg-[#fee2e2]/90 px-3.5 py-1.5 text-xs font-semibold text-[#991b1b] shadow-lg backdrop-blur-md">
+              ⚠ {constraintToast ?? cursorInfo?.constraintError}
+            </div>
+          ) : boxSelectAnchor ? (
+            <div className="vs-glass px-3.5 py-1.5 text-xs text-[#075985]">
+              範圍起點 ({boxSelectAnchor.cx}, {boxSelectAnchor.cy}, {boxSelectAnchor.cz}) — 請點擊對角終點（Esc 取消）
+            </div>
+          ) : moveSourceCell ? (
+            <div className="vs-glass px-3.5 py-1.5 text-xs text-[#075985]">
+              移動起點 ({moveSourceCell.cx}, {moveSourceCell.cy}, {moveSourceCell.cz}) — 請點擊目標位置（Esc 取消）
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      <BottomContextBar
+        activeOperation={activeOperation}
+        selectedStructure={selectedStructure}
+        styleBrush={styleBrush}
+        onSelectStructure={setSelectedStructure}
+        onChangeStyleBrush={setStyleBrush}
+        onApplyStyleAll={applyStyleBrushToAll}
+      />
 
       <EditorStatusBar
         operation={activeOperation}
@@ -348,6 +280,15 @@ function BuildWorkspaceInner() {
         cellCount={Object.keys(doc.cells).length}
         triangleCount={latestMesh?.triangleCount ?? 0}
       />
+
+      {projectOverlay && (
+        <ProjectOverlay
+          tab={projectOverlay}
+          onChangeTab={setProjectOverlay}
+          onClose={() => setProjectOverlay(null)}
+          onUploadResourcePack={handleUploadResourcePack}
+        />
+      )}
     </div>
   );
 }
@@ -356,8 +297,8 @@ export default function BuildPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen w-screen items-center justify-center bg-white/70 text-sm font-semibold text-[#1f2937]">
-          Loading VoxelSmith Studio...
+        <div className="flex h-screen w-screen items-center justify-center bg-[#eef1f4] text-sm font-semibold text-[#1f2937]">
+          正在載入 VoxelSmith…
         </div>
       }
     >

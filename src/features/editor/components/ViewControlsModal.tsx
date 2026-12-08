@@ -15,10 +15,7 @@ import { useEditorStore } from "@/features/editor/store/editorStore";
 
 const KEY_LABELS: Array<{ key: keyof KeyBindings; label: string }> = [
   { key: "op_select", label: "Operation: 選取 (Select)" },
-  { key: "op_box_select", label: "Operation: 範圍選取 (Box Select)" },
   { key: "op_place", label: "Operation: 放置 (Place)" },
-  { key: "op_move", label: "Operation: 移動 (Move)" },
-  { key: "op_rotate", label: "Operation: 旋轉 (Rotate)" },
   { key: "op_erase_block", label: "Operation: 擦除結構" },
   { key: "op_erase_face", label: "Operation: 擦除面" },
   { key: "op_paint_style", label: "Operation: 粉刷風格" },
@@ -29,7 +26,6 @@ const KEY_LABELS: Array<{ key: keyof KeyBindings; label: string }> = [
   { key: "toggle_ortho", label: "Toggle Persp / Ortho" },
   { key: "toggle_grid", label: "Toggle World Grid" },
   { key: "toggle_wireframe", label: "Toggle Wireframe" },
-  { key: "toggle_inspector", label: "Toggle Inspector" },
   { key: "reroll_seed", label: "Reroll Seed" },
   { key: "frame_camera", label: "Frame Camera" },
 ];
@@ -75,24 +71,23 @@ export function ViewControlsModal() {
       <button
         type="button"
         aria-label="Controls & Keybindings Settings"
-        title="Controls & Keybindings Settings"
+        title="操作設定與快捷鍵"
         onClick={() => setOpen(true)}
-        className="flex h-7 items-center gap-1 rounded-md border border-black/10 bg-white/80 px-2 text-xs font-semibold text-[#1f2937] hover:bg-black/[0.06] cursor-pointer"
+        className="flex h-7 w-7 items-center justify-center rounded-md text-[#1f2937] hover:bg-black/[0.06] cursor-pointer"
       >
         <Mouse className="h-3.5 w-3.5" />
-        <span className="hidden xl:inline">Controls</span>
       </button>
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-white/30 px-4 backdrop-blur-[2px]"
           onClick={() => {
             setCapturingKey(null);
             setOpen(false);
           }}
         >
           <div
-            className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-black/10 bg-white/70 p-5 text-xs text-[#1f2937] shadow-2xl"
+            className="max-h-[85vh] w-full max-w-xl overflow-y-auto vs-glass !bg-white/85 p-5 text-xs text-[#1f2937] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3">

@@ -1,5 +1,5 @@
-import ProjectMenuPage from "@/features/projects/ProjectMenuPage";
+import BuildPage from "@/features/editor/BuildPage";
 
 export default function Page() {
-  return <ProjectMenuPage />;
+  return <BuildPage />;
 }

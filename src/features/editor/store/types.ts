@@ -126,7 +126,8 @@ export interface ViewSlice {
   showGrid: boolean;
   layers: LayerVisibility;
   cursorInfo: ViewportCursorInfo | null;
-  rightPanelOpen: boolean;
+  /** Open tab of the project overlay, or null when it is closed. */
+  projectOverlay: ProjectOverlayTab | null;
   controlsConfig: ControlsConfig;
   resourcePackStatus: ResourcePackStatus;
   setControlsConfig: (patch: Partial<ControlsConfig>) => void;
@@ -137,7 +138,7 @@ export interface ViewSlice {
   setShowGrid: (show: boolean) => void;
   toggleLayer: (layer: keyof LayerVisibility) => void;
   setCursorInfo: (info: ViewportCursorInfo | null) => void;
-  setRightPanelOpen: (open: boolean) => void;
+  setProjectOverlay: (tab: ProjectOverlayTab | null) => void;
 }
 
 export interface ExportSlice {
@@ -153,3 +154,5 @@ export type EditorState = DocumentSlice &
   ExportSlice;
 
 export type EditorSliceCreator<T> = StateCreator<EditorState, [], [], T>;
+
+export type ProjectOverlayTab = "new" | "open" | "recent" | "settings";
