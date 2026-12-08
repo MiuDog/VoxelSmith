@@ -63,7 +63,7 @@ const eslintConfig = [
           patterns: [
             PARENT_IMPORT,
             {
-              group: ["@/app/*", "@/features/*", "@/renderer/*", "@/workers/*", "@/platform/*", "@/shared/*", "react", "three"],
+              group: ["@/app/*", "@/features/*", "@/renderer/*", "@/workers/*", "@/platform/*", "@/shared/*", "react", "react/*", "react-dom", "react-dom/*", "three", "three/*"],
               message: "src/engine is the bottom layer: it must not depend on UI, rendering or browser code.",
             },
           ],

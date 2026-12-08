@@ -13,6 +13,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { downloadBytes } from "@/platform/browser/download";
 import { defaultTownRepository } from "@/platform/persistence/townRepository";
 import { EXAMPLE_PRESETS, exportTownProjectJson, getBlocksForVersion, importFileToTownDocument, MinecraftVersion, SUPPORTED_MC_VERSIONS, TownDocument } from "@/engine";
 
@@ -64,23 +65,12 @@ export default function ProjectMenuPage() {
   };
 
   const handleDownloadJson = (doc: TownDocument) => {
-    const bytes = exportTownProjectJson(doc);
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes);
-    const blob = new Blob([copy.buffer], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
     const safeName =
       doc.name
         .toLowerCase()
         .replace(/[^a-z0-9-_]+/g, "-")
         .replace(/^-|-$/g, "") || "voxelsmith-project";
-    a.href = url;
-    a.download = `${safeName}.voxelsmith.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    downloadBytes(exportTownProjectJson(doc), `${safeName}.voxelsmith.json`, "application/json");
   };
 
   const handleDelete = async (id: string) => {
