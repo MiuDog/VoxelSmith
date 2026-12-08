@@ -12,6 +12,7 @@ export type EditorOperation =
   | 'erase_block'
   | 'erase_face'
   | 'paint_style'
+  | 'paint_bucket'
   | 'generate_cluster';
 
 

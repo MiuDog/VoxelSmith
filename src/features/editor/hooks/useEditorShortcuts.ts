@@ -138,6 +138,7 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
         if (!isSpatialDocument(useEditorStore.getState().doc)) useEditorStore.getState().setActiveOperation("erase_face");
       }
       else if (matchKey(kb.op_paint_style)) useEditorStore.getState().setActiveOperation("paint_style");
+      else if (matchKey(kb.op_paint_bucket)) useEditorStore.getState().setActiveOperation("paint_bucket");
       else if (matchKey(kb.op_cluster)) useEditorStore.getState().setActiveOperation("generate_cluster");
       else if (e.key === "[" || e.key === "]") {
         const bar = barStructuresFor(isSpatialDocument(useEditorStore.getState().doc));

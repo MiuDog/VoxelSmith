@@ -16,11 +16,17 @@ describe("viewport controls presets", () => {
 });
 
 describe("tool key bindings", () => {
-  it("binds the six tools to 1-6 and leaves the camera keys free", () => {
+  it("binds the seven tools to 1-7 and leaves the camera keys free", () => {
     const kb = DEFAULT_CONTROLS_CONFIG.keyBindings;
-    expect([kb.op_select, kb.op_place, kb.op_erase_block, kb.op_erase_face, kb.op_paint_style, kb.op_cluster]).toEqual(
-      ["1", "2", "3", "4", "5", "6"]
-    );
+    expect([
+      kb.op_select,
+      kb.op_place,
+      kb.op_erase_block,
+      kb.op_erase_face,
+      kb.op_paint_style,
+      kb.op_paint_bucket,
+      kb.op_cluster,
+    ]).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
     const bound = Object.values(kb).map((k) => k.toLowerCase());
     for (const reserved of ["w", "a", "s", "d", "q", "e", " ", "shift"]) {
       expect(bound).not.toContain(reserved);
@@ -52,5 +58,22 @@ describe("tool key bindings", () => {
     const cfg = parseControlsConfig(JSON.stringify(saved));
     expect(cfg.keyBindings.toggle_grid).toBe("h");
     expect(cfg.keyBindings.op_select).toBe(DEFAULT_CONTROLS_CONFIG.keyBindings.op_select);
+  });
+});
+
+describe("sensitivity settings", () => {
+  it("defaults to 1 and keeps saved values", async () => {
+    const { parseControlsConfig, DEFAULT_CONTROLS_CONFIG, CONTROLS_BINDINGS_VERSION } = await import(
+      "@/shared/settings/controlsConfig"
+    );
+    expect(DEFAULT_CONTROLS_CONFIG.lookSensitivity).toBe(1);
+    expect(DEFAULT_CONTROLS_CONFIG.zoomSensitivity).toBe(1);
+    const cfg = parseControlsConfig(
+      JSON.stringify({ lookSensitivity: 1.8, zoomSensitivity: 0.5, bindingsVersion: CONTROLS_BINDINGS_VERSION })
+    );
+    expect(cfg.lookSensitivity).toBe(1.8);
+    expect(cfg.zoomSensitivity).toBe(0.5);
+    expect(cfg.keyBindings.op_paint_bucket).toBe("6");
+    expect(cfg.keyBindings.op_cluster).toBe("7");
   });
 });

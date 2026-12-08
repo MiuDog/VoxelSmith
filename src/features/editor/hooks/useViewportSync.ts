@@ -99,10 +99,13 @@ export function useViewportSync(engineRef: RefObject<VoxelViewportEngine | null>
     engineRef.current?.setSeason(doc.season);
   }, [doc.season, engineRef]);
 
-  // Reset auto-reframe when starting a blank new project
+  // Frame the camera once when a project with content is opened. A project
+  // that starts empty never auto-frames: placing the first structure must not
+  // move the view.
+  const docIsEmpty = Object.keys(doc.cells).length === 0 && doc.elements.length === 0;
+  const docEmptyRef = useRef(docIsEmpty);
+  docEmptyRef.current = docIsEmpty;
   useEffect(() => {
-    if (Object.keys(doc.cells).length === 0 && doc.elements.length === 0) {
-      hasAutoFramedRef.current = false;
-    }
-  }, [doc.cells, doc.elements, engineRef]);
+    hasAutoFramedRef.current = docEmptyRef.current;
+  }, [doc.id]);
 }

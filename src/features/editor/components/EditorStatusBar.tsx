@@ -28,6 +28,8 @@ export function EditorStatusBar({
       ? "點一下擦一格 · 拖曳擦矩形"
       : operation === "paint_style"
       ? "拖曳塗刷 · V 表面／實心"
+      : operation === "paint_bucket"
+      ? "選好下方的風格，在畫面上點一下套用到全部建築"
       : operation === "erase_face"
       ? "點擊要擦除的面"
       : operation === "generate_cluster"
@@ -35,7 +37,7 @@ export function EditorStatusBar({
       : "點選或拖曳框選 · 拖曳已選範圍移動";
 
   return (
-    <div className="vs-glass pointer-events-none absolute bottom-3 left-3 z-20 max-w-[30vw] space-y-0.5 !rounded-xl px-2.5 py-1.5 font-mono text-[10.5px] leading-tight text-[#374151]">
+    <div className="vs-glass pointer-events-none absolute bottom-3 left-3 z-20 max-w-[300px] space-y-0.5 !rounded-xl px-2.5 py-1.5 font-mono text-[10.5px] leading-tight text-[#374151]">
       <div className="truncate font-sans">{hint}</div>
       <div className="truncate font-sans text-[#6b7280]">右鍵拖曳轉視角 · WASD 移動 · 空白鍵／Shift 升降 · 滾輪縮放</div>
       <div className="flex gap-2.5 truncate">

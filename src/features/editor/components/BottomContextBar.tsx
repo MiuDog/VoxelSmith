@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import {
   Box,
+  PaintBucket,
   Castle,
   Cog,
   Columns3,
@@ -111,6 +112,9 @@ const STYLE_GROUPS: StyleGroupDef[] = [
   },
 ];
 
+/** Display order of styles in the flat style row. */
+const STYLE_ORDER = STYLE_GROUPS.flatMap((g) => g.styleIds);
+
 export function BottomContextBar({
   activeOperation,
   selectedStructure,
@@ -121,9 +125,8 @@ export function BottomContextBar({
   onApplyStyleAll,
 }: BottomContextBarProps) {
   const [hoveredStructure, setHoveredStructure] = useState<string | null>(null);
-  const [hoveredStyleGroup, setHoveredStyleGroup] = useState<string | null>(null);
 
-  if (activeOperation !== "place" && activeOperation !== "paint_style") {
+  if (activeOperation !== "place" && activeOperation !== "paint_style" && activeOperation !== "paint_bucket") {
     return null;
   }
 
@@ -168,164 +171,76 @@ export function BottomContextBar({
     );
   }
 
-  // activeOperation === "paint_style"
-  const allStyles = listStylePacks();
+  // Paint brush / paint bucket: one flat row of styles (no drop-down menus).
+  const packs = listStylePacks();
+  const styles = STYLE_ORDER.map((id) =>
+    id === "none"
+      ? { id, label: "白模", title: "白模（純幾何、無材質）", paletteId: undefined as string | undefined }
+      : (() => {
+          const pack = packs.find((p) => p.id === id);
+          return pack
+            ? { id, label: pack.displayName, title: `${pack.displayName} · ${getStyleArchitectureProfile(id).labelZh}`, paletteId: pack.palettes[0]?.id }
+            : null;
+        })()
+  ).filter((x): x is NonNullable<typeof x> => x !== null);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center px-4">
-      <div
-        className="pointer-events-auto flex items-center gap-1.5 vs-glass !rounded-2xl px-2.5 py-1.5"
-        onMouseLeave={() => setHoveredStyleGroup(null)}
-      >
-        {STYLE_GROUPS.map((grp) => {
-          const isHovered = hoveredStyleGroup === grp.id;
-          const hasActive = grp.styleIds.includes(styleBrush.styleId);
-          const Icon = grp.Icon;
-          const groupPacks = grp.styleIds
-            .filter((id) => id !== "none")
-            .map((id) => allStyles.find((p) => p.id === id))
-            .filter(Boolean);
-
-          return (
-            <div
-              key={grp.id}
-              className="relative"
-              onMouseEnter={() => setHoveredStyleGroup(grp.id)}
+    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center gap-1.5 px-4">
+      {activeOperation === "paint_style" && (
+        <div className="vs-glass pointer-events-auto flex items-center gap-1 !rounded-xl p-1 text-[11px] font-semibold">
+          {(
+            [
+              { id: "surface", label: "表面" },
+              { id: "volume", label: "整塊" },
+            ] as const
+          ).map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              title="V 切換"
+              onClick={() => onChangeStyleBrush({ scope: o.id })}
+              className={`rounded-lg px-2.5 py-1 cursor-pointer ${
+                styleBrush.scope === o.id ? "bg-[#3b7a42] text-white" : "text-[#1f2937] hover:bg-black/[0.06]"
+              }`}
             >
-              {isHovered && (
-                <div className="absolute bottom-full left-1/2 z-30 w-80 -translate-x-1/2 pb-2">
-                  <div className="max-h-80 overflow-y-auto rounded-xl border border-black/10 bg-white/85 p-2.5 shadow-2xl backdrop-blur-md">
-                    <div className="mb-2 flex items-center justify-between border-b border-black/10 pb-1.5 text-[11px] font-bold text-[#111827]">
-                      <span>{grp.label}</span>
-                      <span className="text-[9px] font-normal text-[#6b7280]">
-                        選擇色板與編輯方式
-                      </span>
-                    </div>
-
-                    <div className="mb-2.5 space-y-1.5 rounded-lg border border-black/10 bg-white/80 p-2">
-                      <div className="text-[10px] font-bold text-[#6b7280]">
-                        編輯方式 (快捷鍵 V 切換範圍)
-                      </div>
-                      <div className="grid grid-cols-3 gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onChangeStyleBrush({ scope: "surface" })}
-                          className={`rounded py-1 text-[10px] font-semibold cursor-pointer ${
-                            styleBrush.scope === "surface"
-                              ? "bg-[#3b7a42] text-white"
-                              : "bg-black/[0.05] text-[#1f2937] hover:bg-black/[0.06]"
-                          }`}
-                        >
-                          表面粉刷
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onChangeStyleBrush({ scope: "volume" })}
-                          className={`rounded py-1 text-[10px] font-semibold cursor-pointer ${
-                            styleBrush.scope === "volume"
-                              ? "bg-[#3b7a42] text-white"
-                              : "bg-black/[0.05] text-[#1f2937] hover:bg-black/[0.06]"
-                          }`}
-                        >
-                          整塊粉刷
-                        </button>
-                        <button
-                          type="button"
-                          onClick={onApplyStyleAll}
-                          className="flex items-center justify-center gap-0.5 rounded bg-[#0ea5e9]/20 py-1 text-[10px] font-bold text-[#075985] hover:bg-[#0ea5e9]/30 cursor-pointer"
-                        >
-                          <Sparkles className="h-2.5 w-2.5" />
-                          套用全部
-                        </button>
-                      </div>
-                    </div>
-
-                    {grp.styleIds.includes("none") ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onChangeStyleBrush({ styleId: "none", paletteId: undefined });
-                          setHoveredStyleGroup(null);
-                        }}
-                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[11px] font-semibold cursor-pointer ${
-                          styleBrush.styleId === "none"
-                            ? "bg-[#e5e7eb] text-[#181a1f]"
-                            : "bg-white/80 text-[#1f2937] hover:bg-black/[0.06]"
-                        }`}
-                      >
-                        <span>白模結構（純幾何無材質）</span>
-                        <span className="text-[9px] opacity-75">套用</span>
-                      </button>
-                    ) : (
-                      <div className="space-y-2">
-                        {groupPacks.map((pack) => {
-                          if (!pack) return null;
-                          const profile = getStyleArchitectureProfile(pack.id);
-                          return (
-                            <div
-                              key={pack.id}
-                              className="rounded-lg border border-black/10 bg-white/80 p-2"
-                            >
-                              <div className="mb-1 flex items-center justify-between gap-1">
-                                <span className="text-[11px] font-bold text-[#111827]">
-                                  {pack.displayName}
-                                </span>
-                                <span className="rounded bg-[#3b7a42]/20 px-1.5 py-0.5 text-[9px] font-semibold text-[#2f6b36]">
-                                  {profile.labelZh}
-                                </span>
-                              </div>
-                              <div className="flex flex-wrap gap-1">
-                                {pack.palettes.map((pal) => {
-                                  const active =
-                                    styleBrush.styleId === pack.id &&
-                                    styleBrush.paletteId === pal.id;
-                                  return (
-                                    <button
-                                      key={pal.id}
-                                      type="button"
-                                      title={pal.description}
-                                      onClick={() => {
-                                        onChangeStyleBrush({
-                                          styleId: pack.id,
-                                          paletteId: pal.id,
-                                        });
-                                        setHoveredStyleGroup(null);
-                                      }}
-                                      className={`rounded px-2 py-1 text-[10px] font-semibold cursor-pointer ${
-                                        active
-                                          ? "bg-[#3b7a42] text-white"
-                                          : "bg-black/[0.05] text-[#1f2937] hover:bg-black/[0.06]"
-                                      }`}
-                                    >
-                                      {pal.name}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="button"
-                aria-label={grp.label}
-                onClick={() => setHoveredStyleGroup(isHovered ? null : grp.id)}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors cursor-pointer ${
-                  isHovered || hasActive
-                    ? "bg-[#3b7a42] text-white"
-                    : "bg-black/[0.05] text-[#1f2937] hover:bg-black/[0.06] hover:text-[#111827]"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-              </button>
-            </div>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="vs-glass pointer-events-auto flex max-w-[max(360px,calc(100vw-680px))] items-center gap-1 !rounded-2xl px-2 py-1.5">
+        {activeOperation === "paint_bucket" && (
+          <PaintBucket className="mx-1 h-4 w-4 shrink-0 text-[#2f6b36]" />
+        )}
+        <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+        {styles.map((st) => {
+          const active = styleBrush.styleId === st.id;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              title={activeOperation === "paint_bucket" ? `${st.title}（再點畫面套用到全部建築）` : st.title}
+              onClick={() => onChangeStyleBrush({ styleId: st.id, paletteId: st.paletteId })}
+              className={`shrink-0 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                active
+                  ? "bg-[#3b7a42] text-white shadow-sm"
+                  : "bg-black/[0.05] text-[#1f2937] hover:bg-black/[0.09]"
+              }`}
+            >
+              {st.label}
+            </button>
           );
         })}
+        </div>
+        {activeOperation === "paint_bucket" && (
+          <button
+            type="button"
+            onClick={onApplyStyleAll}
+            className="ml-1 shrink-0 whitespace-nowrap rounded-xl bg-[#3b7a42] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#316837] cursor-pointer"
+          >
+            套用到全部
+          </button>
+        )}
       </div>
     </div>
   );

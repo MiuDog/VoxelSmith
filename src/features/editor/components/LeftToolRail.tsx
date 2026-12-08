@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Eraser, Maximize2, MousePointer, Paintbrush, PlusSquare, Scissors, Sparkles } from "lucide-react";
+import { Eraser, Maximize2, MousePointer, PaintBucket, Paintbrush, PlusSquare, Scissors, Sparkles } from "lucide-react";
 import { EditorOperation } from "@/shared/types/editor";
 
 interface LeftToolRailProps {
@@ -24,8 +24,9 @@ export const RAIL_TOOLS: Array<{
   { id: "place", label: "放置", hint: "點一下放一格，拖曳放一個矩形", shortcut: "2", Icon: PlusSquare },
   { id: "erase_block", label: "擦除", hint: "點一下擦一格，拖曳擦一個矩形", shortcut: "3", Icon: Eraser },
   { id: "erase_face", label: "擦除面", hint: "只擦掉牆、地板或屋頂的一個面", shortcut: "4", Icon: Scissors },
-  { id: "paint_style", label: "粉刷", hint: "在結構上塗上風格", shortcut: "5", Icon: Paintbrush },
-  { id: "generate_cluster", label: "建築群生成", hint: "進階：一次生成一群建築", shortcut: "6", Icon: Sparkles },
+  { id: "paint_style", label: "粉刷", hint: "手動在單一結構上塗上風格", shortcut: "5", Icon: Paintbrush },
+  { id: "paint_bucket", label: "油漆桶", hint: "選一個風格，點一下套用到全部建築", shortcut: "6", Icon: PaintBucket },
+  { id: "generate_cluster", label: "建築群生成", hint: "進階：一次生成一群建築", shortcut: "7", Icon: Sparkles },
 ];
 
 /** Tools that now live inside "select" and map back to it for highlighting. */
