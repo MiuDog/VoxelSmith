@@ -73,8 +73,8 @@ export function useViewportEngine(
         onRectPreview: (info) => {
           useEditorStore.getState().setRectPreview(info);
         },
-        onRectCommit: (op, cells, ignoreConstraints) => {
-          useEditorStore.getState().applyRectOperation(op, cells, ignoreConstraints);
+        onRectCommit: (op, cells) => {
+          useEditorStore.getState().applyRectOperation(op, cells);
         },
         onRectSelect: (columns, additive) => {
           useEditorStore.getState().selectColumns(columns, additive);

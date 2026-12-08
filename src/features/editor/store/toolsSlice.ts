@@ -18,7 +18,6 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
 
     clipboardCells: [],
 
-    ignoreConstraints: false,
 
     constraintToast: null,
 
@@ -38,10 +37,10 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
       });
     },
 
-    applyRectOperation: (op, cells, ignore = false) => {
+    applyRectOperation: (op, cells) => {
       const bus = runtime.commandBus;
       if (!bus || cells.length === 0) return { applied: 0, skipped: 0 };
-      const { selectedStructure, ignoreConstraints } = get();
+      const { selectedStructure } = get();
       const customDef = getStructureDefinition(selectedStructure, get().doc.customStructures);
       let doc = get().doc;
       let applied = 0;
@@ -60,9 +59,7 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
             continue;
           }
           if (exists) continue;
-          const check = validatePlacement(doc, c.cx, c.cy, c.cz, selectedStructure, {
-            ignoreConstraints: ignoreConstraints || ignore,
-          });
+          const check = validatePlacement(doc, c.cx, c.cy, c.cz, selectedStructure);
           if (!check.valid) continue;
           const res = bus.placeCell({
             cx: c.cx,
@@ -184,7 +181,6 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
       get().pasteClipboardCells();
     },
 
-    setIgnoreConstraints: (ignore) => set({ ignoreConstraints: ignore, constraintToast: null }),
 
     clearConstraintToast: () => set({ constraintToast: null }),
 
@@ -196,7 +192,6 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
         moveSourceCell,
         selectedCellKeys,
         boxSelectAnchor,
-        ignoreConstraints,
         doc,
       } = get();
 
@@ -315,8 +310,7 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
           target.cx,
           target.cy,
           target.cz,
-          selectedStructure,
-          { ignoreConstraints: ignoreConstraints || target.altKey }
+          selectedStructure
         );
         if (!check.valid) {
           set({ constraintToast: check.reasons[0] ?? "此結構不符合放置限制" });

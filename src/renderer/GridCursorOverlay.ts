@@ -12,7 +12,6 @@ export interface HoverTarget {
   shiftKey?: boolean;
   ctrlKey?: boolean;
   /** Alt held on click: place even when the structure rules say no. */
-  altKey?: boolean;
 }
 
 const RECT_PREVIEW_CAPACITY = 32 * 32;

@@ -285,7 +285,6 @@ function BuildWorkspaceInner() {
       />
 
       <EditorStatusBar
-        operation={activeOperation}
         mcVersion={mcVersion}
         projection={cameraProjection}
         cursorInfo={cursorInfo}

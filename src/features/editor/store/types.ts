@@ -62,7 +62,6 @@ export interface ToolsSlice {
   selectedCellKeys: string[];
   boxSelectAnchor: { cx: number; cy: number; cz: number } | null;
   clipboardCells: MacroCell[];
-  ignoreConstraints: boolean;
   constraintToast: string | null;
   /** Size of the rectangle being dragged with Place / Erase, for the on-screen hint. */
   rectPreview: { op: "place" | "erase_block" | "select" | "move"; w: number; d: number; count: number; skipped: number } | null;
@@ -76,8 +75,7 @@ export interface ToolsSlice {
    */
   applyRectOperation: (
     op: "place" | "erase_block",
-    cells: Array<{ cx: number; cy: number; cz: number }>,
-    ignoreConstraints?: boolean
+    cells: Array<{ cx: number; cy: number; cz: number }>
   ) => { applied: number; skipped: number };
   setActiveOperation: (op: EditorOperation) => void;
   setSelectedStructure: (structure: CoreBrushType | string) => void;
@@ -90,7 +88,6 @@ export interface ToolsSlice {
   copySelectedCells: () => void;
   pasteClipboardCells: () => void;
   duplicateSelectedCells: () => void;
-  setIgnoreConstraints: (ignore: boolean) => void;
   clearConstraintToast: () => void;
   handleBlockClick: (target: {
     cx: number;
@@ -99,7 +96,6 @@ export interface ToolsSlice {
     facing?: Facing;
     shiftKey?: boolean;
     ctrlKey?: boolean;
-    altKey?: boolean;
   }) => void;
   handleEraseFace: (target: { cx: number; cy: number; cz: number; face: SemanticFace }) => void;
 }
