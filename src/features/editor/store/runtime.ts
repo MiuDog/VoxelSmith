@@ -12,10 +12,23 @@ import type { EditorState } from "./types";
 export const runtime: {
   commandBus: TownCommandBus | null;
   workerClient: EngineWorkerClient | null;
+  /** Bumped whenever the open document is replaced; async loads check it before applying. */
+  documentGeneration: number;
 } = {
   commandBus: null,
   workerClient: null,
+  documentGeneration: 0,
 };
+
+/**
+ * Starts replacing the open document: invalidates older async loads and any
+ * in-flight solve for the previous document. Returns a check for staleness.
+ */
+export function beginDocumentSwitch(): () => boolean {
+  const generation = ++runtime.documentGeneration;
+  runtime.workerClient?.cancelPending();
+  return () => generation !== runtime.documentGeneration;
+}
 
 export function makeId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
