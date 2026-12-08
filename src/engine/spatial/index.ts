@@ -9,3 +9,4 @@ export * from "./rules/architecturalRules";
 export { spatialFromLegacyCells } from "./legacyAdapter";
 export { EXAMPLE_RULE_SET } from "./rules/exampleRuleSet";
 export { DRAFT_CATALOG } from "./rules/draftCatalog";
+export { voxelizeSpatial, voxelizeSlot, checkStyleCompleteness, RENDERED_FORMS } from "./voxelize";

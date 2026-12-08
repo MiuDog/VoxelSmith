@@ -171,7 +171,9 @@ export type EdgeForm =
   | "setback" // upper volume steps back over a lower roof (concave horizontal)
   | "floor_band" // wall continues across a storey line
   | "plinth" // bottom convex edge on the ground
-  | "overhang"; // bottom convex edge in the air
+  | "overhang" // bottom convex edge in the air
+  | "floor_seam" // two floors / deck surfaces meeting flat
+  | "rail_joint"; // railing continues along a deck edge
 
 export type CornerForm =
   | "none"
@@ -179,7 +181,10 @@ export type CornerForm =
   | "post_base" // bottom end of a corner post on the ground
   | "post_hang" // bottom end of a corner post in the air
   | "post_joint" // a corner post continues through a storey line
-  | "inner_joint"; // concave corner continues or ends
+  | "inner_joint" // concave corner continues or ends
+  | "roof_joint" // point inside or on the rim of a roof surface
+  | "floor_joint" // point inside or on the rim of a floor / foundation / deck surface
+  | "wall_joint"; // point inside a wall surface (storey line on a flat wall)
 
 /**
  * Junction = an air cell whose neighbours' faces meet at it (the user's "交界處").

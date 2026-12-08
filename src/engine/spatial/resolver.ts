@@ -110,6 +110,12 @@ export class SpatialResolver {
     return s["+x"] === "solid" || s["+z"] === "solid" || s["-x"] === "solid" || s["-z"] === "solid";
   };
 
+  /** Has a solid top or solid walls: contributes to roof and floor surfaces. */
+  private hasMass = (c: CellCoord): boolean => this.isSolid(c) || this.socketsOf(c)["+y"] === "solid";
+
+  /** Has a walkable deck surface at its bottom face. */
+  private isDeck = (c: CellCoord): boolean => this.socketsOf(c)["-y"] === "deck";
+
   private isOpenStructure = (c: CellCoord): boolean => {
     if (!this.model.getCell(c) || this.isSolid(c)) return false;
     return DIRS.some((d) => this.socketsOf(c)[d] !== "none");
@@ -213,14 +219,27 @@ export class SpatialResolver {
   }
 
   private resolveEdge(s: SlotCoord): SlotResolution | null {
-    let mask = edgeMask(s, this.isSolid);
+    const vertical = slotAxis(s) === 1;
+    // Vertical edges follow wall massing; horizontal edges follow anything with a solid top
+    // (rooms and roofed canopies), so roof and eave lines are continuous.
+    let mask = edgeMask(s, vertical ? this.isSolid : this.hasMass);
     let form = edgeFormOf(s, mask);
-    if (form === "none" && slotAxis(s) === 1) {
-      // Open structures (decks, frames) still need posts at their outer corners.
+    if (form === "none" && vertical) {
+      // Open structures still need posts at their outer corners and railings along deck edges.
       const open = edgeMask(s, this.isOpenStructure);
+      const deck = edgeMask(s, this.isDeck);
       if (edgeClassOf(open) === "convex") {
         mask = open;
         form = "corner_post";
+      } else if (edgeClassOf(deck) === "flat") {
+        mask = deck;
+        form = "rail_joint";
+      }
+    } else if (form === "none") {
+      const deck = edgeMask(s, this.isDeck) & 0b1100; // deck surfaces live in the upper storey
+      if (deck) {
+        mask = deck;
+        form = "floor_seam";
       }
     }
     if (form === "none") return null;
@@ -236,10 +255,23 @@ export class SpatialResolver {
   }
 
   private resolveCorner(s: SlotCoord): SlotResolution | null {
-    const form = cornerFormOf(s, this.isSolid);
+    let form = cornerFormOf(s, this.isSolid);
+    let mask = cornerMask(s, this.hasMass);
+    if (form === "none" && mask !== 0 && mask !== 0xff) {
+      const lower = mask & 0b00110011;
+      const upper = mask & 0b11001100;
+      form = upper === 0 ? "roof_joint" : lower === 0 ? "floor_joint" : upper === 0b11001100 && lower !== 0b00110011 ? "floor_joint" : "wall_joint";
+    }
+    if (form === "none") {
+      const deck = cornerMask(s, this.isDeck) & 0b11001100;
+      if (deck) {
+        form = "floor_joint";
+        mask = deck;
+      }
+    }
     if (form === "none") return null;
-    const styleCell = incidentCells(s).find((c) => this.isSolid(c));
-    return { kind: "corner", slot: s, mask: cornerMask(s, this.isSolid), form, style: styleCell ? this.styleOf(styleCell) : null };
+    const styleCell = incidentCells(s).find((c) => this.model.getCell(c));
+    return { kind: "corner", slot: s, mask, form, style: styleCell ? this.styleOf(styleCell) : null };
   }
 
   private applyOverride(r: SlotResolution): SlotResolution {

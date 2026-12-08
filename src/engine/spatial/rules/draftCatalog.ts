@@ -1,7 +1,6 @@
 /**
- * DRAFT catalogue proposed to the project owner (2026-12-08), modelled on VoxelDreamer's
- * brush set (floors, porch, canopy, stairs, tower, walkway, courtyard) and on real
- * architectural traditions mapped to Minecraft block families. Pending owner review.
+ * DRAFT catalogue (2026-12-08): structures modelled on VoxelDreamer's brush set (floors,
+ * porch, canopy, stairs, tower, walkway, courtyard), plus one neutral white-box style.
  *
  * Every structure works with every style: variety comes from the combination, not from
  * per-style structures.
@@ -26,74 +25,28 @@ function style(id: string, label: string, m: Record<MaterialRole, WeightedBlock[
   return { id, label, materials: m, grammar };
 }
 
+/**
+ * Owner's direction (2026-12-08): start with pure architecture and no style, then add
+ * styles one at a time. Every style must cover every structural state, which the type
+ * system enforces (all material roles, all grammar knobs) and `voxelize.ts` renders.
+ */
 const styles: StyleSpec[] = [
   style(
-    "medieval",
-    "中世紀木構",
+    "neutral",
+    "白模",
     {
-      structure: b("spruce_log"),
-      wall: b(["white_terracotta", 3], ["calcite", 1]),
-      wall_upper: b("stripped_birch_log"),
-      roof: b("dark_oak_planks"),
-      floor: b("spruce_planks"),
-      trim: b("spruce_planks"),
-      opening: b("spruce_door"),
-      glass: b("glass_pane"),
-      railing: b("spruce_fence"),
-      base: b(["cobblestone", 3], ["mossy_cobblestone", 1]),
-    },
-    { roof: "gable", corner: "post", floorBand: true, windowRhythm: "alternate", base: "plinth", eave: "overhang" }
-  ),
-  style(
-    "classical",
-    "古羅馬／希臘",
-    {
-      structure: b("quartz_pillar"),
-      wall: b("smooth_quartz"),
-      wall_upper: b("smooth_quartz"),
-      roof: b("terracotta"),
-      floor: b("polished_diorite"),
-      trim: b("chiseled_quartz_block"),
+      structure: b("light_gray_concrete"),
+      wall: b("white_concrete"),
+      wall_upper: b("white_concrete"),
+      roof: b("gray_concrete"),
+      floor: b("smooth_stone"),
+      trim: b("light_gray_concrete"),
       opening: b("birch_door"),
       glass: b("glass_pane"),
-      railing: b("diorite_wall"),
-      base: b("smooth_stone"),
+      railing: b("birch_fence"),
+      base: b("stone"),
     },
-    { roof: "gable", corner: "quoin", floorBand: true, windowRhythm: "center_only", base: "plinth", eave: "flush" }
-  ),
-  style(
-    "chinese",
-    "中式",
-    {
-      structure: b("stripped_mangrove_log"),
-      wall: b("white_concrete"),
-      wall_upper: b("mangrove_planks"),
-      roof: b("deepslate_tiles"),
-      floor: b("dark_oak_planks"),
-      trim: b("gold_block"),
-      opening: b("mangrove_door"),
-      glass: b("mangrove_trapdoor"),
-      railing: b("mangrove_fence"),
-      base: b("stone_bricks"),
-    },
-    { roof: "hip", corner: "post", floorBand: false, windowRhythm: "every", base: "plinth", eave: "overhang" }
-  ),
-  style(
-    "desert",
-    "沙漠／中東",
-    {
-      structure: b("cut_sandstone"),
-      wall: b(["smooth_sandstone", 3], ["sandstone", 1]),
-      wall_upper: b("smooth_sandstone"),
-      roof: b("smooth_sandstone"),
-      floor: b("cut_sandstone"),
-      trim: b("chiseled_sandstone"),
-      opening: b("jungle_door"),
-      glass: b("jungle_trapdoor"),
-      railing: b("sandstone_wall"),
-      base: b("cut_red_sandstone"),
-    },
-    { roof: "flat", corner: "flush", floorBand: false, windowRhythm: "center_only", base: "none", eave: "flush" }
+    { roof: "flat", corner: "post", floorBand: true, windowRhythm: "every", base: "plinth", eave: "flush" }
   ),
 ];
 

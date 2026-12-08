@@ -237,3 +237,90 @@ describe("draft catalogue", () => {
     }
   });
 });
+
+describe("voxelize (white box)", () => {
+  type Write = { x: number; y: number; z: number; id: string };
+  class Recorder {
+    voxels = new Map<string, string>();
+    writes: Write[] = [];
+    set(x: number, y: number, z: number, id: string) {
+      this.writes.push({ x, y, z, id });
+      if (id === "minecraft:air") this.voxels.delete(`${x},${y},${z}`);
+      else this.voxels.set(`${x},${y},${z}`, id);
+    }
+    fill(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, id: string) {
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) this.set(x, y, z, id);
+    }
+    get() {
+      return undefined;
+    }
+    has(x: number, y: number, z: number) {
+      return this.voxels.has(`${x},${y},${z}`);
+    }
+    remove(x: number, y: number, z: number) {
+      this.voxels.delete(`${x},${y},${z}`);
+    }
+  }
+
+  async function render(cells: Array<[number, number, number, string]>) {
+    const { DRAFT_CATALOG, voxelizeSpatial } = await import("@/engine/spatial");
+    const m = new SpatialModel({ ruleSetId: DRAFT_CATALOG.id, defaultStyle: "neutral" });
+    for (const [cx, cy, cz, structure] of cells) m.setCell({ cx, cy, cz }, { structure });
+    const r = new SpatialResolver(m, DRAFT_CATALOG);
+    r.resolveAll();
+    const rec = new Recorder();
+    voxelizeSpatial(r, DRAFT_CATALOG, rec, { defaultStyle: "neutral" });
+    return { r, rec };
+  }
+
+  /** Every voxel on the outer shell of the cell block [c0, c1] is filled (glass and doors count). */
+  function shellHoles(rec: Recorder, c0: [number, number, number], c1: [number, number, number]) {
+    const lo = c0.map((c) => c * 6);
+    const hi = c1.map((c) => (c + 1) * 6);
+    const holes: string[] = [];
+    for (let x = lo[0]; x <= hi[0]; x++)
+      for (let y = lo[1]; y <= hi[1]; y++)
+        for (let z = lo[2]; z <= hi[2]; z++) {
+          const onShell = x === lo[0] || x === hi[0] || y === lo[1] || y === hi[1] || z === lo[2] || z === hi[2];
+          if (onShell && !rec.has(x, y, z)) holes.push(`${x},${y},${z}`);
+        }
+    return holes;
+  }
+
+  it("closes a single room with no gaps", async () => {
+    const { rec } = await render([[0, 0, 0, "building"]]);
+    expect(shellHoles(rec, [0, 0, 0], [0, 0, 0])).toEqual([]);
+  });
+
+  it("closes a 2×2×2 block with no gaps along seams and storey lines", async () => {
+    const cells: Array<[number, number, number, string]> = [];
+    for (let x = 0; x < 2; x++) for (let y = 0; y < 2; y++) for (let z = 0; z < 2; z++) cells.push([x, y, z, "building"]);
+    const { rec } = await render(cells);
+    expect(shellHoles(rec, [0, 0, 0], [1, 1, 1])).toEqual([]);
+  });
+
+  it("closes an L-shaped two-storey building with a setback", async () => {
+    const { rec } = await render([[0, 0, 0, "building"], [1, 0, 0, "building"], [0, 0, 1, "building"], [0, 1, 0, "building"]]);
+    // Upper storey cell sits on the corner cell: its own shell must be closed too.
+    expect(shellHoles(rec, [0, 1, 0], [0, 1, 0])).toEqual([]);
+    expect(shellHoles(rec, [1, 0, 0], [1, 0, 0]).length).toBeLessThan(26); // shares a wall with the core
+  });
+
+  it("each slot writes only inside its own voxel box", async () => {
+    const { DRAFT_CATALOG, voxelizeSlot } = await import("@/engine/spatial");
+    const { r } = await render([
+      [0, 0, 0, "building"], [0, 1, 0, "building"], [1, 0, 0, "tower"], [0, 0, 1, "porch"],
+      [-1, 0, 0, "canopy"], [1, 0, 1, "stair"], [2, 0, 0, "colonnade"], [2, 0, 1, "courtyard"], [0, 1, 1, "walkway"],
+    ]);
+    for (const s of r.all()) {
+      const rec = new Recorder();
+      voxelizeSlot(s, { out: rec, resolver: r }, DRAFT_CATALOG, "neutral", { strideXZ: 6, strideY: 6 });
+      for (const w of rec.writes) expect(slotOfVoxel(w.x, w.y, w.z)).toEqual(s.slot);
+    }
+  });
+
+  it("the neutral style is complete", async () => {
+    const { DRAFT_CATALOG, checkStyleCompleteness } = await import("@/engine/spatial");
+    for (const s of Object.values(DRAFT_CATALOG.styles)) expect(checkStyleCompleteness(s)).toEqual([]);
+  });
+});

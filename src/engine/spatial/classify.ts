@@ -57,11 +57,11 @@ export function edgeFormOf(e: SlotCoord, mask: number): EdgeForm {
   if (cls === "convex") return lower ? "eave" : e.ly === 0 ? "plinth" : "overhang";
   if (cls === "flat") {
     if (lower && !upper) return "roof_seam";
-    if (upper && !lower) return "none"; // two floors/foundations meeting flat
+    if (upper && !lower) return "floor_seam"; // two floors/foundations meeting flat
     return "floor_band"; // one side, both storeys: the wall runs across the storey line
   }
   // concave: three of four
-  return upper === 0b1100 ? "none" : "setback";
+  return upper === 0b1100 ? "floor_seam" : "setback";
 }
 
 /** Corner occupancy mask: bit = dx + 2·dy + 4·dz over the 8 surrounding cells. */
