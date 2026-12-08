@@ -46,7 +46,7 @@ pnpm test        # Vitest 單元與五大匯出格式往返二進位驗證 (9 �
 ### 專案管理與檔案匯入（`/`）
 - **直接開局**：點擊 **Medieval** 或 **Desert** 卡片即刻進入對應風格的空白草地畫布。
 - **上傳檔案編輯**：支援拖放或點擊上傳以下格式，匯入後自動儲存至瀏覽器本地 IndexedDB 並開啟編輯器：
-  - **`.voxelsmith.json`**（完整保留巨集格、自訂物件、種子與風格）
+  - **`.voxelsmith`** 專案檔（完整保留巨集格、自訂物件、種子與風格；舊版 `.voxelsmith.json` 仍可開啟並自動升級）
   - **`.schem`**（Sponge Schematic v2 / WorldEdit）
   - **`.litematic`**（Litematica Blueprint）
   - **`.nbt`**（Vanilla Java Structure Block）
@@ -62,7 +62,7 @@ pnpm test        # Vitest 單元與五大匯出格式往返二進位驗證 (9 �
 
 ### 視角控制與編輯器選單
 - **滑鼠操作**：左鍵拖曳旋轉、右鍵拖曳平移、滾輪向游標縮放；觸控支援單指旋轉、雙指縮放平移。
-- **上方選單列**：提供 **Undo / Redo**、**Reroll Seed**、**風格色盤變體切換**、**Summer / Winter 季節切換**、重新命名與 **下載 `.voxelsmith.json`**。
+- **上方選單列**：提供 **Undo / Redo**、**Reroll Seed**、**風格色盤變體切換**、**Summer / Winter 季節切換**、重新命名，以及 **File 選單：開啟（Ctrl+O）／儲存（Ctrl+S）／另存新檔（Ctrl+Shift+S）本機 `.voxelsmith` 專案檔**。
 
 ### 五種匯出格式（右上角 `Export` 按鈕）
 - **GLB (`.glb`)**：標準 glTF 2.0 二進位 3D 模型（內嵌最近鄰銳利像素貼圖）。
@@ -74,6 +74,15 @@ pnpm test        # Vitest 單元與五大匯出格式往返二進位驗證 (9 �
 ---
 
 ## 未來擴充與改版架構入口（Extension Seams）
+
+## 純前端與本機專案檔
+
+VoxelSmith 是純前端應用（Next.js static export，可部署到 GitHub Pages 等任何靜態主機），沒有後端或帳號。資料保存在兩個地方：
+
+- **瀏覽器資料庫（IndexedDB）**：每次編輯自動保存，首頁的 Saved Projects 列出這些專案。清除瀏覽器資料就會消失。
+- **本機 `.voxelsmith` 專案檔**：在編輯器 File 選單儲存，或在首頁開啟／拖放。Chrome、Edge 等支援 File System Access API 的瀏覽器會直接寫回原檔案；Firefox、Safari 則改為下載新檔。檔案與瀏覽器版本不同步時，選單列的檔名旁會出現黃點，離開頁面前也會提醒。
+
+`.voxelsmith` 是 gzip 壓縮的 JSON：`{ format: "voxelsmith-project", formatVersion, app, savedAt, document }`。格式定義與版本遷移在 [`src/engine/formats/project/projectFile.ts`](src/engine/formats/project/projectFile.ts)；資料模型改版時遞增 `CURRENT_PROJECT_FORMAT_VERSION` 並新增一個遷移函式，舊檔案永遠可以開啟。唯一的外部連線是選用的原版材質下載（raw.githubusercontent.com），失敗時自動退回內建程序化材質。
 
 本專案核心引擎位於 `src/engine/`（純 TypeScript、零 DOM 依賴，由 `tsconfig.engine.json` 與 ESLint 規則強制），目錄分層與相依規則見 [`src/engine/README.md`](src/engine/README.md)。已針對未來擴充預留以下乾淨介面：
 

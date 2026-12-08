@@ -9,6 +9,7 @@ import {
   Download,
   FileDown,
   FolderArchive,
+  FolderOpen,
   Grid3X3,
   Navigation,
   PanelRight,
@@ -45,7 +46,14 @@ interface EditorMenuBarProps {
   onToggleProjection: () => void;
   onToggleNavMode: () => void;
   onToggleRightPanel: () => void;
-  onSaveJson: () => void;
+  /** Name of the linked local .voxelsmith file, if any. */
+  fileName: string | null;
+  /** True when the linked file is older than the editor state. */
+  fileBehind: boolean;
+  fileBusy: boolean;
+  onOpenFile: () => void;
+  onSaveFile: () => void;
+  onSaveFileAs: () => void;
   onExport: (exporterId: string) => void;
 }
 
@@ -73,10 +81,21 @@ export function EditorMenuBar({
   onToggleProjection,
   onToggleNavMode,
   onToggleRightPanel,
-  onSaveJson,
+  fileName,
+  fileBehind,
+  fileBusy,
+  onOpenFile,
+  onSaveFile,
+  onSaveFileAs,
   onExport,
 }: EditorMenuBarProps) {
   const [exportOpen, setExportOpen] = useState(false);
+  const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const fileMenuItems: Array<{ label: string; hint: string; onClick: () => void }> = [
+    { label: "Open project file…", hint: "Ctrl+O", onClick: onOpenFile },
+    { label: fileName ? `Save to ${fileName}` : "Save project file…", hint: "Ctrl+S", onClick: onSaveFile },
+    { label: "Save as…", hint: "Ctrl+Shift+S", onClick: onSaveFileAs },
+  ];
   const zipInputRef = useRef<HTMLInputElement>(null);
   const exporters = listExporters();
 
@@ -96,11 +115,22 @@ export function EditorMenuBar({
     : "Built-in";
 
   return (
-    <header className="z-30 flex h-11 shrink-0 items-center justify-between border-b border-[#2b303b] bg-[#181a1f] px-3 text-xs text-[#e5e7eb]">
+    <header className="z-40 flex h-11 shrink-0 items-center justify-between border-b border-[#2b303b] bg-[#181a1f] px-3 text-xs text-[#e5e7eb]">
       {/* Left: Back + Project Name + Save Indicator */}
       <div className="flex min-w-0 items-center gap-2.5">
         <Link
           href="/"
+          onClick={(e) => {
+            // beforeunload does not fire for in-app navigation.
+            if (
+              fileBehind &&
+              !window.confirm(
+                `Changes are not saved to ${fileName ?? "the project file"} yet (they are still kept in this browser). Leave the editor?`
+              )
+            ) {
+              e.preventDefault();
+            }
+          }}
           title="Back to Projects"
           className="flex h-7 items-center gap-1.5 rounded-md border border-[#2f3542] bg-[#1f2229] px-2.5 font-semibold text-[#d1d5db] hover:bg-[#2a2f3a] hover:text-white"
         >
@@ -127,6 +157,21 @@ export function EditorMenuBar({
             }`}
           />
           {statusText}
+        </span>
+
+        <span
+          className="hidden items-center gap-1 truncate text-[11px] text-[#9ca3af] md:flex"
+          title={
+            fileName
+              ? fileBehind
+                ? `Changes not yet saved to ${fileName} (still kept in this browser)`
+                : `Saved to ${fileName}`
+              : "Kept in this browser only. Save a project file to keep a copy on your computer."
+          }
+        >
+          <FileDown className="h-3 w-3 shrink-0" />
+          <span className="max-w-40 truncate">{fileName ?? "Browser only"}</span>
+          {fileBehind && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#eab308]" />}
         </span>
       </div>
 
@@ -263,15 +308,40 @@ export function EditorMenuBar({
 
         <ViewControlsModal />
 
-        <button
-          type="button"
-          onClick={onSaveJson}
-          title="Save Project JSON (Ctrl+S)"
-          className="flex h-7 items-center gap-1 rounded-md border border-[#2f3542] bg-[#1f2229] px-2 font-semibold text-[#d1d5db] hover:bg-[#2a2f3a] cursor-pointer"
-        >
-          <FileDown className="h-3.5 w-3.5" />
-          <span className="hidden lg:inline">.json</span>
-        </button>
+        <div className="relative">
+          <button
+            type="button"
+            disabled={fileBusy}
+            onClick={() => setFileMenuOpen((o) => !o)}
+            title="Open or save a local .voxelsmith project file"
+            className="flex h-7 items-center gap-1 rounded-md border border-[#2f3542] bg-[#1f2229] px-2 font-semibold text-[#d1d5db] hover:bg-[#2a2f3a] disabled:opacity-50 cursor-pointer"
+          >
+            <FolderOpen className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">{fileBusy ? "Working…" : "File"}</span>
+          </button>
+
+          {fileMenuOpen && (
+            <div className="absolute right-0 top-9 z-50 w-64 rounded-xl border border-[#2f3542] bg-[#1f2229] p-1.5 shadow-2xl">
+              {fileMenuItems.map((item) => (
+                <button
+                  key={item.hint}
+                  type="button"
+                  onClick={() => {
+                    setFileMenuOpen(false);
+                    item.onClick();
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[#2a2f3a] cursor-pointer"
+                >
+                  <span className="truncate text-xs font-bold text-white">{item.label}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-[#9ca3af]">{item.hint}</span>
+                </button>
+              ))}
+              <p className="px-2.5 pb-1 pt-1.5 text-[10px] leading-snug text-[#9ca3af]">
+                Edits are autosaved in this browser. A .voxelsmith file keeps a copy on your computer that you can reopen anywhere.
+              </p>
+            </div>
+          )}
+        </div>
 
         <div className="relative">
           <button

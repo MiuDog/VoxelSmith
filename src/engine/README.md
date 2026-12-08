@@ -27,7 +27,7 @@ src/
     pipeline/     solveTown、任意幾何合成
     meshing/      體素網格化
     lighting/     光追光照烘焙
-    formats/      nbt/、exporters/、importers/
+    formats/      nbt/、exporters/、importers/、project/（.voxelsmith 專案檔格式與版本遷移）
     cluster/      聚落生成
     presets/      範例城鎮
 ```

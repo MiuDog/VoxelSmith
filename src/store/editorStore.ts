@@ -7,7 +7,6 @@ import {
   DEFAULT_CLUSTER_OPTIONS,
   generateBuildingCluster,
 } from "@/engine/cluster/clusterGenerator";
-import { exportTownProjectJson } from "@/engine/formats/importers/fileImporter";
 import { createEmptyTownDocument, TownCommandBus } from "@/engine/document/macroGrid";
 import { cellKey, parseCellKey } from "@/engine/core/grid";
 import { getExamplePreset } from "@/engine/presets/exampleTowns";
@@ -140,7 +139,8 @@ interface EditorState {
   renameTown: (name: string) => void;
   createNewTown: (mcVersion?: MinecraftVersion) => void;
   loadSavedTown: (id: string) => Promise<void>;
-  downloadProjectJson: () => void;
+  /** Replace the open document (e.g. one read from a local .voxelsmith file). */
+  openDocument: (doc: TownDocument) => void;
   exportTown: (exporterId: string) => Promise<void>;
   dispose: () => void;
 }
@@ -890,25 +890,19 @@ export const useEditorStore = create<EditorState>((set, get) => {
       dispatchSolve(loaded);
     },
 
-    downloadProjectJson: () => {
-      const { doc } = get();
-      const bytes = exportTownProjectJson(doc);
-      const copy = new Uint8Array(bytes.byteLength);
-      copy.set(bytes);
-      const blob = new Blob([copy.buffer], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const safeName =
-        doc.name
-          .toLowerCase()
-          .replace(/[^a-z0-9-_]+/g, "-")
-          .replace(/^-|-$/g, "") || "voxelsmith-project";
-      a.href = url;
-      a.download = `${safeName}.voxelsmith.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+    openDocument: (doc) => {
+      commandBus = new TownCommandBus(doc);
+      set({
+        activeOperation: "place",
+        moveSourceCell: null,
+        selectedCellKeys: [],
+        boxSelectAnchor: null,
+        latestGrid: null,
+        latestMesh: null,
+        latestAnalysis: null,
+        latestBake: null,
+      });
+      dispatchSolve(doc);
     },
 
     exportTown: async (exporterId) => {
