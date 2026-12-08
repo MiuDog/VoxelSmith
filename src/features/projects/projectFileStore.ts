@@ -101,11 +101,14 @@ export async function adoptOpenedProject(opened: OpenedProjectFile): Promise<Tow
     }
   }
   await defaultTownRepository.saveTown(doc);
+  // If the upgrade dropped anything, never save back over the original file:
+  // unlink the handle so the first save goes through Save As / download.
+  const lossy = (opened.warnings ?? []).length > 0;
   useProjectFileStore.setState({
     link: {
       docId: doc.id,
       fileName: opened.fileName,
-      handle: opened.handle,
+      handle: lossy ? null : opened.handle,
       // An old-format file stays "behind" until it is saved in the current format.
       savedRevision: opened.migrated ? -1 : doc.updatedAt,
       fileLastModified: opened.lastModified,
@@ -115,7 +118,9 @@ export async function adoptOpenedProject(opened: OpenedProjectFile): Promise<Tow
   if (opened.migrated) {
     useProjectFileStore.getState().setNotice({
       kind: "info",
-      text: ["這個檔案是舊版格式，已轉換成新的空間模型，儲存後才會更新檔案。", ...(opened.warnings ?? [])].join(" "),
+      text: lossy
+        ? ["這個檔案是舊版格式，已轉換成新的空間模型。", ...(opened.warnings ?? []), "原檔案不會被覆蓋，儲存時會另存成新檔。"].join(" ")
+        : "這個檔案是舊版格式，已轉換成新的空間模型，儲存後才會更新檔案。",
     });
   }
   return doc;
