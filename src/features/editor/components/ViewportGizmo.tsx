@@ -1,14 +1,12 @@
 "use client";
 
 import React from "react";
-import { CameraNavMode, CameraProjection, CameraViewPreset } from "@/shared/types/editor";
+import { CameraProjection, CameraViewPreset } from "@/shared/types/editor";
 
 interface ViewportGizmoProps {
   projection: CameraProjection;
-  navMode: CameraNavMode;
   onSelectView: (preset: CameraViewPreset) => void;
   onToggleProjection: () => void;
-  onToggleNavMode: () => void;
 }
 
 const VIEWS: Array<{ id: CameraViewPreset; label: string; title: string }> = [
@@ -20,10 +18,8 @@ const VIEWS: Array<{ id: CameraViewPreset; label: string; title: string }> = [
 
 export function ViewportGizmo({
   projection,
-  navMode,
   onSelectView,
   onToggleProjection,
-  onToggleNavMode,
 }: ViewportGizmoProps) {
   return (
     <div className="pointer-events-auto absolute right-3 top-3 z-20 flex flex-col items-end gap-1.5">
@@ -53,18 +49,6 @@ export function ViewportGizmo({
           }`}
         >
           {projection === "orthographic" ? "ORTHO" : "PERSP"}
-        </button>
-        <button
-          type="button"
-          title="Toggle Orbit / Fly Mode (Tab)"
-          onClick={onToggleNavMode}
-          className={`rounded px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
-            navMode === "fly"
-              ? "bg-[#3b7a42] text-white"
-              : "text-[#9ca3af] hover:text-white"
-          }`}
-        >
-          {navMode === "fly" ? "FLY (WASD)" : "ORBIT"}
         </button>
       </div>
     </div>

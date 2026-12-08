@@ -69,6 +69,12 @@ export function useViewportEngine(
         onStrokeEnd: () => {
           useEditorStore.getState().endBrushStroke();
         },
+        onRectPreview: (info) => {
+          useEditorStore.getState().setRectPreview(info);
+        },
+        onRectCommit: (op, cells, ignoreConstraints) => {
+          useEditorStore.getState().applyRectOperation(op, cells, ignoreConstraints);
+        },
         onCursorMove: (info) => {
           useEditorStore.getState().setCursorInfo(info);
         },

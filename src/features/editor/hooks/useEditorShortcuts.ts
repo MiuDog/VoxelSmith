@@ -127,7 +127,7 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
 
       const kb = useEditorStore.getState().controlsConfig.keyBindings;
       const matchKey = (bound: string) =>
-        bound.length === 1 ? key === bound.toLowerCase() : e.key === bound;
+        bound !== "" && (bound.length === 1 ? key === bound.toLowerCase() : e.key === bound);
 
       if (matchKey(kb.op_select)) useEditorStore.getState().setActiveOperation("select");
       else if (matchKey(kb.op_box_select)) useEditorStore.getState().setActiveOperation("box_select");
@@ -153,10 +153,6 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
       } else if (matchKey(kb.delete_selected) && selCount > 0) {
         e.preventDefault();
         useEditorStore.getState().deleteSelectedCells();
-      } else if (matchKey(kb.toggle_fly)) {
-        e.preventDefault();
-        const cur = useEditorStore.getState().cameraNavMode;
-        useEditorStore.getState().setCameraNavMode(cur === "orbit" ? "fly" : "orbit");
       } else if (matchKey(kb.toggle_ortho)) {
         const cur = useEditorStore.getState().cameraProjection;
         useEditorStore.getState().setCameraProjection(cur === "perspective" ? "orthographic" : "perspective");

@@ -14,7 +14,6 @@ export type EditorOperation =
   | 'paint_style'
   | 'generate_cluster';
 
-export type CameraNavMode = 'orbit' | 'fly';
 
 export type CameraProjection = 'perspective' | 'orthographic';
 

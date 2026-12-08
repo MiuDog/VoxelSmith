@@ -2,12 +2,11 @@
 
 import React from "react";
 import { MinecraftVersion } from "@/engine";
-import { CameraNavMode, CameraProjection, EditorOperation, ViewportCursorInfo } from "@/shared/types/editor";
+import { CameraProjection, EditorOperation, ViewportCursorInfo } from "@/shared/types/editor";
 
 interface EditorStatusBarProps {
   operation: EditorOperation;
   mcVersion: MinecraftVersion;
-  navMode: CameraNavMode;
   projection: CameraProjection;
   cursorInfo: ViewportCursorInfo | null;
   cellCount: number;
@@ -17,7 +16,6 @@ interface EditorStatusBarProps {
 export function EditorStatusBar({
   operation,
   mcVersion,
-  navMode,
   projection,
   cursorInfo,
   cellCount,
@@ -56,15 +54,17 @@ export function EditorStatusBar({
 
       {/* Center: Navigation Hint */}
       <div className="hidden truncate px-2 lg:block">
-        {navMode === "fly"
-          ? "Fly Mode: WASD Move · Q/E Down/Up · Shift Fast · Right-drag Look · Tab Orbit"
+        {operation === "place"
+          ? "點一下放一格 · 拖曳放一個矩形 · Alt+點擊忽略規則 · 右鍵拖曳旋轉 · WASD 移動"
+          : operation === "erase_block"
+          ? "點一下擦一格 · 拖曳擦一個矩形 · 右鍵拖曳旋轉 · WASD 移動"
           : operation === "paint_style"
-          ? "Left-drag Paint · V 表面/實心 · Right-drag Rotate · Shift+Right Pan"
+          ? "拖曳塗刷 · V 表面／實心 · 右鍵拖曳旋轉 · WASD 移動"
           : operation === "erase_face"
-          ? "Left-click Face to Erase · Right-drag Rotate · Shift+Right Pan"
+          ? "點擊要擦除的面 · 右鍵拖曳旋轉 · WASD 移動"
           : operation === "move"
-          ? "Click Source Block then Destination · Esc Cancel · Right-drag Rotate"
-          : "Left-click Place · Right-drag Rotate · Shift+Right Pan · Scroll Zoom"}
+          ? "先點來源再點目的地 · Esc 取消 · 右鍵拖曳旋轉"
+          : "右鍵拖曳繞游標旋轉 · WASD 移動 · 空白鍵／Shift 升降 · 滾輪縮放"}
       </div>
 
       {/* Right: Scene Stats */}
@@ -77,7 +77,7 @@ export function EditorStatusBar({
         </span>
         <span className="hidden md:inline text-[#93c5fd]">MC {mcVersion}</span>
         <span className="uppercase text-[#86efac]">
-          {projection === "orthographic" ? "ORTHO" : "PERSP"} · {navMode}
+          {projection === "orthographic" ? "ORTHO" : "PERSP"}
         </span>
       </div>
     </footer>
