@@ -1,7 +1,7 @@
 /** Document lifecycle, history, persistence and solve results. */
 import { createEmptyTownDocument, getExamplePreset, getStylePack, TownCommandBus } from "@/engine";
 import type { TownDocument } from "@/engine";
-import { createDispatchSolve, makeId, runtime } from "./runtime";
+import { beginDocumentSwitch, createDispatchSolve, makeId, runtime } from "./runtime";
 import { defaultTownRepository } from "@/platform/persistence/townRepository";
 import { EngineWorkerClient } from "@/workers/workerClient";
 import type { EditorSliceCreator, DocumentSlice } from "./types";
@@ -64,10 +64,13 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
         });
       }
 
+      const isStale = beginDocumentSwitch();
       const savedTowns = await defaultTownRepository.listTowns();
+      if (isStale()) return;
 
       if (options.townId) {
         const loaded = await defaultTownRepository.loadTown(options.townId);
+        if (isStale()) return;
         if (loaded) {
           runtime.commandBus = new TownCommandBus(loaded);
           set({ activeOperation: "place", moveSourceCell: null, savedTowns });
@@ -251,6 +254,7 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
     },
 
     createNewTown: (mcVersion = "1.21.4") => {
+      beginDocumentSwitch();
       const fresh = createEmptyTownDocument({
         id: makeId(),
         name: `Architecture (${mcVersion})`,
@@ -287,7 +291,9 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
     },
 
     loadSavedTown: async (id) => {
+      const isStale = beginDocumentSwitch();
       const loaded = await defaultTownRepository.loadTown(id);
+      if (isStale()) return;
       if (!loaded) return;
       runtime.commandBus = new TownCommandBus(loaded);
       set({ activeOperation: "place", moveSourceCell: null });
