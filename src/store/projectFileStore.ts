@@ -31,8 +31,10 @@ export interface ProjectFileLink {
   fileName: string;
   /** null when the browser can only download (no write-back). */
   handle: ProjectFileHandle | null;
-  /** doc.updatedAt at the moment of the last open/save. */
+  /** doc.updatedAt at the moment of the last open/save (-1: file needs saving, e.g. old format). */
   savedRevision: number;
+  /** File modification time at the last open/save, to detect changes from other tabs/apps. */
+  fileLastModified?: number;
   savedAt: number;
 }
 
@@ -80,8 +82,9 @@ export function isFileBehind(doc: Pick<TownDocument, "id" | "updatedAt">, link: 
 
 /**
  * Stores an opened file in the browser library and links it. If the browser
- * already holds a newer, different copy of the same project, the file is
- * opened as a separate project so neither copy is overwritten.
+ * already holds a different copy of the same project, the file is opened as a
+ * separate project so neither copy is overwritten (timestamps inside a file
+ * are not trusted to decide which one wins).
  */
 export async function adoptOpenedProject(opened: OpenedProjectFile): Promise<TownDocument> {
   let doc = opened.document;
@@ -89,11 +92,11 @@ export async function adoptOpenedProject(opened: OpenedProjectFile): Promise<Tow
     doc = { ...doc, id: makeId() };
   } else {
     const existing = await defaultTownRepository.loadTown(doc.id);
-    if (existing && existing.updatedAt > doc.updatedAt && JSON.stringify(existing) !== JSON.stringify(doc)) {
+    if (existing && JSON.stringify(existing) !== JSON.stringify(doc)) {
       doc = { ...doc, id: makeId() };
       useProjectFileStore.getState().setNotice({
         kind: "info",
-        text: "This browser has a newer copy of this project, so the file was opened as a separate project.",
+        text: "This browser has a different copy of this project, so the file was opened as a separate project. Both are kept.",
       });
     }
   }
@@ -103,7 +106,9 @@ export async function adoptOpenedProject(opened: OpenedProjectFile): Promise<Tow
       docId: doc.id,
       fileName: opened.fileName,
       handle: opened.handle,
-      savedRevision: doc.updatedAt,
+      // An old-format file stays "behind" until it is saved in the current format.
+      savedRevision: opened.migrated ? -1 : doc.updatedAt,
+      fileLastModified: opened.lastModified,
       savedAt: Date.now(),
     },
   });

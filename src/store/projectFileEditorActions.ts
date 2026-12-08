@@ -1,5 +1,6 @@
 /** Open / Save / Save As for the /build editor, on top of projectFileStore. */
 import { saveProjectFile } from "@/platform/files/localProjectFiles";
+import type { TownDocument } from "@/engine/core/types";
 import { useEditorStore } from "./editorStore";
 import {
   APP_VERSION,
@@ -10,17 +11,24 @@ import {
   withBusy,
 } from "./projectFileStore";
 
+function showInEditor(doc: TownDocument): void {
+  useEditorStore.getState().openDocument(doc);
+  // Keep the URL pointing at the opened project so a reload reopens it.
+  const url = new URL(window.location.href);
+  for (const key of ["example", "new", "mc"]) url.searchParams.delete(key);
+  url.searchParams.set("town", doc.id);
+  window.history.replaceState(window.history.state, "", url);
+}
+
 /** Editor: Open… — reads a local file and replaces the editor document. */
 export async function openProjectInEditor(): Promise<void> {
   const doc = await pickAndAdoptProject();
-  if (!doc) return;
-  useEditorStore.getState().openDocument(doc);
+  if (doc) showInEditor(doc);
 }
 
 export async function openDroppedProjectInEditor(dt: DataTransfer): Promise<void> {
   const doc = await adoptDroppedProject(dt);
-  if (!doc) return;
-  useEditorStore.getState().openDocument(doc);
+  if (doc) showInEditor(doc);
 }
 
 /**
@@ -31,18 +39,28 @@ export async function saveProjectFromEditor(saveAs = false): Promise<void> {
   await withBusy(async () => {
     const doc = useEditorStore.getState().doc;
     const current = linkFor(doc, useProjectFileStore.getState().link);
-    const result = await saveProjectFile(doc, {
+    let result = await saveProjectFile(doc, {
       handle: current?.handle ?? null,
       saveAs,
       appVersion: APP_VERSION,
+      expectedLastModified: current?.fileLastModified,
     });
-    if (result.status === "cancelled") return;
+    if (result.status === "conflict") {
+      // Another tab or app changed the file: never overwrite it silently.
+      useProjectFileStore.getState().setNotice({
+        kind: "info",
+        text: `${current?.fileName ?? "The file"} was changed elsewhere since you opened it. Choose where to save this version.`,
+      });
+      result = await saveProjectFile(doc, { saveAs: true, appVersion: APP_VERSION });
+    }
+    if (result.status === "cancelled" || result.status === "conflict") return;
     useProjectFileStore.setState({
       link: {
         docId: doc.id,
         fileName: result.fileName,
         handle: result.handle,
         savedRevision: doc.updatedAt,
+        fileLastModified: result.lastModified,
         savedAt: Date.now(),
       },
     });

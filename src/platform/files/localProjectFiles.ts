@@ -73,6 +73,8 @@ export interface OpenedProjectFile extends ParsedProjectFile {
   fileName: string;
   /** Present when the browser lets us save back to this file. */
   handle: ProjectFileHandle | null;
+  /** File modification time when read; used to detect saves from elsewhere. */
+  lastModified: number;
 }
 
 export async function readProjectFile(
@@ -82,7 +84,7 @@ export async function readProjectFile(
   const bytes = new Uint8Array(await file.arrayBuffer());
   const baseName = file.name.replace(/\.(voxelsmith\.json|voxelsmith|json)$/i, "");
   const parsed = parseProjectFile(bytes, baseName);
-  return { ...parsed, fileName: file.name, handle };
+  return { ...parsed, fileName: file.name, handle, lastModified: file.lastModified };
 }
 
 function pickWithInput(accept: string): Promise<File | null> {
@@ -127,6 +129,32 @@ export async function openProjectFileWithPicker(): Promise<OpenedProjectFile | n
   }
   const file = await pickWithInput(`${PROJECT_FILE_EXTENSION},.json`);
   return file ? readProjectFile(file) : null;
+}
+
+/**
+ * Picks any supported file (project or schematic). Returns the File plus a
+ * writable handle when the browser supports it, so projects can be saved back.
+ */
+export async function pickAnyFile(accept: Record<string, string[]>, inputAccept: string): Promise<{
+  file: File;
+  handle: ProjectFileHandle | null;
+} | null> {
+  const w = fsWindow();
+  if (w?.showOpenFilePicker) {
+    try {
+      const [handle] = await w.showOpenFilePicker({
+        types: [{ description: "VoxelSmith project or Minecraft schematic", accept }],
+        multiple: false,
+        id: PICKER_ID,
+      });
+      return handle ? { file: await handle.getFile(), handle } : null;
+    } catch (err) {
+      if (isAbort(err)) return null;
+      throw err;
+    }
+  }
+  const file = await pickWithInput(inputAccept);
+  return file ? { file, handle: null } : null;
 }
 
 /**
@@ -182,9 +210,15 @@ async function writeToHandle(handle: ProjectFileHandle, bytes: Uint8Array): Prom
 }
 
 export type SaveProjectResult =
-  | { status: "saved"; method: "handle"; fileName: string; handle: ProjectFileHandle }
-  | { status: "saved"; method: "download"; fileName: string; handle: null }
-  | { status: "cancelled" };
+  | { status: "saved"; method: "handle"; fileName: string; handle: ProjectFileHandle; lastModified: number }
+  | { status: "saved"; method: "download"; fileName: string; handle: null; lastModified: number }
+  | { status: "cancelled" }
+  /** The linked file was changed by another tab or app since it was opened/saved. */
+  | { status: "conflict" };
+
+async function modifiedTime(handle: ProjectFileHandle): Promise<number> {
+  return (await handle.getFile()).lastModified;
+}
 
 /**
  * Saves the project. With a handle (and permission) it overwrites that file;
@@ -193,13 +227,31 @@ export type SaveProjectResult =
  */
 export async function saveProjectFile(
   doc: TownDocument,
-  options: { handle?: ProjectFileHandle | null; saveAs?: boolean; appVersion?: string } = {}
+  options: {
+    handle?: ProjectFileHandle | null;
+    saveAs?: boolean;
+    appVersion?: string;
+    /** lastModified recorded at open/save; a mismatch returns "conflict". */
+    expectedLastModified?: number;
+  } = {}
 ): Promise<SaveProjectResult> {
   const bytes = serializeProjectFile(doc, { appVersion: options.appVersion });
 
   if (options.handle && !options.saveAs && (await ensureWritable(options.handle))) {
+    if (
+      options.expectedLastModified !== undefined &&
+      (await modifiedTime(options.handle)) !== options.expectedLastModified
+    ) {
+      return { status: "conflict" };
+    }
     await writeToHandle(options.handle, bytes);
-    return { status: "saved", method: "handle", fileName: options.handle.name, handle: options.handle };
+    return {
+      status: "saved",
+      method: "handle",
+      fileName: options.handle.name,
+      handle: options.handle,
+      lastModified: await modifiedTime(options.handle),
+    };
   }
 
   const suggestedName = projectFileName(doc.name);
@@ -215,7 +267,7 @@ export async function saveProjectFile(
         id: PICKER_ID,
       });
       await writeToHandle(handle, bytes);
-      return { status: "saved", method: "handle", fileName: handle.name, handle };
+      return { status: "saved", method: "handle", fileName: handle.name, handle, lastModified: await modifiedTime(handle) };
     } catch (err) {
       if (isAbort(err)) return { status: "cancelled" };
       throw err;
@@ -223,5 +275,5 @@ export async function saveProjectFile(
   }
 
   downloadBytes(bytes, suggestedName, PROJECT_FILE_MIME);
-  return { status: "saved", method: "download", fileName: suggestedName, handle: null };
+  return { status: "saved", method: "download", fileName: suggestedName, handle: null, lastModified: 0 };
 }

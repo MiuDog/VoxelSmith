@@ -17,7 +17,7 @@ import { defaultTownRepository } from "@/platform/persistence/townRepository";
 import { getBlocksForVersion } from "@/engine/blocks/blockRegistry";
 import { importFileToTownDocument } from "@/engine/formats/importers/fileImporter";
 import { isProjectFileName } from "@/engine/formats/project/projectFile";
-import { readProjectFile } from "@/platform/files/localProjectFiles";
+import { pickAnyFile, readProjectFile, type ProjectFileHandle } from "@/platform/files/localProjectFiles";
 import {
   adoptDroppedProject,
   adoptOpenedProject,
@@ -60,7 +60,7 @@ export default function ProjectMenuPage() {
 
   const openInEditor = (id: string) => router.push(`/build?town=${encodeURIComponent(id)}`);
 
-  const handleFiles = async (files: FileList | null) => {
+  const handleFiles = async (files: FileList | File[] | null, handle: ProjectFileHandle | null = null) => {
     if (!files || files.length === 0) return;
     const file = files[0];
     setUploadError(null);
@@ -69,7 +69,7 @@ export default function ProjectMenuPage() {
       if (isProjectFileName(file.name)) {
         // Opening a project keeps its identity and links it, so Save in the editor
         // updates the same project (download-only on browsers without file access).
-        const doc = await adoptOpenedProject(await readProjectFile(file));
+        const doc = await adoptOpenedProject(await readProjectFile(file, handle));
         openInEditor(doc.id);
         return;
       }
@@ -94,6 +94,24 @@ export default function ProjectMenuPage() {
       return;
     }
     await handleFiles(dt.files);
+  };
+
+  // Click on the drop zone: use the system picker when available so an opened
+  // project keeps a writable handle (Save then writes back to it).
+  const handleZoneClick = async () => {
+    try {
+      const picked = await pickAnyFile(
+        {
+          "application/x-voxelsmith-project": [".voxelsmith"],
+          "application/octet-stream": [".schem", ".litematic", ".nbt"],
+          "application/json": [".json"],
+        },
+        ".voxelsmith,.json,.schem,.litematic,.nbt"
+      );
+      if (picked) await handleFiles([picked.file], picked.handle);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Failed to open file.");
+    }
   };
 
   const handleOpenProject = async () => {
@@ -220,7 +238,7 @@ export default function ProjectMenuPage() {
                 setDragging(false);
                 void handleDrop(e.dataTransfer);
               }}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => void handleZoneClick()}
               className={`mt-4 flex flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${
                 dragging
                   ? "border-[#294a2b] bg-[#689838]/15"

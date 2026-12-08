@@ -120,6 +120,17 @@ export function EditorMenuBar({
       <div className="flex min-w-0 items-center gap-2.5">
         <Link
           href="/"
+          onClick={(e) => {
+            // beforeunload does not fire for in-app navigation.
+            if (
+              fileBehind &&
+              !window.confirm(
+                `Changes are not saved to ${fileName ?? "the project file"} yet (they are still kept in this browser). Leave the editor?`
+              )
+            ) {
+              e.preventDefault();
+            }
+          }}
           title="Back to Projects"
           className="flex h-7 items-center gap-1.5 rounded-md border border-[#2f3542] bg-[#1f2229] px-2.5 font-semibold text-[#d1d5db] hover:bg-[#2a2f3a] hover:text-white"
         >

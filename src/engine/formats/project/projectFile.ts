@@ -27,6 +27,10 @@ export const PROJECT_FILE_FORMAT = "voxelsmith-project";
 export const CURRENT_PROJECT_FORMAT_VERSION = 1;
 export const PROJECT_FILE_EXTENSION = ".voxelsmith";
 export const PROJECT_FILE_MIME = "application/x-voxelsmith-project";
+/** Refuse to expand project files beyond this (guards against gzip bombs). */
+export const MAX_PROJECT_JSON_BYTES = 256 * 1024 * 1024;
+/** Largest accepted macro-cell edge / story height, in blocks. */
+const MAX_GRID_DIMENSION = 64;
 
 export interface ProjectFileEnvelope {
   format: typeof PROJECT_FILE_FORMAT;
@@ -109,11 +113,20 @@ export function serializeProjectFile(
 function decodeJson(bytes: Uint8Array): unknown {
   let raw = bytes;
   if (isGzip(raw)) {
+    // gzip stores the uncompressed size (mod 2^32) in its last 4 bytes.
+    const n = raw.length;
+    const declared = n >= 18 ? (raw[n - 4] | (raw[n - 3] << 8) | (raw[n - 2] << 16) | (raw[n - 1] << 24)) >>> 0 : 0;
+    if (declared > MAX_PROJECT_JSON_BYTES) {
+      throw new ProjectFileError("invalid", "The project file is too large to open.");
+    }
     try {
-      raw = gunzipSync(raw);
+      raw = gunzipSync(raw, declared > 0 ? { out: new Uint8Array(declared) } : undefined);
     } catch {
       throw new ProjectFileError("invalid", "The project file is damaged (gzip data could not be read).");
     }
+  }
+  if (raw.length > MAX_PROJECT_JSON_BYTES) {
+    throw new ProjectFileError("invalid", "The project file is too large to open.");
   }
   // Strip a UTF-8 BOM some editors add.
   let text = strFromU8(raw);
@@ -193,10 +206,22 @@ export function normalizeTownDocumentV1(input: unknown, fallbackName = "Untitled
     }
   }
 
+  (d.elements as unknown[] | undefined)?.forEach((el, i) => {
+    const geometry = isObject(el) ? el.geometry : undefined;
+    if (!isObject(el) || typeof el.id !== "string" || !isObject(geometry) || typeof geometry.kind !== "string") {
+      throw new ProjectFileError("invalid", `The project file is damaged: object #${i + 1} is malformed.`);
+    }
+  });
+
   const now = Date.now();
   const grid = d.gridConfig;
+  const validDim = (v: unknown) =>
+    typeof v === "number" && Number.isInteger(v) && v > 0 && v <= MAX_GRID_DIMENSION;
+  if (isObject(grid) && (!validDim(grid.cellSizeXZ) || !validDim(grid.storyHeight))) {
+    throw new ProjectFileError("invalid", "The project file is damaged: grid size is out of range.");
+  }
   const gridConfig: TownDocument["gridConfig"] =
-    isObject(grid) && typeof grid.cellSizeXZ === "number" && typeof grid.storyHeight === "number"
+    isObject(grid)
       ? (grid as unknown as TownDocument["gridConfig"])
       : { cellSizeXZ: 7, storyHeight: 7, overlap: 1 };
   const name = typeof d.name === "string" && d.name.trim() ? d.name.trim() : fallbackName;

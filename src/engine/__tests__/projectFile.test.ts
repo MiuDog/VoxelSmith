@@ -90,6 +90,22 @@ describe("VoxelSmith project file (.voxelsmith)", () => {
     expect(errorCode(() => parseProjectFile(strToU8(JSON.stringify(badCell))))).toBe("invalid");
   });
 
+  it("rejects malformed objects and out-of-range grid sizes", () => {
+    const wrap = (document: unknown) =>
+      strToU8(JSON.stringify({ format: PROJECT_FILE_FORMAT, formatVersion: 1, document }));
+    expect(errorCode(() => parseProjectFile(wrap({ cells: {}, elements: [null] })))).toBe("invalid");
+    expect(errorCode(() => parseProjectFile(wrap({ cells: {}, elements: [{ id: "a" }] })))).toBe("invalid");
+    expect(errorCode(() => parseProjectFile(wrap({ cells: {}, gridConfig: { cellSizeXZ: -7, storyHeight: 7 } })))).toBe("invalid");
+    expect(errorCode(() => parseProjectFile(wrap({ cells: {}, gridConfig: { cellSizeXZ: 7 } })))).toBe("invalid");
+  });
+
+  it("refuses gzip files that declare a huge expanded size", () => {
+    const bytes = gzipSync(strToU8("{}"));
+    const n = bytes.length;
+    bytes.set([0xff, 0xff, 0xff, 0x7f], n - 4); // ~2 GiB
+    expect(errorCode(() => parseProjectFile(bytes))).toBe("invalid");
+  });
+
   it("importing a project creates a new id but keeps fields the old importer dropped", () => {
     const imported = importFileToTownDocument("woodland.voxelsmith", serializeProjectFile(doc));
     expect(imported.id).not.toBe(doc.id);
