@@ -1,8 +1,4 @@
-import { bakeVoxelLighting } from "@/engine/lighting/voxelRaytraceBaker";
-import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
-import { meshVoxelGrid } from "@/engine/meshing/voxelMesher";
-import { solveTown } from "@/engine/pipeline/solveTown";
-import { BakeResult, LayerVisibility, MacroGridAnalysis, MeshData, TownDocument, VoxelGrid } from "@/engine/core/types";
+import { BakeResult, bakeVoxelLighting, buildProceduralAtlas, LayerVisibility, MacroGridAnalysis, MeshData, meshVoxelGrid, solveTown, TownDocument, VoxelGrid } from "@/engine";
 import type { WorkerRequest, WorkerResponse } from "./engine.worker";
 
 export interface SolveCallbacks {
@@ -109,6 +105,15 @@ export class EngineWorkerClient {
     }, 0);
 
     return jobId;
+  }
+
+  /** Drops any in-flight solve/bake so its results are ignored (e.g. after switching documents). */
+  cancelPending(): void {
+    const jobId = ++this.latestJobId;
+    if (this.worker) {
+      const req: WorkerRequest = { type: "CANCEL_BAKE", jobId };
+      this.worker.postMessage(req);
+    }
   }
 
   dispose(): void {

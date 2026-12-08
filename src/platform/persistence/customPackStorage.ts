@@ -1,5 +1,4 @@
-import type { StructurePackBundle } from "@/engine/core/types";
-import type { CustomPackStorage } from "@/engine/structures/structureRegistry";
+import type { CustomPackStorage, StructurePackBundle } from "@/engine";
 
 const CUSTOM_PACKS_STORAGE_KEY = "voxelsmith:custom-structure-packs:v1";
 

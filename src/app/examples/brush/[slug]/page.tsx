@@ -1,6 +1,6 @@
 import React from "react";
-import { EXAMPLE_PRESETS } from "@/engine/presets/exampleTowns";
-import { ExampleDetailClient } from "./ExampleDetailClient";
+import { EXAMPLE_PRESETS } from "@/engine";
+import { ExampleDetailClient } from "@/features/examples/ExampleDetailClient";
 
 export function generateStaticParams() {
   return EXAMPLE_PRESETS.map((preset) => ({

@@ -10,7 +10,7 @@ import {
   PanBindingMode,
   RotateMouseButton,
 } from "@/shared/settings/controlsConfig";
-import { useEditorStore } from "@/store/editorStore";
+import { useEditorStore } from "@/features/editor/store/editorStore";
 
 const KEY_LABELS: Array<{ key: keyof KeyBindings; label: string }> = [
   { key: "op_select", label: "Operation: 選取 (Select)" },
