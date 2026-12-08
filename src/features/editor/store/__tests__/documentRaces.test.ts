@@ -80,4 +80,57 @@ describe("document switch races", () => {
     expect(after.latestGrid).toBeNull();
     expect(after.latestMesh).toBeNull();
   });
+
+  it("a missing saved town does not cancel the current document's solve", async () => {
+    vi.spyOn(defaultTownRepository, "listTowns").mockResolvedValue([]);
+    await useEditorStore.getState().initEditor({ mcVersion: "1.21.4" });
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    s.handleBlockClick({ cx: 0, cy: 0, cz: 0 }); // schedules a solve
+    vi.spyOn(defaultTownRepository, "loadTown").mockResolvedValue(null);
+    await useEditorStore.getState().loadSavedTown("missing");
+    await sleep(200);
+    expect(useEditorStore.getState().latestGrid).not.toBeNull();
+  });
+
+  it("an edit made while a fresh-project initEditor is pending does not leak into the new project", async () => {
+    // listTowns resolves on a microtask, so the fresh project is installed
+    // before the edit's solve result comes back (as with a real worker).
+    vi.spyOn(defaultTownRepository, "listTowns").mockResolvedValue([]);
+    await useEditorStore.getState().initEditor({ mcVersion: "1.21.4" });
+    const pending = useEditorStore.getState().initEditor({ mcVersion: "1.21.4" });
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    s.handleBlockClick({ cx: 0, cy: 0, cz: 0 }); // edits the still-visible document
+    await pending;
+    await sleep(200);
+    const after = useEditorStore.getState();
+    expect(Object.keys(after.doc.cells)).toHaveLength(0);
+    expect(after.latestGrid).toBeNull();
+  });
+
+  it("loading a saved town clears the previous project's mesh right away", async () => {
+    vi.spyOn(defaultTownRepository, "listTowns").mockResolvedValue([]);
+    await useEditorStore.getState().initEditor({ mcVersion: "1.21.4" });
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    s.handleBlockClick({ cx: 0, cy: 0, cz: 0 });
+    await sleep(200);
+    expect(useEditorStore.getState().latestGrid).not.toBeNull();
+    vi.spyOn(defaultTownRepository, "loadTown").mockResolvedValue(town("other"));
+    await useEditorStore.getState().loadSavedTown("other");
+    expect(useEditorStore.getState().doc.id).toBe("other");
+    expect(useEditorStore.getState().latestGrid).toBeNull();
+    expect(useEditorStore.getState().latestMesh).toBeNull();
+  });
+
+  it("dispose stops a pending initEditor from replacing the document", async () => {
+    vi.spyOn(defaultTownRepository, "listTowns").mockResolvedValue([]);
+    vi.spyOn(defaultTownRepository, "loadTown").mockImplementation((id: string) => delayed(town(id), 30));
+    const before = useEditorStore.getState().doc.id;
+    const pending = useEditorStore.getState().initEditor({ townId: "abandoned" });
+    useEditorStore.getState().dispose();
+    await pending;
+    expect(useEditorStore.getState().doc.id).toBe(before);
+  });
 });
