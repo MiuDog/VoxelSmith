@@ -2,6 +2,7 @@ import { gunzipSync } from "fflate";
 import { NbtTagType, NbtValue, readNbt } from "@/engine/formats/nbt/nbtWriter";
 import { createEmptyTownDocument } from "@/engine/document/macroGrid";
 import { BlockState, SceneElement, TownDocument } from "@/engine/core/types";
+import { isProjectFileName, parseProjectFile } from "@/engine/formats/project/projectFile";
 
 function maybeGunzip(bytes: Uint8Array): Uint8Array {
   if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
@@ -78,7 +79,7 @@ function nbtInt(val: NbtValue | undefined, fallback = 0): number {
 
 function stripExt(filename: string): string {
   return filename
-    .replace(/\.(voxelsmith\.json|json|schem|litematic|nbt)$/i, "")
+    .replace(/\.(voxelsmith\.json|voxelsmith|json|schem|litematic|nbt)$/i, "")
     .trim() || "Imported Build";
 }
 
@@ -274,7 +275,7 @@ function importLitematic(baseName: string, nbtRoot: Record<string, NbtValue>): T
 }
 
 /**
- * Imports a .json / .voxelsmith.json project OR a .schem / .litematic / .nbt
+ * Imports a .voxelsmith / legacy .voxelsmith.json project OR a .schem / .litematic / .nbt
  * Minecraft blueprint into a TownDocument ready to edit & re-export in /build.
  */
 export function importFileToTownDocument(
@@ -284,36 +285,11 @@ export function importFileToTownDocument(
   const lower = filename.toLowerCase();
   const baseName = stripExt(filename);
 
-  if (lower.endsWith(".json")) {
-    const text = new TextDecoder().decode(bytes);
-    const parsed = JSON.parse(text) as Partial<TownDocument>;
-    if (!parsed || typeof parsed !== "object" || (!parsed.cells && !parsed.elements && !parsed.terrain)) {
-      throw new Error("Invalid VoxelSmith JSON project file.");
-    }
+  if (isProjectFileName(filename)) {
+    // Importing (as opposed to opening) always creates a new local project.
+    const { document } = parseProjectFile(bytes, baseName);
     const now = Date.now();
-    return {
-      id: makeProjectId(),
-      name: parsed.name?.trim() || baseName,
-      minecraftVersion: parsed.minecraftVersion ?? "1.21.4",
-      styleId: parsed.styleId ?? "none",
-      paletteId: parsed.paletteId,
-      styleOverrides: parsed.styleOverrides,
-      seed: typeof parsed.seed === "number" ? parsed.seed : 104729,
-      gridConfig: parsed.gridConfig ?? { cellSizeXZ: 7, storyHeight: 7, overlap: 1 },
-      cells: parsed.cells ?? {},
-      elements: Array.isArray(parsed.elements) ? parsed.elements : [],
-      terrain: parsed.terrain,
-      structureGeneratorId: parsed.structureGeneratorId,
-      season:
-        parsed.season === "spring" ||
-        parsed.season === "summer" ||
-        parsed.season === "autumn" ||
-        parsed.season === "winter"
-          ? parsed.season
-          : "summer",
-      createdAt: parsed.createdAt ?? now,
-      updatedAt: now,
-    };
+    return { ...document, id: makeProjectId(), createdAt: document.createdAt ?? now, updatedAt: now };
   }
 
   const raw = maybeGunzip(bytes);
@@ -330,10 +306,7 @@ export function importFileToTownDocument(
   }
 
   throw new Error(
-    `Unsupported file format for "${filename}". Supported: .json, .schem, .litematic, .nbt`
+    `Unsupported file format for "${filename}". Supported: .voxelsmith, .json, .schem, .litematic, .nbt`
   );
 }
 
-export function exportTownProjectJson(doc: TownDocument): Uint8Array {
-  return new TextEncoder().encode(JSON.stringify(doc, null, 2));
-}
