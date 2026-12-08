@@ -82,6 +82,8 @@ export class VoxelViewportEngine {
   private isTransitioning = false;
   private pressedKeys = new Set<string>();
   private buttonsDown = 0;
+  /** Pointer whose rectangle was cancelled: its release must not act as a click. */
+  private suppressClickPointerId: number | null = null;
   private altHeld = false;
   private orbit: {
     pointerId: number;
@@ -308,6 +310,7 @@ export class VoxelViewportEngine {
 
   private handleWindowBlur = (): void => {
     this.pressedKeys.clear();
+    this.buttonsDown = 0;
     this.updateShiftPan(false);
   };
 
@@ -474,6 +477,7 @@ export class VoxelViewportEngine {
 
   private cancelRectDrag(): void {
     if (!this.rectDrag) return;
+    this.suppressClickPointerId = this.rectDrag.pointerId;
     this.renderer.domElement.releasePointerCapture?.(this.rectDrag.pointerId);
     this.rectDrag = null;
     this.cursor.hideRectPreview();
@@ -495,6 +499,12 @@ export class VoxelViewportEngine {
     }
 
     if (this.rectDrag) {
+      if (e.pointerId !== this.rectDrag.pointerId) return;
+      // A chorded press (e.g. right button while dragging) cancels the rectangle.
+      if ((e.buttons & ~1) !== 0) {
+        this.cancelRectDrag();
+        return;
+      }
       const moved = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
       if (!this.rectDrag.active && moved > 5) {
         this.rectDrag.active = true;
@@ -564,8 +574,10 @@ export class VoxelViewportEngine {
     this.buttonsDown = e.buttons;
     if (!this.interactive) return;
 
-    // Any second button cancels a rectangle in progress.
-    if (this.rectDrag && e.button !== 0) {
+    if (this.suppressClickPointerId !== null && e.buttons === 1) this.suppressClickPointerId = null;
+
+    // Any second button or second pointer cancels a rectangle in progress.
+    if (this.rectDrag && (e.button !== 0 || e.pointerId !== this.rectDrag.pointerId)) {
       this.cancelRectDrag();
       return;
     }
@@ -641,7 +653,12 @@ export class VoxelViewportEngine {
       this.endOrbit();
     }
 
-    if (this.rectDrag && e.button === 0) {
+    if (this.suppressClickPointerId === e.pointerId && e.button === 0) {
+      this.suppressClickPointerId = null;
+      return;
+    }
+
+    if (this.rectDrag && e.button === 0 && e.pointerId === this.rectDrag.pointerId) {
       const r = this.rectDrag;
       this.renderer.domElement.releasePointerCapture?.(r.pointerId);
       this.rectDrag = null;
@@ -744,6 +761,8 @@ export class VoxelViewportEngine {
     this.pointerInside = false;
     // Captured drags (orbit, rectangle) keep receiving events outside the canvas.
     if (this.orbit || this.rectDrag) return;
+    // A release outside the canvas never reaches us; don't let it block WASD.
+    this.buttonsDown = 0;
     this.cursor.hideCursor();
     this.callbacks.onCursorMove?.(null);
   };
@@ -941,6 +960,8 @@ export class VoxelViewportEngine {
     styleBrush?: StyleBrushSettings;
   }): void {
     this.activeOperation = state.operation;
+    // Switching structure mid-drag would commit a different one than previewed.
+    if (this.rectDrag && state.selectedStructure !== this.selectedStructure) this.cancelRectDrag();
     this.selectedStructure = state.selectedStructure;
     this.moveSourceKey = state.moveSourceKey;
     this.selectedCellKeys = state.selectedCellKeys ?? [];

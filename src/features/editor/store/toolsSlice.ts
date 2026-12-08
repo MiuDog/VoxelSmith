@@ -45,6 +45,7 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
       const customDef = getStructureDefinition(selectedStructure, get().doc.customStructures);
       let doc = get().doc;
       let applied = 0;
+      let failure: unknown = null;
       bus.beginBatch();
       try {
         for (const c of cells) {
@@ -75,8 +76,15 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
             applied++;
           }
         }
+      } catch (err) {
+        failure = err;
       } finally {
         bus.endBatch();
+      }
+      if (failure) {
+        // Keep the store in step with the cells already committed to the bus.
+        if (applied > 0) dispatchSolve(doc);
+        throw failure;
       }
       const skipped = cells.length - applied;
       const removed = new Set(op === "erase_block" ? cells.map((c) => cellKey(c.cx, c.cy, c.cz)) : []);
