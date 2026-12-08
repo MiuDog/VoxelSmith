@@ -4,7 +4,7 @@
  *   pnpm scenes [--styles neutral,medieval] [--out scene-shots] [--scale 6] [--no-doc]
  *
  * Writes <out>/<style>/overview.png and <out>/<style>/<group>.png (two views per
- * scenario, red frame = differs from the scenario table, yellow tag = open question),
+ * scenario, red frame = differs from the scenario table),
  * <out>/report.md, and regenerates docs/adjacency-scenarios.md.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -19,7 +19,6 @@ import { blit, drawText, fillRect, frame, makeCanvas, renderIso, textWidth, type
 import { reportMarkdown, scenarioTableMarkdown } from "./scenarioDoc";
 
 const RED: RGB = [214, 48, 49];
-const AMBER: RGB = [236, 168, 32];
 const INK: RGB = [40, 40, 44];
 
 function arg(args: string[], name: string, fallback: string): string {
@@ -56,10 +55,6 @@ function scenarioTile(grid: ReturnType<typeof solveTown>["grid"], check: Scenari
     fillRect(tile, x - 4, 4, textWidth(t, 2) + 8, 22, RED);
     drawText(tile, x, 8, t, 2, [255, 255, 255]);
     x += textWidth(t, 2) + 16;
-  }
-  if (scenario.question) {
-    fillRect(tile, x - 4, 4, textWidth("?", 2) + 8, 22, AMBER);
-    drawText(tile, x, 8, "?", 2, INK);
   }
   const sl = styleLabel.toUpperCase();
   drawText(tile, w - 10 - textWidth(sl, 1), 10, sl, 1, [140, 140, 140]);

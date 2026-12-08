@@ -183,6 +183,8 @@ export interface CellRecipeContext {
   seed: number;
   /** Horizontal directions whose neighbour is an enclosed volume. */
   wallSides: Dir[];
+  /** Sides the cell leans on: `wallSides`, or for a corner deck the two runs it joins. */
+  leanSides: Dir[];
   /** Empty storeys straight below this cell before ground or another structure (0 = supported). */
   dropBelow: number;
   /** True when the cell right below has a solid top or walls (so this cell sits on a roof). */
@@ -322,16 +324,21 @@ export type JunctionForm =
  *   jetty         – nothing below, hangs off a neighbouring room (cantilever / overhang)
  *   stilted_room  – nothing below and no room beside it: carried on posts to the ground
  *  deck family (porch)
- *   porch         – on the ground beside a wall: covered porch
+ *   porch         – on the ground beside a wall (or at the outer corner of a porch run
+ *                   wrapping a building): covered porch
  *   platform      – on the ground, no wall beside it: open platform
  *   terrace       – on top of a room or cover: roof terrace with railing
- *   balcony       – nothing below, beside a wall: cantilevered balcony with railing
- *   bridge        – nothing below, a run of decks with a room at both ends: skybridge
+ *   balcony       – nothing below, beside a wall (or at the corner of a run): balcony
+ *   bridge        – above the ground, a run of decks (straight or turning) touching rooms
+ *                   of two different houses, whatever is below: skybridge
+ *   gallery       – on another deck, beside a wall: upper gallery over a porch
  *   stilted_deck  – nothing below, away from walls: deck on posts to the ground
  *  cover family (canopy)
  *   awning        – against one wall: sloped awning
+ *   corner_awning – against two perpendicular walls (inner corner): slopes away from both
  *   covered_walk  – between two facing walls: flat roof over the gap
  *   stall         – free standing: posts + flat top (market stall)
+ *  (Specification: docs/adjacency-scenarios.md.)
  *  stair
  */
 export type CellForm =
@@ -343,8 +350,10 @@ export type CellForm =
   | "terrace"
   | "balcony"
   | "bridge"
+  | "gallery"
   | "stilted_deck"
   | "awning"
+  | "corner_awning"
   | "covered_walk"
   | "stall"
   | "stair";

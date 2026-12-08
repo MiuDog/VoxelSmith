@@ -106,3 +106,16 @@ brushes with the form each cell should resolve to and how it should look. The da
 one fixed map, and `adjacencyScenarios.test.ts` checks the resolver against the table.
 `pnpm scenes` renders the map per style (isometric, two views per scenario) into
 `scene-shots/` and regenerates the markdown table.
+
+### Owner decisions of 2026-12-08 (scenario table review)
+
+- Overhangs reach one cell (`overhang` rule); every room with nothing below shows its support
+  (struts under a jetty, posts under a stilted room).
+- A porch on a building makes a flat roof terrace closed all round by its railing.
+- Decks continue around building corners (corner porch / corner balcony); a deck on a porch
+  is an upper `gallery`; a bridge may turn and may have something below it.
+- A canopy in an inner corner is a `corner_awning` sloping away from both walls.
+- Each house (rooms connected face to face) has one seed that picks its sub-palette and
+  patterns; porches and canopies take the house they touch. Touching structures merge into
+  one house, separating them makes independent houses again. Edge-only (diagonal) contact
+  does not merge.

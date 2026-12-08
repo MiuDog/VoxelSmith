@@ -2,20 +2,24 @@ import { describe, expect, it } from "vitest";
 import { ADJACENCY_SCENARIOS, SCENARIO_GROUPS, scenarioBounds } from "@/engine/spatial/scenarios/adjacencyScenarios";
 import { SCENARIO_PITCH, buildScenarioDocument, evaluateScenarioMap, layoutScenarios } from "@/engine/spatial/scenarios/scenarioMap";
 import { solveTown } from "@/engine/pipeline/solveTown";
+import { SpatialModel } from "@/engine/spatial/spatialModel";
+import { SpatialResolver } from "@/engine/spatial/resolver";
+import { buildBuildings } from "@/engine/spatial/buildings";
+import { SPATIAL_RULESET } from "@/engine/spatial/townAdapter";
+import type { CellCoord } from "@/engine/spatial/lattice";
 
-/**
- * Cells where the current algorithm still differs from the scenario table, pending the
- * owner's confirmation of the table. When a fix makes one match, remove it here.
- */
-const KNOWN_GAPS: Record<string, string[]> = {
-  C4: ["2,1,0"],
-  C7: ["1,1,1"],
-  E3: ["2,0,1"],
-  E8: ["0,1,1"],
-  F3: ["1,1,0", "2,1,0", "2,1,1", "2,1,2"],
-  F4: ["1,1,0"],
-  G5: ["1,0,1"],
-};
+/** Building id per cell for a set of [x, y, z, brush] cells. */
+function houses(cells: Array<[number, number, number, string]>) {
+  const model = new SpatialModel({ ruleSetId: SPATIAL_RULESET.id, defaultStyle: "medieval" });
+  for (const [cx, cy, cz, structure] of cells) model.setCell({ cx, cy, cz }, { structure });
+  const resolver = new SpatialResolver(model, SPATIAL_RULESET);
+  resolver.resolveAll();
+  const map = buildBuildings(cells.map(([cx, cy, cz]) => ({ cx, cy, cz })), resolver.formQuery);
+  return (c: CellCoord) => map.of(c)!.id;
+}
+
+/** Cells where the algorithm still differs from the scenario table (none since 2026-12-08). */
+const KNOWN_GAPS: Record<string, string[]> = {};
 
 describe("adjacency scenario table and test map", () => {
   const checks = evaluateScenarioMap();
@@ -63,5 +67,21 @@ describe("adjacency scenario table and test map", () => {
       const { grid } = solveTown(buildScenarioDocument(style, placed));
       expect(grid.palette.length, style).toBeGreaterThan(3);
     }
+  });
+
+  it("gives each house one seed: touching structures share it, separated ones do not", () => {
+    // Two houses one cell apart are independent.
+    const apart = houses([[0, 0, 0, "building"], [2, 0, 0, "building"]]);
+    expect(apart({ cx: 0, cy: 0, cz: 0 })).not.toBe(apart({ cx: 2, cy: 0, cz: 0 }));
+    // Filling the gap merges them into one house (one seed, one sub-palette).
+    const joined = houses([[0, 0, 0, "building"], [1, 0, 0, "building"], [2, 0, 0, "building"]]);
+    expect(joined({ cx: 0, cy: 0, cz: 0 })).toBe(joined({ cx: 2, cy: 0, cz: 0 }));
+    // Porches and canopies take the style of the house they touch.
+    const porch = houses([[0, 0, 0, "building"], [0, 0, 1, "porch"], [1, 0, 1, "canopy"]]);
+    expect(porch({ cx: 0, cy: 0, cz: 1 })).toBe(porch({ cx: 0, cy: 0, cz: 0 }));
+    expect(porch({ cx: 1, cy: 0, cz: 1 })).toBe(porch({ cx: 0, cy: 0, cz: 0 }));
+    // Touching only along an edge (diagonal) does not merge.
+    const diag = houses([[0, 0, 0, "building"], [1, 0, 1, "building"]]);
+    expect(diag({ cx: 0, cy: 0, cz: 0 })).not.toBe(diag({ cx: 1, cy: 0, cz: 1 }));
   });
 });

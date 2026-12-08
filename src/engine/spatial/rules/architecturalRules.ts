@@ -46,6 +46,30 @@ export const supportRule: ArchitecturalRule = {
   },
 };
 
+/**
+ * Overhangs reach at most one cell: a room with nothing below that leans on other rooms
+ * must touch a room that stands on something (owner, 2026-12-08). A room with nothing
+ * below and no room beside it stands on posts instead (stilted room), which is allowed.
+ */
+export const overhangRule: ArchitecturalRule = {
+  id: "overhang",
+  check({ model, sockets }) {
+    const out: RuleViolation[] = [];
+    const isRoom = (c: CellCoord) => {
+      const s = sockets(c);
+      return !!s && HORIZONTAL_DIRS.some((d) => s[d] === "solid");
+    };
+    const standing = (c: CellCoord) => c.cy === 0 || !!model.getCell(cellNeighbor(c, "-y"));
+    for (const [c] of model.eachCell()) {
+      if (!isRoom(c) || standing(c)) continue;
+      const rooms = HORIZONTAL_DIRS.map((d) => cellNeighbor(c, d)).filter(isRoom);
+      if (rooms.length && !rooms.some(standing))
+        out.push({ rule: "overhang", severity: "error", slot: centerOf(c), message: "房屋最多只能出挑一格，旁邊必須有下方有支撐的房屋。" });
+    }
+    return out;
+  },
+};
+
 export const maxStackRule: ArchitecturalRule = {
   id: "max_stack",
   check({ model, rules }) {
@@ -114,7 +138,7 @@ export const groundedComponentRule: ArchitecturalRule = {
   },
 };
 
-export const DEFAULT_ARCHITECTURAL_RULES: ArchitecturalRule[] = [supportRule, maxStackRule, forbiddenNeighborRule, groundedComponentRule];
+export const DEFAULT_ARCHITECTURAL_RULES: ArchitecturalRule[] = [supportRule, overhangRule, maxStackRule, forbiddenNeighborRule, groundedComponentRule];
 
 export function validateSpatial(model: SpatialModel, rules: RuleSet, ruleList = DEFAULT_ARCHITECTURAL_RULES): RuleViolation[] {
   const ctx: RuleContext = {
