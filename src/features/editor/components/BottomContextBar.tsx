@@ -17,12 +17,14 @@ import {
   Trees,
   Umbrella,
 } from "lucide-react";
-import { getStyleArchitectureProfile, listStylePacks } from "@/engine";
+import { getStyleArchitectureProfile, listStylePacks, SPATIAL_BRUSHES } from "@/engine";
 import { EditorOperation, StyleBrushSettings } from "@/shared/types/editor";
 
 interface BottomContextBarProps {
   activeOperation: EditorOperation;
   selectedStructure: string;
+  /** True for spatial-model documents (they use the spatial structure set). */
+  spatial: boolean;
   styleBrush: StyleBrushSettings;
   onSelectStructure: (id: string) => void;
   onChangeStyleBrush: (patch: Partial<StyleBrushSettings>) => void;
@@ -45,6 +47,29 @@ export const CORE_BAR_STRUCTURES: Array<{
   { id: "timber_frame", label: "Timber Frame", Icon: Grid3x3 },
   { id: "floating_island", label: "Floating Island", Icon: Sparkles },
 ];
+
+const SPATIAL_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  building: Home,
+  tower: Castle,
+  porch: Columns3,
+  walkway: Route,
+  stair: Footprints,
+  canopy: Umbrella,
+  colonnade: Landmark,
+  courtyard: Trees,
+};
+
+/** Structures for the spatial model (new documents), in catalogue order. */
+export const SPATIAL_BAR_STRUCTURES = SPATIAL_BRUSHES.map((b) => ({
+  id: b.id,
+  label: b.label,
+  Icon: SPATIAL_ICONS[b.id] ?? Box,
+}));
+
+/** The structure bar for a document: spatial documents get the 8 spatial structures. */
+export function barStructuresFor(spatial: boolean) {
+  return spatial ? SPATIAL_BAR_STRUCTURES : CORE_BAR_STRUCTURES;
+}
 
 interface StyleGroupDef {
   id: string;
@@ -89,6 +114,7 @@ const STYLE_GROUPS: StyleGroupDef[] = [
 export function BottomContextBar({
   activeOperation,
   selectedStructure,
+  spatial,
   styleBrush,
   onSelectStructure,
   onChangeStyleBrush,
@@ -105,10 +131,10 @@ export function BottomContextBar({
     return (
       <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center px-4">
         <div
-          className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-black/10 bg-white/85 px-2.5 py-1.5 shadow-2xl backdrop-blur-md"
+          className="pointer-events-auto flex items-center gap-1.5 vs-glass !rounded-2xl px-2.5 py-1.5"
           onMouseLeave={() => setHoveredStructure(null)}
         >
-          {CORE_BAR_STRUCTURES.map(({ id, label, Icon }) => {
+          {barStructuresFor(spatial).map(({ id, label, Icon }) => {
             const active = selectedStructure === id;
             const isHovered = hoveredStructure === id;
             return (
@@ -148,7 +174,7 @@ export function BottomContextBar({
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center px-4">
       <div
-        className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-black/10 bg-white/85 px-2.5 py-1.5 shadow-2xl backdrop-blur-md"
+        className="pointer-events-auto flex items-center gap-1.5 vs-glass !rounded-2xl px-2.5 py-1.5"
         onMouseLeave={() => setHoveredStyleGroup(null)}
       >
         {STYLE_GROUPS.map((grp) => {

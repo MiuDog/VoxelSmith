@@ -1,5 +1,6 @@
 import { RefObject, useEffect } from "react";
-import { CORE_BAR_STRUCTURES } from "@/features/editor/components/BottomContextBar";
+import { barStructuresFor } from "@/features/editor/components/BottomContextBar";
+import { isSpatialDocument } from "@/engine";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
 import { useEditorStore } from "@/features/editor/store/editorStore";
 import { openProjectInEditor, saveProjectFromEditor } from "@/features/projects/projectFileEditorActions";
@@ -132,18 +133,21 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
       if (matchKey(kb.op_select)) useEditorStore.getState().setActiveOperation("select");
       else if (matchKey(kb.op_place)) useEditorStore.getState().setActiveOperation("place");
       else if (matchKey(kb.op_erase_block)) useEditorStore.getState().setActiveOperation("erase_block");
-      else if (matchKey(kb.op_erase_face)) useEditorStore.getState().setActiveOperation("erase_face");
+      else if (matchKey(kb.op_erase_face)) {
+        // Spatial documents derive their faces, so there is nothing to erase.
+        if (!isSpatialDocument(useEditorStore.getState().doc)) useEditorStore.getState().setActiveOperation("erase_face");
+      }
       else if (matchKey(kb.op_paint_style)) useEditorStore.getState().setActiveOperation("paint_style");
       else if (matchKey(kb.op_cluster)) useEditorStore.getState().setActiveOperation("generate_cluster");
       else if (e.key === "[" || e.key === "]") {
-        const idx = CORE_BAR_STRUCTURES.findIndex(
+        const bar = barStructuresFor(isSpatialDocument(useEditorStore.getState().doc));
+        const idx = bar.findIndex(
           (s) => s.id === useEditorStore.getState().selectedStructure
         );
         const curIdx = idx >= 0 ? idx : 0;
         const nextIdx =
-          (curIdx + (e.key === "]" ? 1 : CORE_BAR_STRUCTURES.length - 1)) %
-          CORE_BAR_STRUCTURES.length;
-        useEditorStore.getState().setSelectedStructure(CORE_BAR_STRUCTURES[nextIdx].id);
+          (curIdx + (e.key === "]" ? 1 : bar.length - 1)) % bar.length;
+        useEditorStore.getState().setSelectedStructure(bar[nextIdx].id);
       } else if (matchKey(kb.rotate_cw) && selCount > 0) {
         e.preventDefault();
         useEditorStore.getState().rotateSelectedCells(!e.shiftKey);
