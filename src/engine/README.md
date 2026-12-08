@@ -32,7 +32,7 @@ src/
     presets/      範例城鎮
 ```
 
-- engine 內部只能往下層引用：`core` → `blocks` / `document` / `terrain` → `voxel` / `primitives` → `styles` / `structures` → `generators` → `pipeline` → `meshing` / `lighting` / `formats`。目前沒有任何資料夾層級的循環相依。
+- engine 內每個資料夾只依賴排在它前面的資料夾：`core` → `blocks` → `document` → `terrain` → `primitives` → `voxel` → `styles` → `meshing` → `lighting` → `formats` → `structures` → `generators` → `cluster` → `pipeline` → `presets`。目前沒有任何資料夾層級的循環相依。
 - engine 不可使用 `window`、`document`、`localStorage`、`indexedDB`；需要儲存時由 `src/platform/` 注入（例如 `setCustomPackStorage()`）。
 - `src/engine/__tests__/golden.test.ts` 鎖定各範例、風格與結構類型的體素輸出雜湊；只有刻意改變生成結果時才用 `pnpm test -u` 更新快照。
 
