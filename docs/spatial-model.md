@@ -97,3 +97,12 @@ The default style `neutral` (純模型) is a **massing renderer**
 (`src/engine/spatial/massing.ts`): one plain solid shape per cell form (box, slab, slab
 on posts, posts + top, sloped awning), no roofs or detail. It is the primary way to check
 the adjacency algorithm. The slot-by-slot white box lives on as style `draft-detail`.
+
+## Adjacency scenarios and the test map (2026-12-08)
+
+[`adjacency-scenarios.md`](adjacency-scenarios.md) lists every neighbour situation of the three
+brushes with the form each cell should resolve to and how it should look. The data lives in
+`src/engine/spatial/scenarios/adjacencyScenarios.ts`; `scenarioMap.ts` places all scenarios on
+one fixed map, and `adjacencyScenarios.test.ts` checks the resolver against the table.
+`pnpm scenes` renders the map per style (isometric, two views per scenario) into
+`scene-shots/` and regenerates the markdown table.

@@ -12,7 +12,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.engine.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "scenes": "node scripts/run-ts.mjs scripts/scenes/renderScenes.ts"
   },
   "dependencies": {
     "fflate": "^0.8.2",
