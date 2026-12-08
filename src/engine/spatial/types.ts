@@ -3,8 +3,8 @@
  *
  * Three layers, each only reading the one before it:
  *
- *  1. Authored state – what the user placed: `CellSpec` per cell center plus optional
- *     `SlotOverride`s on any face / edge / corner / junction. This is what gets saved.
+ *  1. Authored state – only the parameters of each cell center (`CellSpec`). Faces, edges,
+ *     corners and junctions are never stored. This is what gets saved.
  *  2. Rule set      – a small catalogue of structure archetypes and styles plus strict
  *     architectural rules (`./rules`). Pure data, swappable.
  *  3. Resolved state – what every slot *becomes* (`SlotResolution`), derived from 1 + 2
@@ -30,15 +30,6 @@ export interface CellSpec {
   variant?: number;
 }
 
-/**
- * Manual override on a non-center slot. `form` forces the resolved form (e.g. turn a
- * wall into a window, or erase an edge post); `style` repaints just this slot.
- */
-export interface SlotOverride {
-  form?: string;
-  style?: string;
-}
-
 /** Serializable authored state. Embedded in the project file as `TownDocument.spatial`. */
 export interface SpatialDocumentData {
   schema: "voxelsmith.spatial";
@@ -48,8 +39,6 @@ export interface SpatialDocumentData {
   defaultStyle: string;
   /** [cx, cy, cz, spec] – sorted by key for stable diffs. */
   cells: Array<[number, number, number, CellSpec]>;
-  /** [lx, ly, lz, override] in doubled coordinates. */
-  overrides: Array<[number, number, number, SlotOverride]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -224,7 +213,6 @@ export interface FaceResolution {
   outward: Dir;
   /** Style that paints this face: the side that owns it (solid > deck > frame). */
   style: string | null;
-  overridden?: boolean;
 }
 
 export interface EdgeResolution {
@@ -235,7 +223,6 @@ export interface EdgeResolution {
   mask: number;
   form: EdgeForm;
   style: string | null;
-  overridden?: boolean;
 }
 
 export interface CornerResolution {
@@ -245,7 +232,6 @@ export interface CornerResolution {
   mask: number;
   form: CornerForm;
   style: string | null;
-  overridden?: boolean;
 }
 
 export interface JunctionResolution {
@@ -257,7 +243,6 @@ export interface JunctionResolution {
   covered: boolean;
   grounded: boolean;
   form: JunctionForm;
-  overridden?: boolean;
 }
 
 export type SlotResolution =

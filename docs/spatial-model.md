@@ -21,13 +21,13 @@
 
 ## 2. 三層資料
 
-1. **作者狀態（存檔內容）** `SpatialModel` / `SpatialDocumentData`：稀疏的 `CellSpec`（結構原型 id、風格、旋轉、variant 種子）＋任意非中心槽位的 `SlotOverride`（強制形態或局部換風格）。
+1. **作者狀態（存檔內容）** `SpatialModel` / `SpatialDocumentData`：每格只存中心參數 `CellSpec`（結構原型 id、風格、旋轉、variant 種子）。面、邊、角、交界處一律不存，每次由相鄰格子推導（負責人 2026-12-08 決定）。
 2. **規則集** `RuleSet`：結構原型＋風格，純資料。
 3. **解析結果** `SlotResolution`：每個槽位最後變成什麼，由 1+2 推導，不存檔，編輯後增量重算。
 
 ## 3. 解析演算法（`SpatialResolver`）
 
-順序固定、無循環：中心 → 面 → 門 → 邊 → 角 → 交界 → 覆寫。
+順序固定、無循環：中心 → 面 → 門 → 邊 → 角 → 交界。
 
 - **面**：由兩側的 *socket* 配對決定（`rules/sockets.ts`），不是由結構類型兩兩配對。socket 只有四種：`solid`（封閉量體）、`deck`（可走的開放平台）、`frame`（承重但不封閉）、`none`。
   水平：solid|solid → `passage`（同原型合併）或 `partition`；solid|deck → `door`；solid|外部 → `wall`／`window`；deck|外部 → `railing`；deck|deck → `open`。
@@ -62,7 +62,7 @@
 
 ## 5. 存檔與遷移
 
-`TownDocument` v2 預計以 `spatial: SpatialDocumentData` 取代 `cells` 與 `gridConfig`。舊檔由 `spatialFromLegacyCells(cells, { typeMap })` 轉換：舊類型依對照表映射到新原型，`facing` 轉成旋轉，`erased` 面轉成 `{ form: "none" }` 覆寫，無法映射的類型會列在 `unmapped`。對照表要等最終原型確定後才能定。
+`TownDocument` v2 預計以 `spatial: SpatialDocumentData` 取代 `cells` 與 `gridConfig`。舊檔由 `spatialFromLegacyCells(cells, { typeMap })` 轉換：舊類型依對照表映射到新原型，`facing` 轉成旋轉，舊檔的 `erased` 面不再保留（數量回報在 `droppedErasedFaces`），無法映射的類型會列在 `unmapped`。對照表要等最終原型確定後才能定。
 
 ## 6. 下一步
 

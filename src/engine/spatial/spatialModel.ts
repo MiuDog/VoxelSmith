@@ -1,5 +1,5 @@
 /**
- * Authored spatial state: sparse cells + slot overrides, with dirty tracking so the
+ * Authored spatial state: sparse cell-center parameters only, with dirty tracking so the
  * resolver only recomputes slots an edit can affect.
  */
 import {
@@ -11,20 +11,16 @@ import {
   cellFromKey,
   cellKeyOf,
   centerOf,
-  slotFromKey,
-  slotKey,
 } from "./lattice";
-import type { CellSpec, SlotOverride, SpatialDocumentData } from "./types";
+import type { CellSpec, SpatialDocumentData } from "./types";
 
 export class SpatialModel {
   readonly metrics: LatticeMetrics;
   ruleSetId: string;
   defaultStyle: string;
   private cells = new Map<SlotKey, CellSpec>();
-  private overrides = new Map<SlotKey, SlotOverride>();
   /** Cells whose spec changed since the last `takeDirtyCells()`. */
   private dirtyCells = new Set<SlotKey>();
-  private dirtyOverrides = new Set<SlotKey>();
 
   constructor(opts: { metrics?: LatticeMetrics; ruleSetId: string; defaultStyle: string }) {
     this.metrics = opts.metrics ?? DEFAULT_METRICS;
@@ -56,26 +52,10 @@ export class SpatialModel {
     return this.cells.size;
   }
 
-  // -- overrides -----------------------------------------------------------
-  getOverride(s: SlotCoord): SlotOverride | undefined {
-    return this.overrides.get(slotKey(s));
-  }
-
-  setOverride(s: SlotCoord, o: SlotOverride | null): void {
-    const k = slotKey(s);
-    if (o && (o.form !== undefined || o.style !== undefined)) this.overrides.set(k, { ...o });
-    else this.overrides.delete(k);
-    this.dirtyOverrides.add(k);
-  }
-
   // -- dirty tracking ------------------------------------------------------
-  takeDirty(): { cells: CellCoord[]; overrides: SlotCoord[] } {
-    const out = {
-      cells: [...this.dirtyCells].map(cellFromKey),
-      overrides: [...this.dirtyOverrides].map(slotFromKey),
-    };
+  takeDirty(): { cells: CellCoord[] } {
+    const out = { cells: [...this.dirtyCells].map(cellFromKey) };
     this.dirtyCells.clear();
-    this.dirtyOverrides.clear();
     return out;
   }
 
@@ -87,12 +67,6 @@ export class SpatialModel {
         const c = cellFromKey(k);
         return [c.cx, c.cy, c.cz, spec] as [number, number, number, CellSpec];
       });
-    const overrides = [...this.overrides.entries()]
-      .sort((a, b) => a[0] - b[0])
-      .map(([k, o]) => {
-        const s = slotFromKey(k);
-        return [s.lx, s.ly, s.lz, o] as [number, number, number, SlotOverride];
-      });
     return {
       schema: "voxelsmith.spatial",
       version: 1,
@@ -100,7 +74,6 @@ export class SpatialModel {
       ruleSetId: this.ruleSetId,
       defaultStyle: this.defaultStyle,
       cells,
-      overrides,
     };
   }
 
@@ -110,7 +83,6 @@ export class SpatialModel {
     }
     const m = new SpatialModel({ metrics: data.metrics, ruleSetId: data.ruleSetId, defaultStyle: data.defaultStyle });
     for (const [cx, cy, cz, spec] of data.cells) m.cells.set(cellKeyOf({ cx, cy, cz }), { ...spec });
-    for (const [lx, ly, lz, o] of data.overrides) m.overrides.set(slotKey({ lx, ly, lz }), { ...o });
     return m;
   }
 

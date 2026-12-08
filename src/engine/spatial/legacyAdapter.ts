@@ -3,17 +3,17 @@
  * spatial model. Used by the project-file v1 → v2 migration.
  */
 import type { MacroCell } from "@/engine/core/types";
-import { Dir, faceOf } from "./lattice";
 import { SpatialModel } from "./spatialModel";
 import type { QuarterTurn } from "./types";
 
 const FACING_TO_TURN: Record<string, QuarterTurn> = { south: 0, east: 1, north: 2, west: 3 };
-const LEGACY_FACE_TO_DIR: Record<string, Dir> = { east: "+x", west: "-x", top: "+y", bottom: "-y", south: "+z", north: "-z" };
 
 export interface LegacyConversion {
   model: SpatialModel;
   /** Legacy cell types that had no mapping and were dropped. */
   unmapped: string[];
+  /** Erased faces in the old file. Only cell-center parameters are kept, so these are dropped. */
+  droppedErasedFaces: number;
 }
 
 export function spatialFromLegacyCells(
@@ -22,6 +22,7 @@ export function spatialFromLegacyCells(
 ): LegacyConversion {
   const model = new SpatialModel({ ruleSetId: opts.ruleSetId, defaultStyle: opts.defaultStyle });
   const unmapped = new Set<string>();
+  let droppedErasedFaces = 0;
   for (const cell of Object.values(cells)) {
     const structure = opts.typeMap[cell.type];
     if (!structure) {
@@ -36,10 +37,8 @@ export function spatialFromLegacyCells(
       variant: cell.variantSeed,
       ...(cell.styleOverride ? { style: cell.styleOverride.styleId } : {}),
     });
-    for (const [face, state] of Object.entries(cell.faces ?? {})) {
-      if (state?.mode === "erased") model.setOverride(faceOf(c, LEGACY_FACE_TO_DIR[face]), { form: "none" });
-    }
+    for (const state of Object.values(cell.faces ?? {})) if (state?.mode === "erased") droppedErasedFaces++;
   }
   model.takeDirty();
-  return { model, unmapped: [...unmapped].sort() };
+  return { model, unmapped: [...unmapped].sort(), droppedErasedFaces };
 }

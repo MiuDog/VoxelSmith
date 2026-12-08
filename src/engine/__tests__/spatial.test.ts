@@ -144,15 +144,6 @@ describe("resolver", () => {
     expect(southFaces.slice(1, 4).filter((s) => s.form === "window").length).toBeGreaterThanOrEqual(2);
   });
 
-  it("lets overrides win", () => {
-    const m = newModel();
-    m.setCell({ cx: 0, cy: 0, cz: 0 }, { structure: "room" });
-    m.setOverride(faceOf({ cx: 0, cy: 0, cz: 0 }, "-x"), { form: "none", style: "stone" });
-    const r = new SpatialResolver(m, rules);
-    r.resolveAll();
-    expect(r.get(faceOf({ cx: 0, cy: 0, cz: 0 }, "-x"))).toMatchObject({ form: "none", style: "stone", overridden: true });
-  });
-
   it("incremental update matches a full resolve", () => {
     let seed = 12345;
     const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32);
@@ -181,7 +172,6 @@ describe("serialization", () => {
   it("round-trips authored state", () => {
     const m = newModel();
     m.setCell({ cx: -3, cy: 0, cz: 2 }, { structure: "room", rotation: 2, variant: 9, style: "stone" });
-    m.setOverride({ lx: -4, ly: 1, lz: 5 }, { form: "door" });
     const data = JSON.parse(JSON.stringify(m.toJSON()));
     expect(SpatialModel.fromJSON(data).toJSON()).toEqual(m.toJSON());
   });
@@ -201,8 +191,8 @@ describe("architectural rules", () => {
 });
 
 describe("legacy adapter", () => {
-  it("maps legacy cells and erased faces", () => {
-    const { model, unmapped } = spatialFromLegacyCells(
+  it("maps legacy cells and drops erased faces", () => {
+    const { model, unmapped, droppedErasedFaces } = spatialFromLegacyCells(
       {
         "0,0,0": { cx: 0, cy: 0, cz: 0, type: "building", variantSeed: 3, facing: "east", faces: { north: { mode: "erased" } } },
         "1,0,0": { cx: 1, cy: 0, cz: 0, type: "portal_ring", variantSeed: 1 },
@@ -210,8 +200,9 @@ describe("legacy adapter", () => {
       { ruleSetId: "example", defaultStyle: "plain", typeMap: { building: "room" } }
     );
     expect(model.getCell({ cx: 0, cy: 0, cz: 0 })).toMatchObject({ structure: "room", rotation: 1, variant: 3 });
-    expect(model.getOverride(faceOf({ cx: 0, cy: 0, cz: 0 }, "-z"))).toEqual({ form: "none" });
     expect(unmapped).toEqual(["portal_ring"]);
+    expect(droppedErasedFaces).toBe(1);
+    expect(model.toJSON()).not.toHaveProperty("overrides");
   });
 });
 

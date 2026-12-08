@@ -105,7 +105,7 @@ function buildRegion(
         else foot.add(colKey(x, z));
       }
   }
-  // The roof plane itself must actually be roof (respect manual overrides that removed it).
+  // The roof plane itself must actually be roof (defensive: skip cells whose top is not a roof face).
   for (const c of cells) {
     const r = resolver.get(faceOf(c, "+y"));
     if (!r || r.kind !== "face" || r.form !== "roof") {

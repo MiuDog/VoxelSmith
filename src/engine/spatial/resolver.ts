@@ -3,7 +3,7 @@
  *
  * Order (each step reads only earlier steps, so there are no cycles):
  *   centers → faces (socket pairs + window rhythm) → doors (one per room component)
- *   → edges → corners → junctions (air cells next to volumes) → overrides
+ *   → edges → corners → junctions (air cells next to volumes)
  *
  * `SpatialResolver.update()` recomputes only the neighbourhood of dirty cells.
  */
@@ -83,7 +83,6 @@ export class SpatialResolver {
     const dirty = this.model.takeDirty();
     const region = new Map<SlotKey, SlotCoord>();
     for (const c of dirty.cells) for (const n of neighbourhood(c)) addSlots(region, n);
-    for (const s of dirty.overrides) region.set(slotKey(s), s);
     for (const k of region.keys()) this.slots.delete(k);
     this.resolveRegion(region);
     const seeds: CellCoord[] = [];
@@ -133,7 +132,7 @@ export class SpatialResolver {
     for (const s of ordered) {
       const r = this.resolveSlot(s);
       const k = slotKey(s);
-      if (r) this.slots.set(k, this.applyOverride(r));
+      if (r) this.slots.set(k, r);
       else this.slots.delete(k);
     }
   }
@@ -279,16 +278,6 @@ export class SpatialResolver {
     return { kind: "corner", slot: s, mask, form, style: styleCell ? this.styleOf(styleCell) : null };
   }
 
-  private applyOverride(r: SlotResolution): SlotResolution {
-    if (r.kind === "center") return r;
-    const o = this.model.getOverride(r.slot);
-    if (!o) return r;
-    const out = { ...r, overridden: true } as SlotResolution & { form: string; style?: string | null };
-    if (o.form !== undefined) out.form = o.form;
-    if (o.style !== undefined && "style" in out) out.style = o.style;
-    return out as SlotResolution;
-  }
-
   // -------------------------------------------------------------------------
   // Rule: every enclosed room component gets at least one entrance.
   // -------------------------------------------------------------------------
@@ -311,7 +300,7 @@ export class SpatialResolver {
           if (this.autoDoors.has(k)) {
             this.autoDoors.delete(k);
             const r = this.slots.get(k);
-            if (r && r.kind === "face" && !r.overridden) this.slots.set(k, this.resolveFace(f)!);
+            if (r && r.kind === "face") this.slots.set(k, this.resolveFace(f)!);
           }
         }
       }
@@ -324,7 +313,7 @@ export class SpatialResolver {
       const minY = Math.min(...comp.map((c) => c.cy));
       const candidates = faces
         .map((f) => this.slots.get(slotKey(f)))
-        .filter((r): r is FaceResolution => !!r && r.kind === "face" && !r.overridden && (r.form === "wall" || r.form === "window"))
+        .filter((r): r is FaceResolution => !!r && r.kind === "face" && (r.form === "wall" || r.form === "window"))
         .filter((r) => {
           const [a, b] = faceCells(r.slot);
           const outside = this.isSolid(a) ? b : a;
