@@ -79,12 +79,12 @@ export function LeftToolRail({
   return (
     <aside
       style={{ width }}
-      className="z-20 flex shrink-0 flex-col justify-between border-r border-[#2b303b] bg-[#181a1f] py-2.5 text-[#d1d5db]"
+      className="z-20 flex shrink-0 flex-col justify-between border-r border-black/10 bg-white/70 py-2.5 text-[#1f2937]"
     >
       <div className={`flex flex-col gap-2 overflow-y-auto px-1.5 ${expanded ? "items-stretch" : "items-center"}`}>
         {TOOL_GROUPS.map((g, gi) => (
           <React.Fragment key={g.group}>
-            {gi > 0 && <div className={`my-0.5 h-px bg-[#2b303b] ${expanded ? "w-full" : "w-8 self-center"}`} />}
+            {gi > 0 && <div className={`my-0.5 h-px bg-black/10 ${expanded ? "w-full" : "w-8 self-center"}`} />}
             {expanded && (
               <div className="px-1.5 text-[9px] font-bold uppercase tracking-wider text-[#6b7280]">
                 {g.group}
@@ -108,7 +108,7 @@ export function LeftToolRail({
                         ? id === "generate_cluster"
                           ? "bg-[#7c3aed] text-white shadow-sm"
                           : "bg-[#3b7a42] text-white shadow-sm"
-                        : "text-[#9ca3af] hover:bg-[#232730] hover:text-white"
+                        : "text-[#6b7280] hover:bg-black/[0.06] hover:text-[#111827]"
                     }`}
                   >
                     <span className="flex items-center gap-2 truncate">
@@ -125,7 +125,7 @@ export function LeftToolRail({
                       </span>
                     )}
                     {!expanded && badge && (
-                      <span className="absolute left-0.5 top-0.5 rounded bg-[#a855f7]/30 px-0.5 text-[7px] font-extrabold text-[#e9d5ff]">
+                      <span className="absolute left-0.5 top-0.5 rounded bg-[#a855f7]/30 px-0.5 text-[7px] font-extrabold text-[#6d28d9]">
                         {badge}
                       </span>
                     )}
@@ -142,12 +142,12 @@ export function LeftToolRail({
         ))}
       </div>
 
-      <div className={`flex flex-col gap-1.5 border-t border-[#2b303b] px-1.5 pt-2 ${expanded ? "items-stretch" : "items-center"}`}>
+      <div className={`flex flex-col gap-1.5 border-t border-black/10 px-1.5 pt-2 ${expanded ? "items-stretch" : "items-center"}`}>
         <button
           type="button"
           title="Frame Camera (F)"
           onClick={onFrameCamera}
-          className={`flex items-center rounded-lg text-[#9ca3af] hover:bg-[#232730] hover:text-white cursor-pointer ${
+          className={`flex items-center rounded-lg text-[#6b7280] hover:bg-black/[0.06] hover:text-[#111827] cursor-pointer ${
             expanded ? "h-8 w-full justify-between px-2.5 text-[11px] font-semibold" : "h-9 w-9 justify-center"
           }`}
         >
@@ -161,7 +161,7 @@ export function LeftToolRail({
           type="button"
           title="Reroll Seed (K)"
           onClick={onRerollSeed}
-          className={`flex items-center rounded-lg text-[#9ca3af] hover:bg-[#232730] hover:text-white cursor-pointer ${
+          className={`flex items-center rounded-lg text-[#6b7280] hover:bg-black/[0.06] hover:text-[#111827] cursor-pointer ${
             expanded ? "h-8 w-full justify-between px-2.5 text-[11px] font-semibold" : "h-9 w-9 justify-center"
           }`}
         >

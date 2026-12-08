@@ -77,7 +77,7 @@ export function ViewControlsModal() {
         aria-label="Controls & Keybindings Settings"
         title="Controls & Keybindings Settings"
         onClick={() => setOpen(true)}
-        className="flex h-7 items-center gap-1 rounded-md border border-[#2f3542] bg-[#1f2229] px-2 text-xs font-semibold text-[#d1d5db] hover:bg-[#2a2f3a] cursor-pointer"
+        className="flex h-7 items-center gap-1 rounded-md border border-black/10 bg-white/80 px-2 text-xs font-semibold text-[#1f2937] hover:bg-black/[0.06] cursor-pointer"
       >
         <Mouse className="h-3.5 w-3.5" />
         <span className="hidden xl:inline">Controls</span>
@@ -92,15 +92,15 @@ export function ViewControlsModal() {
           }}
         >
           <div
-            className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#2f3542] bg-[#181a1f] p-5 text-xs text-[#e5e7eb] shadow-2xl"
+            className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-black/10 bg-white/70 p-5 text-xs text-[#1f2937] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between border-b border-[#2b303b] pb-3">
+            <div className="mb-4 flex items-center justify-between border-b border-black/10 pb-3">
               <div>
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-[#111827]">
                   Controls &amp; Keybindings
                 </h3>
-                <p className="text-[11px] text-[#9ca3af]">
+                <p className="text-[11px] text-[#6b7280]">
                   Customize mouse navigation, drag behavior, and editor shortcuts.
                 </p>
               </div>
@@ -108,7 +108,7 @@ export function ViewControlsModal() {
                 <button
                   type="button"
                   onClick={resetControlsConfig}
-                  className="flex items-center gap-1 rounded-md border border-[#2f3542] bg-[#1f2229] px-2.5 py-1 text-[11px] font-semibold text-[#d1d5db] hover:bg-[#2a2f3a] cursor-pointer"
+                  className="flex items-center gap-1 rounded-md border border-black/10 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-[#1f2937] hover:bg-black/[0.06] cursor-pointer"
                 >
                   <RotateCcw className="h-3 w-3" /> Reset
                 </button>
@@ -119,7 +119,7 @@ export function ViewControlsModal() {
                     setCapturingKey(null);
                     setOpen(false);
                   }}
-                  className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#2a2f3a] cursor-pointer"
+                  className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-black/[0.06] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -129,7 +129,7 @@ export function ViewControlsModal() {
             <div className="space-y-4">
               {/* Presets */}
               <div>
-                <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#9ca3af]">
+                <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-[#6b7280]">
                   Control Presets
                 </div>
                 <div className="grid grid-cols-3 gap-2">
@@ -143,12 +143,12 @@ export function ViewControlsModal() {
                         onClick={() => applyPreset(id)}
                         className={`flex flex-col rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
                           active
-                            ? "border-[#4c8c53] bg-[#3b7a42]/25 text-white"
-                            : "border-[#2f3542] bg-[#1f2229] text-[#d1d5db] hover:bg-[#252932]"
+                            ? "border-[#4c8c53] bg-[#3b7a42]/25 text-[#111827]"
+                            : "border-black/10 bg-white/80 text-[#1f2937] hover:bg-black/[0.06]"
                         }`}
                       >
                         <span className="font-bold">{p.label}</span>
-                        <span className="mt-1 text-[10px] text-[#9ca3af]">
+                        <span className="mt-1 text-[10px] text-[#6b7280]">
                           {p.description}
                         </span>
                       </button>
@@ -158,9 +158,9 @@ export function ViewControlsModal() {
               </div>
 
               {/* Mouse & Navigation */}
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#2f3542] bg-[#1f2229] p-3">
+              <div className="grid grid-cols-2 gap-3 rounded-xl border border-black/10 bg-white/80 p-3">
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-[#9ca3af]">
+                  <label className="mb-1 block text-[11px] font-bold text-[#6b7280]">
                     Rotate Camera
                   </label>
                   <select
@@ -170,7 +170,7 @@ export function ViewControlsModal() {
                         rotateButton: e.target.value as RotateMouseButton,
                       })
                     }
-                    className="w-full rounded-md border border-[#2f3542] bg-[#14161a] px-2 py-1.5 font-semibold text-white outline-none"
+                    className="w-full rounded-md border border-black/10 bg-white/50 px-2 py-1.5 font-semibold text-[#111827] outline-none"
                   >
                     <option value="right">Right-drag</option>
                     <option value="middle">Middle-drag</option>
@@ -179,7 +179,7 @@ export function ViewControlsModal() {
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-bold text-[#9ca3af]">
+                  <label className="mb-1 block text-[11px] font-bold text-[#6b7280]">
                     Pan Camera
                   </label>
                   <select
@@ -189,7 +189,7 @@ export function ViewControlsModal() {
                         panBinding: e.target.value as PanBindingMode,
                       })
                     }
-                    className="w-full rounded-md border border-[#2f3542] bg-[#14161a] px-2 py-1.5 font-semibold text-white outline-none"
+                    className="w-full rounded-md border border-black/10 bg-white/50 px-2 py-1.5 font-semibold text-[#111827] outline-none"
                   >
                     <option value="middle_or_shift_right">Middle / Shift+Right</option>
                     <option value="right">Right-drag</option>
@@ -197,7 +197,7 @@ export function ViewControlsModal() {
                   </select>
                 </div>
 
-                <label className="flex items-center justify-between rounded-lg bg-[#14161a] px-2.5 py-2 cursor-pointer">
+                <label className="flex items-center justify-between rounded-lg bg-white/50 px-2.5 py-2 cursor-pointer">
                   <span className="font-semibold">Invert Scroll Zoom</span>
                   <input
                     type="checkbox"
@@ -209,7 +209,7 @@ export function ViewControlsModal() {
                   />
                 </label>
 
-                <label className="flex items-center justify-between rounded-lg bg-[#14161a] px-2.5 py-2 cursor-pointer">
+                <label className="flex items-center justify-between rounded-lg bg-white/50 px-2.5 py-2 cursor-pointer">
                   <span className="font-semibold">粉刷時連續塗刷</span>
                   <input
                     type="checkbox"
@@ -223,10 +223,10 @@ export function ViewControlsModal() {
 
                 <div className="col-span-2 space-y-1">
                   <div className="flex justify-between text-[11px]">
-                    <span className="font-semibold text-[#9ca3af]">
+                    <span className="font-semibold text-[#6b7280]">
                       移動速度（WASD／空白鍵／Shift）
                     </span>
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-[#111827]">
                       {controlsConfig.flySpeed} blk/s
                     </span>
                   </div>
@@ -247,23 +247,23 @@ export function ViewControlsModal() {
               {/* Keybindings */}
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#9ca3af]">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#6b7280]">
                     Keyboard Shortcuts (Click to Rebind)
                   </span>
-                  <span className="text-[10px] text-[#9ca3af]">
+                  <span className="text-[10px] text-[#6b7280]">
                     Ctrl+Z Undo · Ctrl+Y Redo · Ctrl+S Save
                   </span>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#2f3542] bg-[#1f2229] p-3">
+                <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-black/10 bg-white/80 p-3">
                   {KEY_LABELS.map(({ key, label }) => {
                     const isCapturing = capturingKey === key;
                     const bound = controlsConfig.keyBindings[key];
                     return (
                       <div
                         key={key}
-                        className="flex items-center justify-between rounded-md bg-[#14161a] px-2.5 py-1.5"
+                        className="flex items-center justify-between rounded-md bg-white/50 px-2.5 py-1.5"
                       >
-                        <span className="truncate text-[11px] text-[#d1d5db]">
+                        <span className="truncate text-[11px] text-[#1f2937]">
                           {label}
                         </span>
                         <button
@@ -272,7 +272,7 @@ export function ViewControlsModal() {
                           className={`ml-2 min-w-[44px] rounded px-2 py-0.5 text-center font-mono text-[11px] font-bold cursor-pointer ${
                             isCapturing
                               ? "animate-pulse bg-[#3b7a42] text-white"
-                              : "bg-[#2a2f3a] text-[#86efac] hover:bg-[#343a47]"
+                              : "bg-black/[0.05] text-[#2f6b36] hover:bg-black/[0.06]"
                           }`}
                         >
                           {isCapturing ? "Press..." : bound.toUpperCase()}

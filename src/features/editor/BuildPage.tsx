@@ -140,7 +140,7 @@ function BuildWorkspaceInner() {
 
   return (
     <div
-      className="relative flex w-screen flex-col overflow-hidden bg-[#181a1f] select-none"
+      className="relative flex w-screen flex-col overflow-hidden bg-white/70 select-none"
       style={{ height: "var(--build-viewport-height)" }}
       onDragEnter={(e) => {
         if (!isFileDrag(e)) return;
@@ -164,8 +164,8 @@ function BuildWorkspaceInner() {
       }}
     >
       {fileDragOver && (
-        <div className="pointer-events-none absolute inset-0 z-[60] flex items-center justify-center bg-[#0b0d10]/70">
-          <div className="rounded-2xl border-2 border-dashed border-[#4c8c53] bg-[#181a1f] px-8 py-6 text-sm font-bold text-white">
+        <div className="pointer-events-none absolute inset-0 z-[60] flex items-center justify-center bg-white/60">
+          <div className="rounded-2xl border-2 border-dashed border-[#4c8c53] bg-white/70 px-8 py-6 text-sm font-bold text-[#111827]">
             Drop a .voxelsmith file to open it
           </div>
         </div>
@@ -227,7 +227,7 @@ function BuildWorkspaceInner() {
             e.preventDefault();
             startResizeSide("left", e.clientX);
           }}
-          className="z-30 w-1.5 shrink-0 cursor-col-resize bg-[#181a1f] transition-colors hover:bg-[#4c8c53]/70 active:bg-[#4c8c53]"
+          className="z-30 w-1.5 shrink-0 cursor-col-resize bg-white/70 transition-colors hover:bg-[#4c8c53]/70 active:bg-[#4c8c53]"
         />
 
         <main className="relative min-w-0 flex-1 overflow-hidden">
@@ -252,29 +252,31 @@ function BuildWorkspaceInner() {
             selectedCellKeys.length > 0) && (
             <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-4">
               {rectPreview ? (
-                <div className="pointer-events-auto rounded-lg border border-white/30 bg-[#181a1f]/90 px-3.5 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md">
-                  {rectPreview.op === "place" ? "放置" : "擦除"} {rectPreview.w} × {rectPreview.d}
+                <div className="pointer-events-auto rounded-lg border border-white/30 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#111827] shadow-lg backdrop-blur-md">
+                  {rectPreview.op === "move"
+                    ? `移動 ${rectPreview.w}, ${rectPreview.d}`
+                    : `${{ place: "放置", erase_block: "擦除", select: "框選" }[rectPreview.op]} ${rectPreview.w} × ${rectPreview.d}`}
                   {rectPreview.skipped > 0 && (
-                    <span className="text-[#fca5a5]"> · 會略過 {rectPreview.skipped} 格</span>
+                    <span className="text-[#b91c1c]"> · 會略過 {rectPreview.skipped} 格</span>
                   )}
-                  <span className="font-normal text-[#9ca3af]">
-                    {" · "}{rectPreview.op === "place" ? "放開建立" : "放開擦除"} · Esc 或右鍵取消
+                  <span className="font-normal text-[#6b7280]">
+                    {" · "}放開{{ place: "建立", erase_block: "擦除", select: "選取", move: "移動" }[rectPreview.op]} · Esc 或右鍵取消
                   </span>
                 </div>
               ) : constraintToast || cursorInfo?.constraintError ? (
-                <div className="pointer-events-auto rounded-lg border border-[#ef4444]/60 bg-[#7f1d1d]/90 px-3.5 py-1.5 text-xs font-semibold text-[#fee2e2] shadow-lg backdrop-blur-md">
+                <div className="pointer-events-auto rounded-lg border border-[#ef4444]/60 bg-[#fee2e2]/95 px-3.5 py-1.5 text-xs font-semibold text-[#991b1b] shadow-lg backdrop-blur-md">
                   ⚠ {constraintToast ?? cursorInfo?.constraintError}
                 </div>
               ) : boxSelectAnchor ? (
-                <div className="pointer-events-auto rounded-lg border border-[#38bdf8]/40 bg-[#181a1f]/90 px-3.5 py-1.5 text-xs text-[#e0f2fe] shadow-lg backdrop-blur-md">
+                <div className="pointer-events-auto rounded-lg border border-[#38bdf8]/40 bg-white/85 px-3.5 py-1.5 text-xs text-[#075985] shadow-lg backdrop-blur-md">
                   範圍起點 ({boxSelectAnchor.cx}, {boxSelectAnchor.cy}, {boxSelectAnchor.cz}) — 請點擊對角終點 (Esc 取消)
                 </div>
               ) : moveSourceCell ? (
-                <div className="pointer-events-auto rounded-lg border border-[#38bdf8]/40 bg-[#181a1f]/90 px-3.5 py-1.5 text-xs text-[#e0f2fe] shadow-lg backdrop-blur-md">
+                <div className="pointer-events-auto rounded-lg border border-[#38bdf8]/40 bg-white/85 px-3.5 py-1.5 text-xs text-[#075985] shadow-lg backdrop-blur-md">
                   移動起點 ({moveSourceCell.cx}, {moveSourceCell.cy}, {moveSourceCell.cz}) — 請點擊目標位置 (Esc 取消)
                 </div>
               ) : (
-                <div className="pointer-events-auto rounded-lg border border-[#38bdf8]/40 bg-[#181a1f]/90 px-3.5 py-1.5 text-xs text-[#bae6fd] shadow-lg backdrop-blur-md">
+                <div className="pointer-events-auto rounded-lg border border-[#38bdf8]/40 bg-white/85 px-3.5 py-1.5 text-xs text-[#075985] shadow-lg backdrop-blur-md">
                   已選取 {selectedCellKeys.length} 個區塊 · 方向鍵移動 · R 旋轉 · Ctrl+D 複製 · Del 刪除 · Esc 取消
                 </div>
               )}
@@ -302,7 +304,7 @@ function BuildWorkspaceInner() {
                 e.preventDefault();
                 startResizeSide("right", e.clientX);
               }}
-              className="z-30 w-1.5 shrink-0 cursor-col-resize bg-[#181a1f] transition-colors hover:bg-[#4c8c53]/70 active:bg-[#4c8c53]"
+              className="z-30 w-1.5 shrink-0 cursor-col-resize bg-white/70 transition-colors hover:bg-[#4c8c53]/70 active:bg-[#4c8c53]"
             />
             <RightInspectorPanel
               width={rightPanelWidth}
@@ -354,7 +356,7 @@ export default function BuildPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen w-screen items-center justify-center bg-[#181a1f] text-sm font-semibold text-[#d1d5db]">
+        <div className="flex h-screen w-screen items-center justify-center bg-white/70 text-sm font-semibold text-[#1f2937]">
           Loading VoxelSmith Studio...
         </div>
       }

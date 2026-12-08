@@ -123,4 +123,22 @@ describe("editor store", () => {
     useEditorStore.getState().handleBlockClick({ cx: 0, cy: 1, cz: 0, altKey: true });
     expect(cellCount()).toBe(1);
   });
+
+  it("box-selects every height in the dragged columns and moves the selection", () => {
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    s.handleBlockClick({ cx: 0, cy: 0, cz: 0 });
+    s.handleBlockClick({ cx: 0, cy: 1, cz: 0 });
+    s.handleBlockClick({ cx: 3, cy: 0, cz: 0 });
+    useEditorStore.getState().selectColumns([{ cx: 0, cz: 0 }, { cx: 1, cz: 0 }], false);
+    expect(useEditorStore.getState().selectedCellKeys.sort()).toEqual(["0,0,0", "0,1,0"]);
+    useEditorStore.getState().selectColumns([{ cx: 3, cz: 0 }], true);
+    expect(useEditorStore.getState().selectedCellKeys).toHaveLength(3);
+    useEditorStore.getState().selectColumns([], false);
+    expect(useEditorStore.getState().selectedCellKeys).toHaveLength(0);
+
+    useEditorStore.getState().selectColumns([{ cx: 0, cz: 0 }], false);
+    useEditorStore.getState().nudgeSelectedCells(0, 0, 2);
+    expect(Object.keys(useEditorStore.getState().doc.cells).sort()).toEqual(["0,0,2", "0,1,2", "3,0,0"]);
+  });
 });

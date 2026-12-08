@@ -23,12 +23,18 @@ export interface ViewportCallbacks {
   onRectPreview?: (info: RectPreviewInfo | null) => void;
   /** A dragged rectangle was released: apply `op` to every cell as one undo step. */
   onRectCommit?: (op: RectOperation, cells: CellCoord[], ignoreConstraints: boolean) => void;
+  /** Select tool: a box was dragged; select every cell in these columns (all heights). */
+  onRectSelect?: (columns: CellCoord[], additive: boolean) => void;
+  /** Select tool: the selection was dragged by (dx, dz) cells. */
+  onMoveSelection?: (dx: number, dz: number) => void;
 }
 
 export type RectOperation = "place" | "erase_block";
 
+export type DragOperation = RectOperation | "select" | "move";
+
 export interface RectPreviewInfo {
-  op: RectOperation;
+  op: DragOperation;
   w: number;
   d: number;
   count: number;
@@ -37,6 +43,14 @@ export interface RectPreviewInfo {
 }
 
 const MOVE_KEYS = new Set(["w", "a", "s", "d", " "]);
+
+/** Radians of view turn per pixel of right-drag. */
+const LOOK_SENSITIVITY = 0.0045;
+const LOOK_LIMITS = {
+  minPitch: THREE.MathUtils.degToRad(-88),
+  maxPitch: THREE.MathUtils.degToRad(88),
+  minY: -Infinity,
+};
 
 /**
  * Full Three.js WebGL2 viewport matching VoxelDreamer's camera, OrbitControls,
@@ -75,16 +89,20 @@ export class VoxelViewportEngine {
     pivot: THREE.Vector3;
     lastX: number;
     lastY: number;
+    /** Distance kept between the camera and the OrbitControls target, so zoom keeps working. */
+    targetDist: number;
   } | null = null;
-  private pivotMarker: THREE.Mesh;
   private rectDrag: {
-    op: RectOperation;
+    op: DragOperation;
     anchor: HoverTarget;
     planeY: number;
     cells: CellCoord[];
     active: boolean;
     pointerId: number;
     ignoreConstraints: boolean;
+    additive: boolean;
+    /** Move drag: current offset of the selection in cells. */
+    offset?: { dx: number; dz: number };
   } | null = null;
 
   private currentDpr = 1.5;
@@ -181,8 +199,9 @@ export class VoxelViewportEngine {
     this.controls.screenSpacePanning = false;
     this.controls.minDistance = 8;
     this.controls.maxDistance = 1200;
-    // Interactive orbiting is done by orbitAroundPivot; keep OrbitControls from clamping that view.
-    this.controls.maxPolarAngle = this.interactive ? 0.6 * Math.PI : 0.485 * Math.PI;
+    // In the editor the view is turned by moveOrbit; keep OrbitControls from clamping it.
+    this.controls.minPolarAngle = this.interactive ? 0.01 : 0;
+    this.controls.maxPolarAngle = this.interactive ? Math.PI - 0.01 : 0.485 * Math.PI;
     this.controls.mouseButtons = {
       LEFT: null as unknown as THREE.MOUSE,
       MIDDLE: THREE.MOUSE.PAN,
@@ -210,14 +229,6 @@ export class VoxelViewportEngine {
     (this.gridHelper.material as THREE.Material).opacity = 0.28;
     this.scene.add(this.gridHelper);
     this.scene.add(this.burstGroup);
-
-    this.pivotMarker = new THREE.Mesh(
-      new THREE.SphereGeometry(0.35, 16, 12),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.9 })
-    );
-    this.pivotMarker.renderOrder = 999;
-    this.pivotMarker.visible = false;
-    this.scene.add(this.pivotMarker);
 
     // Build crisp nearest-filtered procedural albedo texture
     const atlas = buildProceduralAtlas();
@@ -358,28 +369,20 @@ export class VoxelViewportEngine {
 
   // ---------------------------------------------------------------- orbit
 
-  /** The point under the cursor: the building, else the ground, else null. */
-  private pickPivot(): THREE.Vector3 | null {
-    const raycaster = new THREE.Raycaster();
-    raycaster.setFromCamera(this.pointerNdc, this.camera);
-    if (this.buildingMesh) {
-      const hit = raycaster.intersectObject(this.buildingMesh, false)[0];
-      if (hit) return hit.point.clone();
-    }
-    const ground = new THREE.Vector3();
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    if (raycaster.ray.intersectPlane(plane, ground)) {
-      if (ground.distanceTo(this.camera.position) < 2000) return ground;
-    }
-    return null;
-  }
-
+  /**
+   * Right-drag turns the view in place around the camera itself (like looking
+   * around in Minecraft): the same sensitivity at any distance, independent of
+   * what is under the mouse.
+   */
   private startOrbit(e: PointerEvent): void {
-    this.updateNdc(e);
-    const pivot = this.pickPivot() ?? this.controls.target.clone();
-    this.orbit = { pointerId: e.pointerId, button: e.button, pivot, lastX: e.clientX, lastY: e.clientY };
-    this.pivotMarker.position.copy(pivot);
-    this.pivotMarker.visible = true;
+    this.orbit = {
+      pointerId: e.pointerId,
+      button: e.button,
+      pivot: this.camera.position.clone(),
+      lastX: e.clientX,
+      lastY: e.clientY,
+      targetDist: this.camera.position.distanceTo(this.controls.target),
+    };
     this.reframeAnim = null;
     this.renderer.domElement.setPointerCapture?.(e.pointerId);
   }
@@ -391,24 +394,22 @@ export class VoxelViewportEngine {
     const dy = e.clientY - o.lastY;
     o.lastX = e.clientX;
     o.lastY = e.clientY;
-    const k = (2 * Math.PI) / Math.max(1, this.renderer.domElement.clientHeight);
-    const yaw = -dx * k;
-    const pitch = -dy * k;
+    const yaw = -dx * LOOK_SENSITIVITY;
+    const pitch = -dy * LOOK_SENSITIVITY;
     const pos = this.camera.position;
     const quat = this.camera.quaternion;
     const res =
-      orbitAroundPivot(pos, quat, o.pivot, yaw, pitch) ??
-      orbitAroundPivot(pos, quat, o.pivot, yaw, 0);
+      orbitAroundPivot(pos, quat, pos, yaw, pitch, LOOK_LIMITS) ??
+      orbitAroundPivot(pos, quat, pos, yaw, 0, LOOK_LIMITS);
     if (!res) return;
-    this.camera.position.copy(res.position);
     this.camera.quaternion.copy(res.quaternion);
-    this.syncTargetToView(o.pivot);
+    this.syncTargetToView(o.targetDist);
   }
 
   /** Puts the OrbitControls target straight ahead so zoom and pan keep working without a jump. */
-  private syncTargetToView(pivot: THREE.Vector3): void {
+  private syncTargetToView(distance: number): void {
     const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
-    const dist = Math.max(this.controls.minDistance, this.camera.position.distanceTo(pivot));
+    const dist = Math.max(this.controls.minDistance, distance);
     this.controls.target.copy(this.camera.position).addScaledVector(forward, dist);
   }
 
@@ -416,7 +417,6 @@ export class VoxelViewportEngine {
     if (!this.orbit) return;
     this.renderer.domElement.releasePointerCapture?.(this.orbit.pointerId);
     this.orbit = null;
-    this.pivotMarker.visible = false;
     this.updateShiftPan(this.pressedKeys.has("shift"));
   }
 
@@ -426,8 +426,24 @@ export class VoxelViewportEngine {
     return (
       this.controlsConfig.rotateButton !== "left" &&
       (this.activeOperation === "erase_block" ||
+        this.activeOperation === "select" ||
         (this.activeOperation === "place" && this.selectedStructure !== "stair"))
     );
+  }
+
+  /** The ground cell under the cursor, for drags that start on empty ground. */
+  private groundCellUnderCursor(): CellCoord | null {
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(this.pointerNdc, this.camera);
+    const col = cellOnLayer(raycaster.ray, 0, this.strides().xz);
+    return col ? { cx: col.cx, cy: 0, cz: col.cz } : null;
+  }
+
+  private selectedCoords(): CellCoord[] {
+    return this.selectedCellKeys.map((k) => {
+      const [cx, cy, cz] = k.split(",").map(Number);
+      return { cx, cy, cz };
+    });
   }
 
   private updateRectDrag(): void {
@@ -437,6 +453,15 @@ export class VoxelViewportEngine {
     raycaster.setFromCamera(this.pointerNdc, this.camera);
     const col = cellOnLayer(raycaster.ray, r.planeY, this.strides().xz);
     if (!col) return;
+    if (r.op === "move") {
+      const dx = col.cx - r.anchor.cx;
+      const dz = col.cz - r.anchor.cz;
+      r.offset = { dx, dz };
+      const moved = this.selectedCoords().map((c) => ({ cx: c.cx + dx, cy: c.cy, cz: c.cz + dz }));
+      this.cursor.showRectPreview(moved, "select", this.selectedStructure, this.activeCells, {});
+      this.callbacks.onRectPreview?.({ op: "move", w: dx, d: dz, count: moved.length, skipped: 0 });
+      return;
+    }
     r.cells = cellsInRect(r.anchor, col.cx, col.cz);
     const dims = rectDims(r.anchor, col.cx, col.cz);
     const skipped = this.cursor.showRectPreview(r.cells, r.op, this.selectedStructure, this.activeCells, {
@@ -558,19 +583,29 @@ export class VoxelViewportEngine {
     this.altHeld = e.altKey;
 
     if (this.canRectDrag()) {
-      const anchor = this.resolveHover(this.ignoreConstraints || e.altKey);
+      const hover = this.resolveHover(this.ignoreConstraints || e.altKey);
+      const isSelect = this.activeOperation === "select";
+      const onSelected =
+        isSelect && hover !== null && this.selectedCellKeys.includes(`${hover.cx},${hover.cy},${hover.cz}`);
+      const anchor: HoverTarget | null =
+        hover ?? (isSelect ? (() => {
+          const g = this.groundCellUnderCursor();
+          return g ? { ...g, baseY: 0 } : null;
+        })() : null);
       if (anchor) {
         const s = this.strides();
+        const op: DragOperation = onSelected ? "move" : (this.activeOperation as DragOperation);
         this.rectDrag = {
-          op: this.activeOperation as "place" | "erase_block",
+          op,
           anchor,
           planeY:
             anchor.cy * s.y +
-            (this.activeOperation === "erase_block" ? this.gridConfig.storyHeight / 2 : 0),
+            (op === "erase_block" || op === "select" ? this.gridConfig.storyHeight / 2 : 0),
           cells: [{ cx: anchor.cx, cy: anchor.cy, cz: anchor.cz }],
           active: false,
           pointerId: e.pointerId,
           ignoreConstraints: this.ignoreConstraints || e.altKey,
+          additive: e.ctrlKey || e.metaKey,
         };
         this.renderer.domElement.setPointerCapture?.(e.pointerId);
       }
@@ -613,7 +648,18 @@ export class VoxelViewportEngine {
       this.cursor.hideRectPreview();
       this.callbacks.onRectPreview?.(null);
       if (r.active) {
-        this.callbacks.onRectCommit?.(r.op, r.cells, r.ignoreConstraints);
+        if (r.op === "select") {
+          this.callbacks.onRectSelect?.(r.cells, r.additive);
+        } else if (r.op === "move") {
+          if (r.offset && (r.offset.dx !== 0 || r.offset.dz !== 0)) {
+            this.callbacks.onMoveSelection?.(r.offset.dx, r.offset.dz);
+          }
+        } else {
+          this.callbacks.onRectCommit?.(r.op, r.cells, r.ignoreConstraints);
+        }
+      } else if (r.op === "select" && !this.activeCells[`${r.anchor.cx},${r.anchor.cy},${r.anchor.cz}`]) {
+        // Click on empty ground: clear the selection (Ctrl keeps it).
+        if (!r.additive) this.callbacks.onRectSelect?.([], false);
       } else {
         this.callbacks.onOperationClick?.({
           ...r.anchor,
@@ -1209,8 +1255,6 @@ export class VoxelViewportEngine {
     }
     this.burstParticles = [];
     this.burstGeo.dispose();
-    this.pivotMarker.geometry.dispose();
-    (this.pivotMarker.material as THREE.Material).dispose();
     this.voxelMaterial.dispose();
     this.albedoTex.dispose();
     this.lightmapTex.dispose();

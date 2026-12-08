@@ -65,7 +65,9 @@ export interface ToolsSlice {
   ignoreConstraints: boolean;
   constraintToast: string | null;
   /** Size of the rectangle being dragged with Place / Erase, for the on-screen hint. */
-  rectPreview: { op: "place" | "erase_block"; w: number; d: number; count: number; skipped: number } | null;
+  rectPreview: { op: "place" | "erase_block" | "select" | "move"; w: number; d: number; count: number; skipped: number } | null;
+  /** Selects every cell standing in the given columns (any height); `additive` keeps the current selection. */
+  selectColumns: (columns: Array<{ cx: number; cz: number }>, additive: boolean) => void;
   setRectPreview: (preview: ToolsSlice["rectPreview"]) => void;
   /**
    * Places (selected structure) or erases every cell of a dragged rectangle as
