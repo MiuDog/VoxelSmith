@@ -80,3 +80,4 @@ export type {
 
 /** Spatial model v2 (cell slots, resolver, rules, white-box voxelizer). Not yet wired into solveTown. */
 export * as spatial from "./spatial";
+export { SPATIAL_BRUSHES, SPATIAL_RULESET_ID, isSpatialDocument, convertLegacyDocument } from "./spatial/townAdapter";

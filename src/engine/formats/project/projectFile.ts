@@ -5,7 +5,7 @@
  *
  *   {
  *     "format": "voxelsmith-project",
- *     "formatVersion": 1,
+ *     "formatVersion": 2,
  *     "app": { "name": "VoxelSmith", "version": "0.1.0" },
  *     "savedAt": "2026-12-08T03:40:00.000Z",
  *     "document": { ...TownDocument }
@@ -15,6 +15,10 @@
  * the legacy unversioned `.voxelsmith.json` files (a bare TownDocument), which
  * are treated as format version 0 and migrated.
  *
+ * Versions: v1 = legacy TownDocument; v2 = same envelope, documents converted to the
+ * spatial model (`ruleSetId`, archetype cell types, no stored faces). A v2 file may
+ * still hold a legacy document (e.g. a saved example preset); `ruleSetId` decides.
+ *
  * Changing the document model: bump CURRENT_PROJECT_FORMAT_VERSION and add a
  * migration MIGRATIONS[previousVersion] that upgrades the previous envelope.
  * Never edit an existing migration or reader branch: old files must keep
@@ -22,9 +26,10 @@
  */
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from "fflate";
 import type { SeasonMode, TownDocument } from "@/engine/core/types";
+import { convertLegacyDocument } from "@/engine/spatial/townAdapter";
 
 export const PROJECT_FILE_FORMAT = "voxelsmith-project";
-export const CURRENT_PROJECT_FORMAT_VERSION = 1;
+export const CURRENT_PROJECT_FORMAT_VERSION = 2;
 export const PROJECT_FILE_EXTENSION = ".voxelsmith";
 export const PROJECT_FILE_MIME = "application/x-voxelsmith-project";
 /** Refuse to expand project files beyond this (guards against gzip bombs). */
@@ -46,6 +51,8 @@ export interface ParsedProjectFile {
   sourceVersion: number;
   /** True when the file was upgraded from an older format version. */
   migrated: boolean;
+  /** User-facing notes about anything the upgrade changed or dropped (Traditional Chinese). */
+  warnings: string[];
   savedAt?: string;
 }
 
@@ -61,12 +68,23 @@ export class ProjectFileError extends Error {
   }
 }
 
-type Migration = (envelope: ProjectFileEnvelope) => ProjectFileEnvelope;
+interface MigrationContext {
+  warnings: string[];
+  fallbackName?: string;
+}
+
+type Migration = (envelope: ProjectFileEnvelope, ctx: MigrationContext) => ProjectFileEnvelope;
 
 /** MIGRATIONS[n] upgrades an envelope of formatVersion n to n + 1. */
 const MIGRATIONS: Record<number, Migration> = {
   // v0 (bare TownDocument JSON from the old ".voxelsmith.json" download) -> v1.
   0: (env) => ({ ...env, formatVersion: 1 }),
+  // v1 (legacy structure types) -> v2 (spatial model: archetype ids, center-only cells).
+  1: (env, ctx) => {
+    const { document, warnings } = convertLegacyDocument(normalizeTownDocumentV1(env.document, ctx.fallbackName));
+    ctx.warnings.push(...warnings);
+    return { ...env, formatVersion: 2, document };
+  },
 };
 
 const SEASONS: SeasonMode[] = ["spring", "summer", "autumn", "winter"];
@@ -159,7 +177,7 @@ function toEnvelope(parsed: unknown): ProjectFileEnvelope {
   throw new ProjectFileError("not_a_project", "This file is not a VoxelSmith project.");
 }
 
-function migrate(envelope: ProjectFileEnvelope): ProjectFileEnvelope {
+function migrate(envelope: ProjectFileEnvelope, ctx: MigrationContext): ProjectFileEnvelope {
   let env = envelope;
   if (env.formatVersion > CURRENT_PROJECT_FORMAT_VERSION) {
     throw new ProjectFileError(
@@ -172,7 +190,7 @@ function migrate(envelope: ProjectFileEnvelope): ProjectFileEnvelope {
     if (!step) {
       throw new ProjectFileError("invalid", `No migration from project format v${env.formatVersion}.`);
     }
-    env = step(env);
+    env = step(env, ctx);
   }
   return env;
 }
@@ -249,11 +267,13 @@ export function normalizeTownDocumentV1(input: unknown, fallbackName = "Untitled
 export function parseProjectFile(bytes: Uint8Array, fallbackName?: string): ParsedProjectFile {
   const envelope = toEnvelope(decodeJson(bytes));
   const sourceVersion = envelope.formatVersion;
-  const current = migrate(envelope);
+  const warnings: string[] = [];
+  const current = migrate(envelope, { warnings, fallbackName });
   return {
     document: normalizeTownDocumentV1(current.document, fallbackName),
     sourceVersion,
     migrated: sourceVersion !== CURRENT_PROJECT_FORMAT_VERSION,
+    warnings,
     savedAt: typeof current.savedAt === "string" ? current.savedAt : undefined,
   };
 }
