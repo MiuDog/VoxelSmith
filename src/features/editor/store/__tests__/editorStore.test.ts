@@ -94,11 +94,10 @@ describe("editor store", () => {
     expect(useEditorStore.getState().applyRectOperation("place", rect)).toEqual({ applied: 2, skipped: 1 });
     expect(useEditorStore.getState().constraintToast).toContain("1");
 
-    // A ground-only structure on layer 1 is skipped everywhere, unless rules are ignored.
+    // A ground-only structure on layer 1 is skipped everywhere: rules are never bypassed.
     useEditorStore.getState().setSelectedStructure("market_stall");
     const upper = [0, 1].map((cx) => ({ cx, cy: 1, cz: 0 }));
     expect(useEditorStore.getState().applyRectOperation("place", upper)).toEqual({ applied: 0, skipped: 2 });
-    expect(useEditorStore.getState().applyRectOperation("place", upper, true)).toEqual({ applied: 2, skipped: 0 });
   });
 
   it("erases a dragged rectangle as one undo step", () => {
@@ -115,13 +114,12 @@ describe("editor store", () => {
     expect(cellCount()).toBe(3);
   });
 
-  it("places through the rules on Alt+click", () => {
+  it("never places against the rules", () => {
     const s = useEditorStore.getState();
     s.setSelectedStructure("market_stall");
     s.handleBlockClick({ cx: 0, cy: 1, cz: 0 });
     expect(cellCount()).toBe(0);
-    useEditorStore.getState().handleBlockClick({ cx: 0, cy: 1, cz: 0, altKey: true });
-    expect(cellCount()).toBe(1);
+    expect(useEditorStore.getState().constraintToast).toBeTruthy();
   });
 
   it("box-selects every height in the dragged columns and moves the selection", () => {

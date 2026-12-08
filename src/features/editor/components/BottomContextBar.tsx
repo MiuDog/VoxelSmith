@@ -208,11 +208,24 @@ export function BottomContextBar({
           ))}
         </div>
       )}
+      {activeOperation === "paint_bucket" && (
+        <button
+          type="button"
+          onClick={onApplyStyleAll}
+          className="pointer-events-auto flex items-center gap-1.5 rounded-xl bg-[#3b7a42] px-4 py-1.5 text-xs font-bold text-white shadow-lg hover:bg-[#316837] cursor-pointer"
+        >
+          <PaintBucket className="h-3.5 w-3.5" /> 套用到全部
+        </button>
+      )}
       <div className="vs-glass pointer-events-auto flex max-w-[max(360px,calc(100vw-680px))] items-center gap-1 !rounded-2xl px-2 py-1.5">
-        {activeOperation === "paint_bucket" && (
-          <PaintBucket className="mx-1 h-4 w-4 shrink-0 text-[#2f6b36]" />
-        )}
-        <div className="flex min-w-0 items-center gap-1 overflow-x-auto">
+        <div
+          className="vs-no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto"
+          onWheel={(e) => {
+            // Mouse wheel over the row scrolls it sideways.
+            const el = e.currentTarget;
+            if (el.scrollWidth > el.clientWidth) el.scrollLeft += e.deltaY + e.deltaX;
+          }}
+        >
         {styles.map((st) => {
           const active = styleBrush.styleId === st.id;
           return (
@@ -232,15 +245,6 @@ export function BottomContextBar({
           );
         })}
         </div>
-        {activeOperation === "paint_bucket" && (
-          <button
-            type="button"
-            onClick={onApplyStyleAll}
-            className="ml-1 shrink-0 whitespace-nowrap rounded-xl bg-[#3b7a42] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#316837] cursor-pointer"
-          >
-            套用到全部
-          </button>
-        )}
       </div>
     </div>
   );

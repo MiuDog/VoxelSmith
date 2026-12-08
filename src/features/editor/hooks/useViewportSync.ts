@@ -16,7 +16,6 @@ export function useViewportSync(engineRef: RefObject<VoxelViewportEngine | null>
   const moveSourceCell = useEditorStore((s) => s.moveSourceCell);
   const selectedCellKeys = useEditorStore((s) => s.selectedCellKeys);
   const boxSelectAnchor = useEditorStore((s) => s.boxSelectAnchor);
-  const ignoreConstraints = useEditorStore((s) => s.ignoreConstraints);
   const styleBrush = useEditorStore((s) => s.styleBrush);
   const controlsConfig = useEditorStore((s) => s.controlsConfig);
   const cameraProjection = useEditorStore((s) => s.cameraProjection);
@@ -55,7 +54,6 @@ export function useViewportSync(engineRef: RefObject<VoxelViewportEngine | null>
       moveSourceKey: moveKey,
       selectedCellKeys,
       boxSelectAnchor,
-      ignoreConstraints,
       customStructures: doc.customStructures,
       gridConfig: doc.gridConfig,
       cells: doc.cells,
@@ -68,7 +66,6 @@ export function useViewportSync(engineRef: RefObject<VoxelViewportEngine | null>
     moveSourceCell,
     selectedCellKeys,
     boxSelectAnchor,
-    ignoreConstraints,
     doc.customStructures,
     doc.gridConfig,
     doc.cells,

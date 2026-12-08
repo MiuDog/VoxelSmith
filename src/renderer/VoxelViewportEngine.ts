@@ -24,7 +24,7 @@ export interface ViewportCallbacks {
   /** Live rectangle size while dragging with Place / Erase; null when it ends. */
   onRectPreview?: (info: RectPreviewInfo | null) => void;
   /** A dragged rectangle was released: apply `op` to every cell as one undo step. */
-  onRectCommit?: (op: RectOperation, cells: CellCoord[], ignoreConstraints: boolean) => void;
+  onRectCommit?: (op: RectOperation, cells: CellCoord[]) => void;
   /** Select tool: a box was dragged; select every cell in these columns (all heights). */
   onRectSelect?: (columns: CellCoord[], additive: boolean) => void;
   /** Select tool: the selection was dragged by (dx, dz) cells. */
@@ -86,7 +86,6 @@ export class VoxelViewportEngine {
   private buttonsDown = 0;
   /** Pointer whose rectangle was cancelled: its release must not act as a click. */
   private suppressClickPointerId: number | null = null;
-  private altHeld = false;
   private orbit: {
     pointerId: number;
     button: number;
@@ -103,7 +102,6 @@ export class VoxelViewportEngine {
     cells: CellCoord[];
     active: boolean;
     pointerId: number;
-    ignoreConstraints: boolean;
     additive: boolean;
     /** Move drag: current offset of the selection in cells. */
     offset?: { dx: number; dz: number };
@@ -118,7 +116,6 @@ export class VoxelViewportEngine {
   private moveSourceKey: string | null = null;
   private selectedCellKeys: string[] = [];
   private boxSelectAnchor: { cx: number; cy: number; cz: number } | null = null;
-  private ignoreConstraints = false;
   private customStructures?: Record<string, StructureDefinition>;
   private gridConfig: GridConfig = { cellSizeXZ: 7, storyHeight: 7, overlap: 1 };
   private activeCells: Record<string, MacroCell> = {};
@@ -355,7 +352,7 @@ export class VoxelViewportEngine {
     };
   }
 
-  private resolveHover(ignoreConstraints = this.ignoreConstraints || this.altHeld): HoverTarget | null {
+  private resolveHover(): HoverTarget | null {
     return this.cursor.resolveOperationHover(
       this.pointerNdc,
       this.camera,
@@ -365,7 +362,6 @@ export class VoxelViewportEngine {
       this.moveSourceKey,
       {
         boxAnchor: this.boxSelectAnchor,
-        ignoreConstraints,
         customStructures: this.customStructures,
         gridConfig: this.gridConfig,
       }
@@ -471,7 +467,6 @@ export class VoxelViewportEngine {
     r.cells = cellsInRect(r.anchor, col.cx, col.cz);
     const dims = rectDims(r.anchor, col.cx, col.cz);
     const skipped = this.cursor.showRectPreview(r.cells, r.op, this.selectedStructure, this.activeCells, {
-      ignoreConstraints: r.ignoreConstraints,
       customStructures: this.customStructures,
       gridConfig: this.gridConfig,
     });
@@ -492,7 +487,6 @@ export class VoxelViewportEngine {
   private handlePointerMove = (e: PointerEvent): void => {
     if (!this.interactive) return;
     this.buttonsDown = e.buttons;
-    this.altHeld = e.altKey;
     this.pointerInside = true;
     this.updateNdc(e);
 
@@ -601,10 +595,9 @@ export class VoxelViewportEngine {
 
     if (e.button !== 0) return;
     this.updateNdc(e);
-    this.altHeld = e.altKey;
 
     if (this.canRectDrag()) {
-      const hover = this.resolveHover(this.ignoreConstraints || e.altKey);
+      const hover = this.resolveHover();
       const isSelect = this.activeOperation === "select";
       const onSelected =
         isSelect && hover !== null && this.selectedCellKeys.includes(`${hover.cx},${hover.cy},${hover.cz}`);
@@ -625,7 +618,6 @@ export class VoxelViewportEngine {
           cells: [{ cx: anchor.cx, cy: anchor.cy, cz: anchor.cz }],
           active: false,
           pointerId: e.pointerId,
-          ignoreConstraints: this.ignoreConstraints || e.altKey,
           additive: e.ctrlKey || e.metaKey,
         };
         this.renderer.domElement.setPointerCapture?.(e.pointerId);
@@ -681,7 +673,7 @@ export class VoxelViewportEngine {
             this.callbacks.onMoveSelection?.(r.offset.dx, r.offset.dz);
           }
         } else {
-          this.callbacks.onRectCommit?.(r.op, r.cells, r.ignoreConstraints);
+          this.callbacks.onRectCommit?.(r.op, r.cells);
         }
       } else if (r.op === "select" && !this.activeCells[`${r.anchor.cx},${r.anchor.cy},${r.anchor.cz}`]) {
         // Click on empty ground: clear the selection (Ctrl keeps it).
@@ -691,7 +683,6 @@ export class VoxelViewportEngine {
           ...r.anchor,
           shiftKey: e.shiftKey,
           ctrlKey: e.ctrlKey || e.metaKey,
-          altKey: e.altKey,
         });
       }
       return;
@@ -749,13 +740,12 @@ export class VoxelViewportEngine {
       return;
     }
 
-    const target = this.resolveHover(this.ignoreConstraints || e.altKey);
+    const target = this.resolveHover();
     if (target) {
       this.callbacks.onOperationClick?.({
         ...target,
         shiftKey: e.shiftKey,
         ctrlKey: e.ctrlKey || e.metaKey,
-        altKey: e.altKey,
       });
     }
   };
@@ -966,7 +956,6 @@ export class VoxelViewportEngine {
     moveSourceKey: string | null;
     selectedCellKeys?: string[];
     boxSelectAnchor?: { cx: number; cy: number; cz: number } | null;
-    ignoreConstraints?: boolean;
     customStructures?: Record<string, StructureDefinition>;
     gridConfig: GridConfig;
     cells: Record<string, MacroCell>;
@@ -980,7 +969,6 @@ export class VoxelViewportEngine {
     this.moveSourceKey = state.moveSourceKey;
     this.selectedCellKeys = state.selectedCellKeys ?? [];
     this.boxSelectAnchor = state.boxSelectAnchor ?? null;
-    this.ignoreConstraints = Boolean(state.ignoreConstraints);
     this.customStructures = state.customStructures;
     this.gridConfig = state.gridConfig;
     this.activeCells = state.cells;
@@ -1027,7 +1015,6 @@ export class VoxelViewportEngine {
         this.moveSourceKey,
         {
           boxAnchor: this.boxSelectAnchor,
-          ignoreConstraints: this.ignoreConstraints,
           customStructures: this.customStructures,
           gridConfig: this.gridConfig,
         }
