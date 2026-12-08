@@ -9,7 +9,7 @@ import {
   KeyBindings,
   PanBindingMode,
   RotateMouseButton,
-} from "@/engine/settings/controlsConfig";
+} from "@/shared/settings/controlsConfig";
 import { useEditorStore } from "@/store/editorStore";
 
 const KEY_LABELS: Array<{ key: keyof KeyBindings; label: string }> = [

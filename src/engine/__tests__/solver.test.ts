@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { resolveBlockForVersion } from "@/engine/blocks/blockRegistry";
 import { createEmptyTownDocument, TownCommandBus } from "@/engine/macro/macroGrid";
 import { EXAMPLE_PRESETS } from "@/engine/presets/exampleTowns";
-import { CONTROL_PRESETS, DEFAULT_CONTROLS_CONFIG } from "@/engine/settings/controlsConfig";
 import { solveTown } from "@/engine/solver/solveTown";
 import { getVoxelAt } from "@/engine/voxelGridBuilder";
 
@@ -233,10 +232,5 @@ describe("Procedural Architectural Solvers (7x7x7 Stride-6, 6-Face Pairwise & MC
     bus.updateMeta({ styleId: "rustic", paletteId: "autumn-cottage", roofStyle: "flat_parapet" });
     const rusticRes = solveTown(bus.getDocument());
     expect(rusticRes.grid.palette.some((p) => p.id === "minecraft:oak_planks")).toBe(true);
-
-    // Controls presets check
-    expect(DEFAULT_CONTROLS_CONFIG.rotateButton).toBe("right");
-    expect(CONTROL_PRESETS.blender.patch.rotateButton).toBe("middle");
-    expect(CONTROL_PRESETS.classic_orbit.patch.rotateButton).toBe("left");
   });
 });

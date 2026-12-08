@@ -1,6 +1,6 @@
 import { unzipSync } from "fflate";
 import { MinecraftVersion } from "@/engine/core/types";
-import { buildProceduralAtlas } from "./proceduralAtlas";
+import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
 
 const TILE_SIZE = 16;
 

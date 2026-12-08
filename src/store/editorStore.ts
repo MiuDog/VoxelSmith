@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { defaultTownRepository } from "@/adapters/townRepository";
+import { localStorageCustomPackStorage } from "@/platform/persistence/customPackStorage";
+import { defaultTownRepository } from "@/platform/persistence/townRepository";
 import { runExporter } from "@/engine/exporters/exporterRegistry";
 import {
   ClusterGeneratorOptions,
@@ -14,7 +15,7 @@ import {
   DEFAULT_CONTROLS_CONFIG,
   loadControlsConfig,
   saveControlsConfig,
-} from "@/engine/settings/controlsConfig";
+} from "@/shared/settings/controlsConfig";
 import { solveTown } from "@/engine/solver/solveTown";
 import { validatePlacement } from "@/engine/structures/constraintValidator";
 import {
@@ -22,11 +23,15 @@ import {
   exportStructurePackZip,
   getStructureDefinition,
   importStructurePackFile,
+  setCustomPackStorage,
 } from "@/engine/structures/structureRegistry";
 import { getStylePack } from "@/engine/styles/styleRegistry";
 import { BakeResult, BakeStage, CoreBrushType, Facing, HistoryEntry, LayerVisibility, MacroCell, MacroGridAnalysis, MeshData, MinecraftVersion, RoofStyle, SeasonMode, SemanticFace, StructurePackBundle, TownDocument, VoxelGrid } from "@/engine/core/types";
 import { CameraNavMode, CameraProjection, EditorOperation, StyleBrushSettings, ViewportCursorInfo, ViewportShading } from "@/shared/types/editor";
 import { EngineWorkerClient } from "@/workers/workerClient";
+
+// Load user-imported structure packs persisted in this browser.
+setCustomPackStorage(localStorageCustomPackStorage);
 
 export type SaveStatus = "idle" | "updating" | "refining" | "saved";
 

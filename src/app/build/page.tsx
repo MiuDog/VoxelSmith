@@ -11,7 +11,7 @@ import { ViewportGizmo } from "@/components/editor/ViewportGizmo";
 import {
   loadVanillaAtlasFromCdn,
   loadVanillaAtlasFromZip,
-} from "@/engine/blocks/vanillaResourcePack";
+} from "@/platform/browser/vanillaResourcePack";
 import { cellKey } from "@/engine/macro/macroGrid";
 import { MinecraftVersion } from "@/engine/core/types";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";

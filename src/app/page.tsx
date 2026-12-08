@@ -13,7 +13,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { defaultTownRepository } from "@/adapters/townRepository";
+import { defaultTownRepository } from "@/platform/persistence/townRepository";
 import { getBlocksForVersion } from "@/engine/blocks/blockRegistry";
 import {
   exportTownProjectJson,

@@ -1,7 +1,7 @@
 import { cellKey } from "@/engine/macro/macroGrid";
 import { SeededRng } from "@/engine/rng";
-import { getStructureDefinition, listStructures } from "@/engine/structures/structureRegistry";
-import { ArchitectureBlueprint, Facing, MacroCell, MacroGridAnalysis, RoofStyle, SemanticFace, SemanticRole, SemanticVoxel, StructureCatalogItem, StructureGenerator, TownDocument } from "@/engine/core/types";
+import { getStructureDefinition } from "@/engine/structures/structureRegistry";
+import { ArchitectureBlueprint, Facing, MacroCell, MacroGridAnalysis, RoofStyle, SemanticFace, SemanticRole, SemanticVoxel, StructureGenerator, TownDocument } from "@/engine/core/types";
 import { facingDelta, oppositeFacing } from "@/engine/voxelGridBuilder";
 import {
   EXTENDED_STRUCTURE_TYPES,
@@ -22,12 +22,6 @@ import {
   WORLD_HERITAGE_STRUCTURE_TYPES,
 } from "./worldHeritageStructures";
 
-export const STRUCTURE_CATALOG: StructureCatalogItem[] = listStructures().map((s) => ({
-  id: s.id,
-  label: s.label,
-  description: s.description,
-  category: s.category,
-}));
 
 const DIRS: Array<{ facing: Facing; dx: number; dz: number }> = [
   { facing: "north", dx: 0, dz: -1 },
