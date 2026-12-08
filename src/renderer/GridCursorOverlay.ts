@@ -235,7 +235,7 @@ export class GridCursorOverlay {
   ): void {
     for (let i = this.selectionGroup.children.length - 1; i >= 0; i--) {
       const ch = this.selectionGroup.children[i];
-      if (ch instanceof THREE.LineSegments) {
+      if (ch instanceof THREE.LineSegments || ch instanceof THREE.Mesh) {
         ch.geometry.dispose();
         (ch.material as THREE.Material).dispose();
       }
@@ -245,24 +245,38 @@ export class GridCursorOverlay {
     for (const k of selectedKeys) {
       const cell = cells[k];
       if (!cell) continue;
+      const pos = new THREE.Vector3(
+        cell.cx * this.strideXZ + this.cellSizeXZ / 2,
+        cell.cy * this.strideY + this.storyHeight / 2,
+        cell.cz * this.strideXZ + this.cellSizeXZ / 2
+      );
       const boxGeo = new THREE.BoxGeometry(
         this.cellSizeXZ + 0.18,
         this.storyHeight + 0.18,
         this.cellSizeXZ + 0.18
       );
-      const edges = new THREE.EdgesGeometry(boxGeo);
-      boxGeo.dispose();
-      const mat = new THREE.LineBasicMaterial({
-        color: 0x38bdf8,
-        transparent: true,
-        opacity: 0.95,
-      });
-      const wire = new THREE.LineSegments(edges, mat);
-      wire.position.set(
-        cell.cx * this.strideXZ + this.cellSizeXZ / 2,
-        cell.cy * this.strideY + this.storyHeight / 2,
-        cell.cz * this.strideXZ + this.cellSizeXZ / 2
+      // Tinted fill drawn on top of the building so the selection reads at a glance.
+      const fill = new THREE.Mesh(
+        boxGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0x0ea5e9,
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false,
+          depthTest: false,
+        })
       );
+      fill.position.copy(pos);
+      fill.renderOrder = 998;
+      this.selectionGroup.add(fill);
+      // Bright outline, always visible (also through walls).
+      const edges = new THREE.EdgesGeometry(boxGeo);
+      const wire = new THREE.LineSegments(
+        edges,
+        new THREE.LineBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 1, depthTest: false })
+      );
+      wire.position.copy(pos);
+      wire.renderOrder = 999;
       this.selectionGroup.add(wire);
     }
 

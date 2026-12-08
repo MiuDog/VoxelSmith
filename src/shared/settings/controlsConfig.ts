@@ -37,7 +37,7 @@ export interface ControlsConfig {
 }
 
 /** Bumped when the default key layout changes in a way old saved bindings would clash with. */
-export const CONTROLS_BINDINGS_VERSION = 4;
+export const CONTROLS_BINDINGS_VERSION = 5;
 
 /** Keys the viewport uses for camera movement; tools can never be bound to them. */
 const RESERVED_CAMERA_KEYS = new Set(["w", "a", "s", "d", " ", "shift"]);
@@ -47,13 +47,13 @@ export function isReservedCameraKey(key: string): boolean {
 }
 
 export const DEFAULT_KEY_BINDINGS: KeyBindings = {
-  op_select: "1",
-  op_place: "2",
-  op_erase_block: "3",
-  op_erase_face: "4",
-  op_paint_style: "5",
-  op_paint_bucket: "6",
-  op_cluster: "7",
+  op_select: "3",
+  op_place: "1",
+  op_erase_block: "2",
+  op_erase_face: "7",
+  op_paint_style: "4",
+  op_paint_bucket: "5",
+  op_cluster: "6",
   rotate_cw: "r",
   delete_selected: "Delete",
   toggle_scope: "v",
