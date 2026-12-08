@@ -14,13 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { defaultTownRepository } from "@/platform/persistence/townRepository";
-import { getBlocksForVersion } from "@/engine/blocks/blockRegistry";
-import {
-  exportTownProjectJson,
-  importFileToTownDocument,
-} from "@/engine/formats/importers/fileImporter";
-import { EXAMPLE_PRESETS } from "@/engine/presets/exampleTowns";
-import { MinecraftVersion, SUPPORTED_MC_VERSIONS, TownDocument } from "@/engine/core/types";
+import { EXAMPLE_PRESETS, exportTownProjectJson, getBlocksForVersion, importFileToTownDocument, MinecraftVersion, SUPPORTED_MC_VERSIONS, TownDocument } from "@/engine";
 
 function formatRelativeTime(ts: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));

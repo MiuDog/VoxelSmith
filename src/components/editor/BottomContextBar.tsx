@@ -17,8 +17,7 @@ import {
   Trees,
   Umbrella,
 } from "lucide-react";
-import { getStyleArchitectureProfile } from "@/engine/styles/styleAdaptation";
-import { listStylePacks } from "@/engine/styles/styleRegistry";
+import { getStyleArchitectureProfile, listStylePacks } from "@/engine";
 import { EditorOperation, StyleBrushSettings } from "@/shared/types/editor";
 
 interface BottomContextBarProps {

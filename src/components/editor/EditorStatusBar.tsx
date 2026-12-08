@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { MinecraftVersion } from "@/engine/core/types";
+import { MinecraftVersion } from "@/engine";
 import { CameraNavMode, CameraProjection, EditorOperation, ViewportCursorInfo } from "@/shared/types/editor";
 
 interface EditorStatusBarProps {

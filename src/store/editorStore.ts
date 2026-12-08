@@ -1,33 +1,13 @@
 import { create } from "zustand";
 import { localStorageCustomPackStorage } from "@/platform/persistence/customPackStorage";
 import { defaultTownRepository } from "@/platform/persistence/townRepository";
-import { runExporter } from "@/engine/formats/exporters/exporterRegistry";
-import {
-  ClusterGeneratorOptions,
-  DEFAULT_CLUSTER_OPTIONS,
-  generateBuildingCluster,
-} from "@/engine/cluster/clusterGenerator";
-import { exportTownProjectJson } from "@/engine/formats/importers/fileImporter";
-import { createEmptyTownDocument, TownCommandBus } from "@/engine/document/macroGrid";
-import { cellKey, parseCellKey } from "@/engine/core/grid";
-import { getExamplePreset } from "@/engine/presets/exampleTowns";
+import { BakeResult, BakeStage, cellKey, ClusterGeneratorOptions, CoreBrushType, createEmptyTownDocument, DEFAULT_CLUSTER_OPTIONS, exportStructureAsPackBundle, exportStructurePackZip, exportTownProjectJson, Facing, generateBuildingCluster, getExamplePreset, getStructureDefinition, getStylePack, HistoryEntry, importStructurePackFile, LayerVisibility, MacroCell, MacroGridAnalysis, MeshData, MinecraftVersion, parseCellKey, RoofStyle, runExporter, SeasonMode, SemanticFace, setCustomPackStorage, solveTown, StructurePackBundle, TownCommandBus, TownDocument, validatePlacement, VoxelGrid } from "@/engine";
 import {
   ControlsConfig,
   DEFAULT_CONTROLS_CONFIG,
   loadControlsConfig,
   saveControlsConfig,
 } from "@/shared/settings/controlsConfig";
-import { solveTown } from "@/engine/pipeline/solveTown";
-import { validatePlacement } from "@/engine/structures/constraintValidator";
-import {
-  exportStructureAsPackBundle,
-  exportStructurePackZip,
-  getStructureDefinition,
-  importStructurePackFile,
-  setCustomPackStorage,
-} from "@/engine/structures/structureRegistry";
-import { getStylePack } from "@/engine/styles/styleRegistry";
-import { BakeResult, BakeStage, CoreBrushType, Facing, HistoryEntry, LayerVisibility, MacroCell, MacroGridAnalysis, MeshData, MinecraftVersion, RoofStyle, SeasonMode, SemanticFace, StructurePackBundle, TownDocument, VoxelGrid } from "@/engine/core/types";
 import { CameraNavMode, CameraProjection, EditorOperation, StyleBrushSettings, ViewportCursorInfo, ViewportShading } from "@/shared/types/editor";
 import { EngineWorkerClient } from "@/workers/workerClient";
 

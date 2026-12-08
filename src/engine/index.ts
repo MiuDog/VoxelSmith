@@ -1,0 +1,58 @@
+/**
+ * Public API of the VoxelSmith engine.
+ *
+ * Code outside src/engine/ imports from "@/engine" only (enforced by ESLint).
+ * Everything here is pure TypeScript with no DOM access, so it runs unchanged
+ * in Web Workers, Node/Vitest and the browser main thread.
+ */
+
+// Data contracts
+export * from "./core/types";
+
+// Grid helpers
+export { cellKey, parseCellKey } from "./core/grid";
+export { getGridStrides } from "./core/faceResolver";
+
+// Document editing
+export { createEmptyTownDocument, TownCommandBus } from "./document/macroGrid";
+
+// Solve → mesh → bake pipeline
+export { solveTown, setArchitectureSolver, getArchitectureSolver } from "./pipeline/solveTown";
+export { registerElementSynthesizer } from "./pipeline/elementSynthesizers";
+export { meshVoxelGrid } from "./meshing/voxelMesher";
+export { bakeVoxelLighting } from "./lighting/voxelRaytraceBaker";
+
+// Blocks & textures
+export { getBlocksForVersion } from "./blocks/blockRegistry";
+export { buildProceduralAtlas, defaultAtlasProvider } from "./blocks/proceduralAtlas";
+export type { AtlasProvider } from "./blocks/proceduralAtlas";
+
+// Styles
+export { getStylePack, listStylePacks, registerStylePack } from "./styles/styleRegistry";
+export { getStyleArchitectureProfile } from "./styles/styleAdaptation";
+export { setStylePainter } from "./styles/stylePainter";
+
+// Structures
+export {
+  exportStructureAsPackBundle,
+  exportStructurePackZip,
+  getStructureDefinition,
+  importStructurePackFile,
+  setCustomPackStorage,
+} from "./structures/structureRegistry";
+export type { CustomPackStorage } from "./structures/structureRegistry";
+export { validatePlacement } from "./structures/constraintValidator";
+export { registerStructureGenerator, setStructureGenerator } from "./generators/structureGenerator";
+
+// Layout generation & presets
+export {
+  CLUSTER_PRESETS,
+  DEFAULT_CLUSTER_OPTIONS,
+  generateBuildingCluster,
+} from "./cluster/clusterGenerator";
+export type { ClusterGeneratorOptions, ClusterPresetId } from "./cluster/clusterGenerator";
+export { EXAMPLE_PRESETS, getExamplePreset } from "./presets/exampleTowns";
+
+// File formats
+export { listExporters, registerExporter, runExporter } from "./formats/exporters/exporterRegistry";
+export { exportTownProjectJson, importFileToTownDocument } from "./formats/importers/fileImporter";

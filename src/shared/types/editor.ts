@@ -1,5 +1,5 @@
 /** Editor / viewport UI state types shared by the store, renderer and editor components. */
-import type { CoreBrushType, SemanticFace, StylePaintScope } from "@/engine/core/types";
+import type { CoreBrushType, SemanticFace, StylePaintScope } from "@/engine";
 
 export type ToolType = CoreBrushType | 'erase';
 

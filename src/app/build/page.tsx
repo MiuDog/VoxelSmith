@@ -12,8 +12,7 @@ import {
   loadVanillaAtlasFromCdn,
   loadVanillaAtlasFromZip,
 } from "@/platform/browser/vanillaResourcePack";
-import { cellKey } from "@/engine/core/grid";
-import { MinecraftVersion } from "@/engine/core/types";
+import { cellKey, MinecraftVersion } from "@/engine";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
 import { useEditorStore } from "@/store/editorStore";
 
