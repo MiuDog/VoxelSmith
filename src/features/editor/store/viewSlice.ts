@@ -5,7 +5,6 @@ import type { EditorSliceCreator, ViewSlice } from "./types";
 
 export const createViewSlice: EditorSliceCreator<ViewSlice> = (set, get) => {
   return {
-    cameraNavMode: "orbit",
 
     cameraProjection: "perspective",
 
@@ -48,7 +47,6 @@ export const createViewSlice: EditorSliceCreator<ViewSlice> = (set, get) => {
 
     setResourcePackStatus: (status) => set({ resourcePackStatus: status }),
 
-    setCameraNavMode: (mode) => set({ cameraNavMode: mode }),
 
     setCameraProjection: (proj) => set({ cameraProjection: proj }),
 

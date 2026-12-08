@@ -19,7 +19,6 @@ export function useViewportSync(engineRef: RefObject<VoxelViewportEngine | null>
   const ignoreConstraints = useEditorStore((s) => s.ignoreConstraints);
   const styleBrush = useEditorStore((s) => s.styleBrush);
   const controlsConfig = useEditorStore((s) => s.controlsConfig);
-  const cameraNavMode = useEditorStore((s) => s.cameraNavMode);
   const cameraProjection = useEditorStore((s) => s.cameraProjection);
   const viewportShading = useEditorStore((s) => s.viewportShading);
   const showGrid = useEditorStore((s) => s.showGrid);
@@ -82,10 +81,6 @@ export function useViewportSync(engineRef: RefObject<VoxelViewportEngine | null>
   useEffect(() => {
     engineRef.current?.applyControlsConfig(controlsConfig);
   }, [controlsConfig, engineRef]);
-
-  useEffect(() => {
-    engineRef.current?.setCameraNavMode(cameraNavMode);
-  }, [cameraNavMode, engineRef]);
 
   useEffect(() => {
     engineRef.current?.setProjection(cameraProjection);

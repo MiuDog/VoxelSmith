@@ -38,9 +38,9 @@ function BuildWorkspaceInner() {
     boxSelectAnchor,
     ignoreConstraints,
     constraintToast,
+    rectPreview,
     clusterOptions,
     styleBrush,
-    cameraNavMode,
     cameraProjection,
     viewportShading,
     showGrid,
@@ -70,7 +70,6 @@ function BuildWorkspaceInner() {
     setStyleBrush,
     setMinecraftVersion,
     setRoofStyle,
-    setCameraNavMode,
     setCameraProjection,
     setViewportShading,
     setShowGrid,
@@ -126,7 +125,6 @@ function BuildWorkspaceInner() {
         showGrid={showGrid}
         shading={viewportShading}
         projection={cameraProjection}
-        navMode={cameraNavMode}
         rightPanelOpen={rightPanelOpen}
         exportDisabled={!latestGrid || !hasContent}
         exportingFormat={exportingFormat}
@@ -143,9 +141,6 @@ function BuildWorkspaceInner() {
           setCameraProjection(
             cameraProjection === "perspective" ? "orthographic" : "perspective"
           )
-        }
-        onToggleNavMode={() =>
-          setCameraNavMode(cameraNavMode === "orbit" ? "fly" : "orbit")
         }
         onToggleRightPanel={() => setRightPanelOpen(!rightPanelOpen)}
         onSaveJson={downloadProjectJson}
@@ -179,26 +174,33 @@ function BuildWorkspaceInner() {
 
           <ViewportGizmo
             projection={cameraProjection}
-            navMode={cameraNavMode}
-            onSelectView={(preset) => engineRef.current?.setCameraView(preset)}
+                onSelectView={(preset) => engineRef.current?.setCameraView(preset)}
             onToggleProjection={() =>
               setCameraProjection(
                 cameraProjection === "perspective" ? "orthographic" : "perspective"
               )
             }
-            onToggleNavMode={() =>
-              setCameraNavMode(cameraNavMode === "orbit" ? "fly" : "orbit")
-            }
           />
 
           {/* Compact Top-Center Contextual Alert / Hint */}
-          {(constraintToast ||
+          {(rectPreview ||
+            constraintToast ||
             cursorInfo?.constraintError ||
             boxSelectAnchor ||
             moveSourceCell ||
             selectedCellKeys.length > 0) && (
             <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-4">
-              {constraintToast || cursorInfo?.constraintError ? (
+              {rectPreview ? (
+                <div className="pointer-events-auto rounded-lg border border-white/30 bg-[#181a1f]/90 px-3.5 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md">
+                  {rectPreview.op === "place" ? "放置" : "擦除"} {rectPreview.w} × {rectPreview.d}
+                  {rectPreview.skipped > 0 && (
+                    <span className="text-[#fca5a5]"> · 會略過 {rectPreview.skipped} 格</span>
+                  )}
+                  <span className="font-normal text-[#9ca3af]">
+                    {" · "}{rectPreview.op === "place" ? "放開建立" : "放開擦除"} · Esc 或右鍵取消
+                  </span>
+                </div>
+              ) : constraintToast || cursorInfo?.constraintError ? (
                 <div className="pointer-events-auto rounded-lg border border-[#ef4444]/60 bg-[#7f1d1d]/90 px-3.5 py-1.5 text-xs font-semibold text-[#fee2e2] shadow-lg backdrop-blur-md">
                   ⚠ {constraintToast ?? cursorInfo?.constraintError}
                 </div>
@@ -278,7 +280,6 @@ function BuildWorkspaceInner() {
       <EditorStatusBar
         operation={activeOperation}
         mcVersion={mcVersion}
-        navMode={cameraNavMode}
         projection={cameraProjection}
         cursorInfo={cursorInfo}
         cellCount={Object.keys(doc.cells).length}

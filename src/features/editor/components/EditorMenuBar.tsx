@@ -10,13 +10,12 @@ import {
   FileDown,
   FolderArchive,
   Grid3X3,
-  Navigation,
   PanelRight,
   Redo2,
   Undo2,
 } from "lucide-react";
 import { listExporters, MinecraftVersion, SUPPORTED_MC_VERSIONS } from "@/engine";
-import { CameraNavMode, CameraProjection, ViewportShading } from "@/shared/types/editor";
+import { CameraProjection, ViewportShading } from "@/shared/types/editor";
 import { ResourcePackStatus, SaveStatus } from "@/features/editor/store/editorStore";
 import { ViewControlsModal } from "./ViewControlsModal";
 
@@ -30,7 +29,6 @@ interface EditorMenuBarProps {
   showGrid: boolean;
   shading: ViewportShading;
   projection: CameraProjection;
-  navMode: CameraNavMode;
   rightPanelOpen: boolean;
   exportDisabled: boolean;
   exportingFormat: string | null;
@@ -42,7 +40,6 @@ interface EditorMenuBarProps {
   onToggleGrid: () => void;
   onToggleShading: () => void;
   onToggleProjection: () => void;
-  onToggleNavMode: () => void;
   onToggleRightPanel: () => void;
   onSaveJson: () => void;
   onExport: (exporterId: string) => void;
@@ -58,7 +55,6 @@ export function EditorMenuBar({
   showGrid,
   shading,
   projection,
-  navMode,
   rightPanelOpen,
   exportDisabled,
   exportingFormat,
@@ -70,7 +66,6 @@ export function EditorMenuBar({
   onToggleGrid,
   onToggleShading,
   onToggleProjection,
-  onToggleNavMode,
   onToggleRightPanel,
   onSaveJson,
   onExport,
@@ -239,22 +234,6 @@ export function EditorMenuBar({
           <Compass className="h-3.5 w-3.5" />
           <span className="hidden xl:inline">
             {projection === "orthographic" ? "Ortho" : "Persp"}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleNavMode}
-          title="Toggle Orbit / Fly Camera (Tab)"
-          className={`hidden h-7 items-center gap-1 rounded-md px-2 font-semibold sm:flex cursor-pointer ${
-            navMode === "fly"
-              ? "bg-[#3b7a42] text-white"
-              : "text-[#9ca3af] hover:bg-[#232730]"
-          }`}
-        >
-          <Navigation className="h-3.5 w-3.5" />
-          <span className="hidden xl:inline">
-            {navMode === "fly" ? "Fly" : "Orbit"}
           </span>
         </button>
 

@@ -15,7 +15,6 @@ export interface KeyBindings {
   rotate_cw: string;
   delete_selected: string;
   toggle_scope: string;
-  toggle_fly: string;
   toggle_ortho: string;
   toggle_grid: string;
   toggle_wireframe: string;
@@ -32,22 +31,33 @@ export interface ControlsConfig {
   flySpeed: number;
   continuousDragPaint: boolean;
   keyBindings: KeyBindings;
+  /** Version of the default key layout the saved bindings were made against. */
+  bindingsVersion: number;
+}
+
+/** Bumped when the default key layout changes in a way old saved bindings would clash with. */
+export const CONTROLS_BINDINGS_VERSION = 2;
+
+/** Keys the viewport uses for camera movement; tools can never be bound to them. */
+const RESERVED_CAMERA_KEYS = new Set(["w", "a", "s", "d", " ", "shift"]);
+
+export function isReservedCameraKey(key: string): boolean {
+  return RESERVED_CAMERA_KEYS.has(key.toLowerCase());
 }
 
 export const DEFAULT_KEY_BINDINGS: KeyBindings = {
-  op_select: "q",
+  op_select: "1",
   op_box_select: "b",
-  op_place: "1",
-  op_move: "2",
-  op_rotate: "e",
+  op_place: "2",
+  op_move: "",
+  op_rotate: "",
   op_erase_block: "3",
   op_erase_face: "4",
   op_paint_style: "5",
-  op_cluster: "7",
+  op_cluster: "6",
   rotate_cw: "r",
   delete_selected: "Delete",
   toggle_scope: "v",
-  toggle_fly: "Tab",
   toggle_ortho: "o",
   toggle_grid: "g",
   toggle_wireframe: "z",
@@ -64,6 +74,7 @@ export const DEFAULT_CONTROLS_CONFIG: ControlsConfig = {
   flySpeed: 18,
   continuousDragPaint: true,
   keyBindings: { ...DEFAULT_KEY_BINDINGS },
+  bindingsVersion: CONTROLS_BINDINGS_VERSION,
 };
 
 export const CONTROL_PRESETS: Record<
@@ -104,20 +115,33 @@ export const CONTROL_PRESETS: Record<
 
 const STORAGE_KEY = "voxelsmith:controls-config:v1";
 
+/**
+ * Reads a saved config. Bindings saved against an older default layout are
+ * reset (they would clash with the camera keys); mouse settings are kept.
+ */
+export function parseControlsConfig(raw: string): ControlsConfig {
+  const parsed = JSON.parse(raw) as Partial<ControlsConfig>;
+  const current = parsed.bindingsVersion === CONTROLS_BINDINGS_VERSION;
+  const saved = current ? (parsed.keyBindings ?? {}) : {};
+  const keyBindings: KeyBindings = { ...DEFAULT_KEY_BINDINGS };
+  for (const k of Object.keys(DEFAULT_KEY_BINDINGS) as Array<keyof KeyBindings>) {
+    const v = (saved as Partial<KeyBindings>)[k];
+    if (typeof v === "string" && !isReservedCameraKey(v)) keyBindings[k] = v;
+  }
+  return {
+    ...DEFAULT_CONTROLS_CONFIG,
+    ...parsed,
+    keyBindings,
+    bindingsVersion: CONTROLS_BINDINGS_VERSION,
+  };
+}
+
 export function loadControlsConfig(): ControlsConfig {
   if (typeof localStorage === "undefined") return DEFAULT_CONTROLS_CONFIG;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_CONTROLS_CONFIG;
-    const parsed = JSON.parse(raw) as Partial<ControlsConfig>;
-    return {
-      ...DEFAULT_CONTROLS_CONFIG,
-      ...parsed,
-      keyBindings: {
-        ...DEFAULT_KEY_BINDINGS,
-        ...(parsed.keyBindings ?? {}),
-      },
-    };
+    return parseControlsConfig(raw);
   } catch {
     return DEFAULT_CONTROLS_CONFIG;
   }
