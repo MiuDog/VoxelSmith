@@ -75,18 +75,18 @@ pnpm test        # Vitest 單元與五大匯出格式往返二進位驗證 (9 �
 
 ## 未來擴充與改版架構入口（Extension Seams）
 
-本專案核心引擎位於 `src/engine/`（純 TypeScript、零 DOM 依賴），已針對未來擴充預留以下乾淨介面：
+本專案核心引擎位於 `src/engine/`（純 TypeScript、零 DOM 依賴，由 `tsconfig.engine.json` 與 ESLint 規則強制），目錄分層與相依規則見 [`src/engine/README.md`](src/engine/README.md)。已針對未來擴充預留以下乾淨介面：
 
 1. **自訂建築生成演算法（WFC / AI / 規則替換）**
-   - 契約與切換點：`src/engine/types.ts`（`ArchitectureSolver`）與 `src/engine/solver/solveTown.ts`（`setArchitectureSolver()`）。
+   - 契約與切換點：`src/engine/core/types/plugins.ts`（`ArchitectureSolver`）與 `src/engine/pipeline/solveTown.ts`（`setArchitectureSolver()`）。
 2. **任意尺寸與非固定網格特殊形狀物件**
-   - 原生雙軌模型：`TownDocument.elements: SceneElement[]`，於 `src/engine/types.ts` 定義 `ShapeGeometry`（`box`、`cylinder`、`polygon`、`spline`、`voxel_stamp`）。
-   - 註冊器：`src/engine/solver/elementSynthesizers.ts`（`registerElementSynthesizer()`），與巨集格共用網格化、光追烘焙與匯出管線。
+   - 原生雙軌模型：`TownDocument.elements: SceneElement[]`，於 `src/engine/core/types/document.ts` 定義 `ShapeGeometry`（`box`、`cylinder`、`polygon`、`spline`、`voxel_stamp`）。
+   - 註冊器：`src/engine/pipeline/elementSynthesizers.ts`（`registerElementSynthesizer()`），與巨集格共用網格化、光追烘焙與匯出管線。
 3. **新增建築風格包**
    - `src/engine/styles/styleRegistry.ts`（`registerStylePack()`），參考 `medievalStyle.ts` 與 `desertStyle.ts` 實作 `StylePack` 介面即可自動整合。
 4. **Prompt 快速生成城鎮 / 批次編輯指令**
-   - 指令匯流排與生成介面：`src/engine/macro/macroGrid.ts`（`TownCommandBus.applyPlan()`）與 `src/engine/types.ts`（`MacroLayoutGenerator`）。
+   - 指令匯流排與生成介面：`src/engine/document/macroGrid.ts`（`TownCommandBus.applyPlan()`）與 `src/engine/core/types/plugins.ts`（`MacroLayoutGenerator`）。
 5. **新匯出格式（如 Axiom `.bp` 藍圖 / 藍圖包）**
-   - `src/engine/exporters/exporterRegistry.ts`（`registerExporter()`），`ExporterContext` 已預留 `thumbnailPng` 與標準 `VoxelGrid` 存取介面。
+   - `src/engine/formats/exporters/exporterRegistry.ts`（`registerExporter()`），`ExporterContext` 已預留 `thumbnailPng` 與標準 `VoxelGrid` 存取介面。
 6. **自訂 Minecraft Resource Pack 貼圖**
    - `src/engine/blocks/proceduralAtlas.ts`（`AtlasProvider` 介面）。
