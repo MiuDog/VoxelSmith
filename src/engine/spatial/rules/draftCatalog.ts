@@ -9,6 +9,7 @@
  */
 import { NEUTRAL_RENDERER } from "@/engine/spatial/voxelize";
 import { MASSING_RENDERER } from "@/engine/spatial/massing";
+import { MEDIEVAL_STYLE } from "@/engine/spatial/styles/medieval";
 import type { Archetype, MaterialRole, RuleSet, StyleGrammar, StyleSpec, WeightedBlock } from "@/engine/spatial/types";
 
 const archetypes: Archetype[] = [
@@ -86,6 +87,7 @@ const styles: StyleSpec[] = [
     { roof: "gable", corner: "post", floorBand: true, windowRhythm: "every", base: "plinth", eave: "flush" },
     NEUTRAL_RENDERER
   ),
+  MEDIEVAL_STYLE,
 ];
 
 export const DRAFT_CATALOG: RuleSet = {

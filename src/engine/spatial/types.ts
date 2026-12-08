@@ -109,6 +109,10 @@ export interface WeightedBlock {
 /** A style is a palette plus a handful of discrete form choices, not dozens of parameters. */
 export interface StyleGrammar {
   roof: "gable" | "hip" | "flat" | "mansard";
+  /** Roofs: one row of roof blocks past the wall line on eave sides. */
+  roofOverhang?: boolean;
+  /** One chimney per roof region, on a gable end, in the `base` material. */
+  chimney?: boolean;
   corner: "post" | "flush" | "quoin";
   floorBand: boolean;
   windowRhythm: "every" | "alternate" | "center_only" | "none";
@@ -127,9 +131,25 @@ export interface StyleSpec {
   label: string;
   materials: Record<MaterialRole, WeightedBlock[]>;
   grammar: StyleGrammar;
+  /**
+   * Coordinated sub-palettes. Each building (connected rooms, plus the decks and covers
+   * attached to them) picks one by seed; neighbouring buildings avoid the same one. A
+   * palette overrides only the roles it lists; `materials` fills the rest.
+   */
+  palettes?: StylePalette[];
   /** Detailed styles draw every slot; massing styles draw one solid shape per cell form. */
   render: StyleRenderer | MassingRenderer;
 }
+
+export interface StylePalette {
+  /** `<style id>.<name>`, e.g. "medieval.oak_plaster". */
+  id: string;
+  label: string;
+  materials: Partial<Record<MaterialRole, WeightedBlock[]>>;
+}
+
+/** Which band of its building a storey is in: ground storey, middle storeys or top storey. */
+export type StoreyBand = "base" | "body" | "top";
 
 /**
  * Massing presentation ("純模型"): each cell becomes one plain, solid-coloured shape in the
@@ -155,6 +175,12 @@ export interface CellRecipeContext {
   stride: { xz: number; y: number };
   pick(role: MaterialRole): string;
   fill(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, role: MaterialRole): void;
+  /** Set one voxel; not clipped. */
+  set(x: number, y: number, z: number, block: string, props?: Record<string, string>): void;
+  /** True if the voxel already holds a block (so extras can avoid overwriting walls). */
+  has(x: number, y: number, z: number): boolean;
+  /** Seed of the building this cell belongs to (stable per building). */
+  seed: number;
   /** Horizontal directions whose neighbour is an enclosed volume. */
   wallSides: Dir[];
   /** Empty storeys straight below this cell before ground or another structure (0 = supported). */
@@ -181,6 +207,10 @@ export interface RecipeContext {
   faceLocal(u: number, v: number): [number, number, number];
   /** "wall" on the ground storey, "wall_upper" above. */
   wallRole(): MaterialRole;
+  /** Band of the room this slot belongs to (base = bottom storey, top = top storey). */
+  storey(): StoreyBand;
+  /** Seed of the building this slot belongs to. */
+  seed: number;
   /** Role of the horizontal surface next to this edge/corner (roof / base / floor). */
   surfaceRole(fallback: MaterialRole): MaterialRole;
   /** Read any other slot's resolution, e.g. to look at neighbours. */
@@ -195,7 +225,16 @@ export interface StyleRenderer {
   face: Record<FaceForm, FaceRecipe>;
   edge: Record<EdgeForm, EdgeRecipe>;
   corner: Record<CornerForm, CornerRecipe>;
+  /**
+   * Extras drawn per cell form after all slots (brackets under a jetty, a porch roof, a
+   * bridge roof, stilts...). A style that needs no extra for a form leaves it out.
+   */
+  cell?: Partial<Record<CellForm, CellRecipe>>;
+  /** Extras drawn in air cells between structures (alleys, corner nooks, courtyards...). */
+  junction?: Partial<Record<JunctionForm, JunctionRecipe>>;
 }
+
+export type JunctionRecipe = (ctx: CellRecipeContext, r: JunctionResolution) => void;
 
 export interface RuleSet {
   id: string;

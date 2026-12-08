@@ -50,6 +50,12 @@ export function solveRoofs(
     if (r.kind !== "face" || r.form !== "roof" || r.slot.ly % 2 !== 0) continue;
     // Roof faces sit on top of a cell: the cell below the face.
     const c = { cx: (r.slot.lx - 1) >> 1, cy: r.slot.ly / 2 - 1, cz: (r.slot.lz - 1) >> 1 };
+    // A cell form the style draws as its own extra (e.g. a canopy) owns its roof.
+    const center = resolver.get({ lx: 2 * c.cx + 1, ly: 2 * c.cy + 1, lz: 2 * c.cz + 1 });
+    if (center?.kind === "center" && center.family !== "volume") {
+      const st = rules.styles[center.style] ?? rules.styles[opts.defaultStyle];
+      if (st && !isMassingRenderer(st.render) && st.render.cell?.[center.form]) continue;
+    }
     roofCells.set(cellKeyOf(c), { c, style: r.style ?? opts.defaultStyle });
   }
 
@@ -167,23 +173,100 @@ function buildRegion(
   return { cells, styleId, profile, baseY, ridgeAxis, heights, gableEnds };
 }
 
-/** Writes roof volumes: roof material on the slopes, wall material on gable ends. */
-export function voxelizeRoofs(
-  regions: RoofRegion[],
-  rules: RuleSet,
-  out: VoxelGridBuilderLike,
-  pick: (styleId: string, role: "roof" | "wall_upper", x: number, y: number, z: number) => string
-): void {
+/** Full block that matches a stairs or slab block, for the solid core under a stair roof. */
+export function fullBlockOf(id: string): string {
+  const m = /^(.*?)(_stairs|_slab)$/.exec(id);
+  if (!m) return id;
+  const base = m[1];
+  const special: Record<string, string> = {
+    "minecraft:deepslate_tile": "minecraft:deepslate_tiles",
+    "minecraft:deepslate_brick": "minecraft:deepslate_bricks",
+    "minecraft:stone_brick": "minecraft:stone_bricks",
+    "minecraft:mud_brick": "minecraft:mud_bricks",
+    "minecraft:tuff_brick": "minecraft:tuff_bricks",
+    "minecraft:resin_brick": "minecraft:resin_bricks",
+    "minecraft:brick": "minecraft:bricks",
+  };
+  if (special[base]) return special[base];
+  const woods = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "bamboo", "crimson", "warped"];
+  if (woods.some((w) => base === `minecraft:${w}`)) return `${base}_planks`;
+  return base;
+}
+
+const STEP: Array<[number, number, string]> = [
+  [1, 0, "east"],
+  [-1, 0, "west"],
+  [0, 1, "south"],
+  [0, -1, "north"],
+];
+
+type RoofPick = (region: RoofRegion, role: "roof" | "wall_upper" | "base", x: number, y: number, z: number) => string;
+
+/**
+ * Writes roof volumes: roof material on the slopes, wall material on gable ends.
+ * When the roof material is a stairs block, the top of each sloped column becomes a stair
+ * facing up the slope and the core below becomes the matching full block. Grammar options:
+ * `roofOverhang` adds one row of stairs past the wall on eave sides; `chimney` adds one
+ * chimney per region on a gable end.
+ */
+export function voxelizeRoofs(regions: RoofRegion[], rules: RuleSet, out: VoxelGridBuilderLike, pick: RoofPick): void {
   for (const r of regions) {
-    if (!rules.styles[r.styleId]) continue;
-    for (const [k, h] of r.heights) {
-      if (h <= 0) continue;
+    const style = rules.styles[r.styleId];
+    if (!style) continue;
+    const h = (x: number, z: number) => r.heights.get(colKey(x, z));
+    for (const [k, height] of r.heights) {
+      if (height <= 0) continue;
       const [x, z] = k.split(",").map(Number);
       const end = r.gableEnds.has(k);
-      for (let y = r.baseY + 1; y <= r.baseY + h; y++) {
-        const role = end && y < r.baseY + h ? "wall_upper" : "roof";
-        out.set(x, y, z, pick(r.styleId, role, x, y, z));
+      for (let y = r.baseY + 1; y <= r.baseY + height; y++) {
+        if (end && y < r.baseY + height) {
+          out.set(x, y, z, pick(r, "wall_upper", x, y, z));
+          continue;
+        }
+        const block = pick(r, "roof", x, y, z);
+        if (!block.endsWith("_stairs")) {
+          out.set(x, y, z, block);
+          continue;
+        }
+        if (y < r.baseY + height) {
+          out.set(x, y, z, fullBlockOf(block));
+          continue;
+        }
+        // Surface: face up the slope (toward the higher neighbour); ridge columns stay full.
+        const up = STEP.find(([dx, dz]) => (h(x + dx, z + dz) ?? -1) > height);
+        const down = STEP.find(([dx, dz]) => {
+          const n = h(x + dx, z + dz);
+          return n !== undefined && n < height;
+        });
+        if (up) out.set(x, y, z, block, { facing: up[2], half: "bottom", shape: "straight" });
+        else if (down) out.set(x, y, z, block.replace("_stairs", "_slab"), { type: "bottom" });
+        else out.set(x, y, z, fullBlockOf(block));
       }
+    }
+    if (style.grammar.roofOverhang) {
+      for (const [k, height] of r.heights) {
+        if (height !== 0 || r.gableEnds.has(k)) continue;
+        const [x, z] = k.split(",").map(Number);
+        for (const [dx, dz, facing] of STEP) {
+          const nk = colKey(x - dx, z - dz);
+          if (r.heights.has(nk)) continue; // inward neighbour must be roof: we step outward
+          const ok = (h(x + dx, z + dz) ?? -1) > 0;
+          if (!ok) continue;
+          const block = pick(r, "roof", x - dx, r.baseY, z - dz);
+          if (out.get(x - dx, r.baseY, z - dz)) continue;
+          if (block.endsWith("_stairs")) out.set(x - dx, r.baseY, z - dz, block, { facing, half: "bottom", shape: "straight" });
+          else out.set(x - dx, r.baseY, z - dz, block);
+        }
+      }
+    }
+    if (style.grammar.chimney && r.gableEnds.size) {
+      // Gable-end column at about a third of the ridge height, nearest the region's first cell.
+      const ends = [...r.gableEnds].map((k) => k.split(",").map(Number) as [number, number]);
+      const maxH = Math.max(...ends.map(([x, z]) => h(x, z) ?? 0));
+      const target = Math.max(1, Math.round(maxH / 3));
+      ends.sort((a, b) => Math.abs((h(...a) ?? 0) - target) - Math.abs((h(...b) ?? 0) - target) || a[0] - b[0] || a[1] - b[1]);
+      const [cx, cz] = ends[0];
+      for (let y = r.baseY + 1; y <= r.baseY + maxH + 2; y++) out.set(cx, y, cz, pick(r, "base", cx, y, cz));
     }
   }
 }

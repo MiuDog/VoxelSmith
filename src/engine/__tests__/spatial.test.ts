@@ -506,3 +506,80 @@ describe("cell forms (one brush, several results)", () => {
     expect(Math.max(...[...vox.keys()].map((k) => Number(k.split(",")[1])))).toBe(12);
   });
 });
+
+describe("medieval style", () => {
+  async function build(cells: Array<[number, number, number, string]>) {
+    const { DRAFT_CATALOG, voxelizeSpatial } = await import("@/engine/spatial");
+    const m = new SpatialModel({ ruleSetId: DRAFT_CATALOG.id, defaultStyle: "medieval" });
+    for (const [cx, cy, cz, structure] of cells) m.setCell({ cx, cy, cz }, { structure });
+    const r = new SpatialResolver(m, DRAFT_CATALOG);
+    r.resolveAll();
+    const vox = new Map<string, string>();
+    const out = {
+      set: (x: number, y: number, z: number, id: string) => void (id === "minecraft:air" ? vox.delete(`${x},${y},${z}`) : vox.set(`${x},${y},${z}`, id)),
+      fill(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, id: string) {
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) this.set(x, y, z, id);
+      },
+      get: (x: number, y: number, z: number) => (vox.has(`${x},${y},${z}`) ? ({ id: vox.get(`${x},${y},${z}`) } as never) : undefined),
+      has: (x: number, y: number, z: number) => vox.has(`${x},${y},${z}`),
+      remove: () => {},
+    };
+    voxelizeSpatial(r, DRAFT_CATALOG, out, { defaultStyle: "medieval" });
+    return { vox, at: (x: number, y: number, z: number) => vox.get(`${x},${y},${z}`), r };
+  }
+
+  it("is complete and uses only registered blocks", async () => {
+    const { DRAFT_CATALOG, checkStyleCompleteness } = await import("@/engine/spatial");
+    const { getAllRegisteredBlockIds } = await import("@/engine/blocks/blockRegistry");
+    const known = new Set(getAllRegisteredBlockIds());
+    expect(checkStyleCompleteness(DRAFT_CATALOG.styles.medieval, (id) => known.has(id))).toEqual([]);
+    expect(DRAFT_CATALOG.styles.medieval.palettes?.map((p) => p.id)).toEqual(["medieval.oak_plaster", "medieval.spruce_stone", "medieval.timber_brick"]);
+  });
+
+  it("builds a stone ground storey, a framed upper storey and a stair roof with a chimney", async () => {
+    const { at, vox } = await build([[0, 0, 0, "building"], [1, 0, 0, "building"], [0, 1, 0, "building"], [1, 1, 0, "building"]]);
+    const stone = /cobblestone|stone_bricks|andesite|bricks/;
+    // South wall, ground storey (z = 6): stone; upper storey: not stone.
+    expect(at(1, 3, 6) ?? "").toMatch(stone);
+    expect(at(1, 8, 6) ?? "").not.toMatch(stone);
+    const roof = [...vox].filter(([k]) => Number(k.split(",")[1]) > 12).map(([, id]) => id);
+    expect(roof.some((id) => id.endsWith("_stairs"))).toBe(true);
+    // Chimney rises above the ridge.
+    const top = Math.max(...[...vox.keys()].map((k) => Number(k.split(",")[1])));
+    expect(top).toBeGreaterThan(12 + 3);
+  });
+
+  it("gives neighbouring houses different sub-palettes", async () => {
+    const { DRAFT_CATALOG } = await import("@/engine/spatial");
+    const { buildBuildings } = await import("@/engine/spatial/buildings");
+    const cells = [[0, 0, 0], [2, 0, 0], [4, 0, 0], [6, 0, 0]].map(([cx, cy, cz]) => ({ cx, cy, cz }));
+    const m = new SpatialModel({ ruleSetId: DRAFT_CATALOG.id, defaultStyle: "medieval" });
+    for (const c of cells) m.setCell(c, { structure: "building" });
+    const r = new SpatialResolver(m, DRAFT_CATALOG);
+    r.resolveAll();
+    const b = buildBuildings(cells, r.formQuery);
+    const p = cells.map((c) => b.palette(c, 3, "medieval"));
+    for (let i = 1; i < p.length; i++) expect(p[i]).not.toBe(p[i - 1]);
+  });
+
+  it("draws a stall as posts and a wool canopy, with no roof volume above it", async () => {
+    const { vox } = await build([[0, 0, 0, "canopy"]]);
+    const ids = [...vox.values()];
+    expect(ids.some((id) => id.endsWith("_wool"))).toBe(true);
+    expect(Math.max(...[...vox.keys()].map((k) => Number(k.split(",")[1])))).toBe(4);
+  });
+
+  it("roofs a bridge and hangs a lantern over a one-cell alley", async () => {
+    const { at, vox } = await build([
+      [0, 0, 0, "building"], [0, 1, 0, "building"], [2, 0, 0, "building"], [2, 1, 0, "building"], [1, 1, 0, "porch"],
+      [0, 0, 2, "building"], [2, 0, 2, "building"],
+    ]);
+    // Bridge roof stairs above the deck (y 6) in the bridge cell (x 6..12).
+    const bridgeRoof = [...vox].filter(([k, id]) => {
+      const [x, y, z] = k.split(",").map(Number);
+      return x > 6 && x < 12 && y > 9 && z >= 0 && z <= 6 && id.endsWith("_stairs");
+    });
+    expect(bridgeRoof.length).toBeGreaterThan(0);
+    expect(at(9, 4, 15)).toBe("minecraft:lantern"); // alley cell (1,0,2): middle, under the beam
+  });
+});
