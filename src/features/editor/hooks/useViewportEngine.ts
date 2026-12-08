@@ -44,6 +44,7 @@ export function useViewportEngine(
           }
           useEditorStore.getState().handleBlockClick(target);
         },
+        onPaintBucket: () => useEditorStore.getState().applyStyleBrushToAll(),
         onEraseFace: (target) => {
           const strideXZ =
             useEditorStore.getState().doc.gridConfig.cellSizeXZ -

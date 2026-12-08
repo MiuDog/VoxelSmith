@@ -19,6 +19,7 @@ const KEY_LABELS: Array<{ key: keyof KeyBindings; label: string }> = [
   { key: "op_erase_block", label: "Operation: 擦除結構" },
   { key: "op_erase_face", label: "Operation: 擦除面" },
   { key: "op_paint_style", label: "Operation: 粉刷風格" },
+  { key: "op_paint_bucket", label: "Operation: 油漆桶" },
   { key: "op_cluster", label: "Operation: 建築群生成" },
   { key: "rotate_cw", label: "Rotate Selection CW" },
   { key: "delete_selected", label: "Delete Selection" },
@@ -215,6 +216,44 @@ export function ViewControlsModal() {
                     className="accent-[#4c8c53]"
                   />
                 </label>
+
+                <div className="col-span-2 space-y-1">
+                  <div className="flex justify-between text-[11px]">
+                    <span className="font-semibold text-[#6b7280]">視角轉動靈敏度（右鍵拖曳）</span>
+                    <span className="font-bold text-[#111827]">
+                      ×{(controlsConfig.lookSensitivity ?? 1).toFixed(1)}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="視角轉動靈敏度（右鍵拖曳）"
+                    min={0.2}
+                    max={3}
+                    step={0.1}
+                    value={controlsConfig.lookSensitivity ?? 1}
+                    onChange={(e) => setControlsConfig({ lookSensitivity: Number(e.target.value) })}
+                    className="w-full accent-[#4c8c53]"
+                  />
+                </div>
+
+                <div className="col-span-2 space-y-1">
+                  <div className="flex justify-between text-[11px]">
+                    <span className="font-semibold text-[#6b7280]">縮放靈敏度（滾輪）</span>
+                    <span className="font-bold text-[#111827]">
+                      ×{(controlsConfig.zoomSensitivity ?? 1).toFixed(1)}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    aria-label="縮放靈敏度（滾輪）"
+                    min={0.2}
+                    max={3}
+                    step={0.1}
+                    value={controlsConfig.zoomSensitivity ?? 1}
+                    onChange={(e) => setControlsConfig({ zoomSensitivity: Number(e.target.value) })}
+                    className="w-full accent-[#4c8c53]"
+                  />
+                </div>
 
                 <div className="col-span-2 space-y-1">
                   <div className="flex justify-between text-[11px]">

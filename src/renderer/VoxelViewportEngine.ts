@@ -15,6 +15,8 @@ import { createVoxelMaterial } from "./shaders/voxelShader";
 export interface ViewportCallbacks {
   onOperationClick?: (target: HoverTarget) => void;
   onEraseFace?: (target: StyleHoverTarget) => void;
+  /** Paint bucket: a click anywhere restyles every building. */
+  onPaintBucket?: () => void;
   onStylePaint?: (target: StyleHoverTarget) => void;
   onStrokeStart?: () => void;
   onStrokeEnd?: () => void;
@@ -397,8 +399,9 @@ export class VoxelViewportEngine {
     const dy = e.clientY - o.lastY;
     o.lastX = e.clientX;
     o.lastY = e.clientY;
-    const yaw = -dx * LOOK_SENSITIVITY;
-    const pitch = -dy * LOOK_SENSITIVITY;
+    const k = LOOK_SENSITIVITY * (this.controlsConfig.lookSensitivity || 1);
+    const yaw = -dx * k;
+    const pitch = -dy * k;
     const pos = this.camera.position;
     const quat = this.camera.quaternion;
     const res =
@@ -511,6 +514,12 @@ export class VoxelViewportEngine {
         this.cursor.hideCursor();
       }
       if (this.rectDrag.active) this.updateRectDrag();
+      return;
+    }
+
+    if (this.activeOperation === "paint_bucket") {
+      this.cursor.hideCursor();
+      this.callbacks.onCursorMove?.(null);
       return;
     }
 
@@ -705,6 +714,11 @@ export class VoxelViewportEngine {
 
     this.updateNdc(e);
 
+    if (this.activeOperation === "paint_bucket") {
+      this.callbacks.onPaintBucket?.();
+      return;
+    }
+
     if (this.activeOperation === "erase_face") {
       const target = this.cursor.resolveStyleHover(
         this.pointerNdc,
@@ -896,7 +910,7 @@ export class VoxelViewportEngine {
       RIGHT: noRotate(rightAction),
     };
     this.updateShiftPan(this.pressedKeys.has("shift"));
-    this.controls.zoomSpeed = cfg.invertZoom ? -1.0 : 1.0;
+    this.controls.zoomSpeed = (cfg.invertZoom ? -1.0 : 1.0) * (cfg.zoomSensitivity || 1);
   }
 
   spawnVoxelBurst(wx: number, wy: number, wz: number, colorHex = 0x689838, count = 12): void {
@@ -987,7 +1001,9 @@ export class VoxelViewportEngine {
     );
 
     if (!this.pointerInside || !this.interactive) return;
-    if (state.operation === "paint_style" || state.operation === "erase_face") {
+    if (state.operation === "paint_bucket") {
+      this.cursor.hideCursor();
+    } else if (state.operation === "paint_style" || state.operation === "erase_face") {
       this.cursor.hideTerrainCursor();
       const scope = state.operation === "erase_face" ? "surface" : this.styleBrush.scope;
       const highlight = state.operation === "erase_face" ? 0xd86b56 : 0xe3b84f;
@@ -1178,11 +1194,12 @@ export class VoxelViewportEngine {
     const elapsedSec = (now - this.startTime) / 1000;
 
     // WASD moves level at the current height; space / shift go up / down.
-    // Ignored while a modifier (shortcut) or a mouse button is held.
+    // Works while turning the view (move + look together); ignored while a
+    // modifier (shortcut) or another mouse button (tool drag) is held.
     if (
       this.interactive &&
       this.pressedKeys.size > 0 &&
-      this.buttonsDown === 0 &&
+      (this.buttonsDown === 0 || this.orbit !== null) &&
       !this.pressedKeys.has("control") &&
       !this.pressedKeys.has("meta") &&
       !this.pressedKeys.has("alt")

@@ -8,6 +8,7 @@ export interface KeyBindings {
   op_erase_block: string;
   op_erase_face: string;
   op_paint_style: string;
+  op_paint_bucket: string;
   op_cluster: string;
   rotate_cw: string;
   delete_selected: string;
@@ -25,6 +26,10 @@ export interface ControlsConfig {
   panBinding: PanBindingMode;
   invertZoom: boolean;
   flySpeed: number;
+  /** Multiplier for right-drag view turning (1 = default). */
+  lookSensitivity: number;
+  /** Multiplier for scroll-wheel zoom (1 = default). */
+  zoomSensitivity: number;
   continuousDragPaint: boolean;
   keyBindings: KeyBindings;
   /** Version of the default key layout the saved bindings were made against. */
@@ -32,7 +37,7 @@ export interface ControlsConfig {
 }
 
 /** Bumped when the default key layout changes in a way old saved bindings would clash with. */
-export const CONTROLS_BINDINGS_VERSION = 3;
+export const CONTROLS_BINDINGS_VERSION = 4;
 
 /** Keys the viewport uses for camera movement; tools can never be bound to them. */
 const RESERVED_CAMERA_KEYS = new Set(["w", "a", "s", "d", " ", "shift"]);
@@ -47,7 +52,8 @@ export const DEFAULT_KEY_BINDINGS: KeyBindings = {
   op_erase_block: "3",
   op_erase_face: "4",
   op_paint_style: "5",
-  op_cluster: "6",
+  op_paint_bucket: "6",
+  op_cluster: "7",
   rotate_cw: "r",
   delete_selected: "Delete",
   toggle_scope: "v",
@@ -64,6 +70,8 @@ export const DEFAULT_CONTROLS_CONFIG: ControlsConfig = {
   panBinding: "middle_or_shift_right",
   invertZoom: false,
   flySpeed: 18,
+  lookSensitivity: 1,
+  zoomSensitivity: 1,
   continuousDragPaint: true,
   keyBindings: { ...DEFAULT_KEY_BINDINGS },
   bindingsVersion: CONTROLS_BINDINGS_VERSION,
