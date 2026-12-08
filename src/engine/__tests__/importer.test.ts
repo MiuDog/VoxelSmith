@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { exportLitematic } from "../exporters/litematicExporter";
+import { exportSchem } from "../exporters/schemExporter";
+import { exportStructureNbt } from "../exporters/structureNbtExporter";
+import {
+  exportTownProjectJson,
+  importFileToTownDocument,
+} from "../importers/fileImporter";
+import { getExamplePreset } from "../presets/exampleTowns";
+import { solveTown } from "../solver/solveTown";
+import { ExporterContext } from "../types";
+
+function countNonAir(grid: ReturnType<typeof solveTown>["grid"]): number {
+  let c = 0;
+  for (let i = 0; i < grid.data.length; i++) {
+    if (grid.data[i] !== 0) c++;
+  }
+  return c;
+}
+
+describe("File Importer (.json, .schem, .litematic, .nbt)", () => {
+  const preset = getExamplePreset("woodland-house")!;
+  const { grid } = solveTown(preset.document);
+  const expectedBlocks = countNonAir(grid);
+  const ctx: ExporterContext = {
+    grid,
+    townName: preset.title,
+    styleId: preset.document.styleId,
+    minecraftVersion: "1.21.4",
+  };
+
+  it("round-trips .voxelsmith.json project preserving cells and style", () => {
+    const jsonBytes = exportTownProjectJson(preset.document);
+    const imported = importFileToTownDocument("woodland.voxelsmith.json", jsonBytes);
+    expect(imported.styleId).toBe("medieval");
+    expect(Object.keys(imported.cells).length).toBe(
+      Object.keys(preset.document.cells).length
+    );
+    const resolved = solveTown(imported);
+    expect(countNonAir(resolved.grid)).toBe(expectedBlocks);
+  });
+
+  it("imports .schem into an editable voxel_stamp TownDocument preserving block count", () => {
+    const schemBytes = exportSchem(ctx);
+    const imported = importFileToTownDocument("woodland.schem", schemBytes);
+    expect(imported.elements.length).toBe(1);
+    expect(imported.elements[0].geometry.kind).toBe("voxel_stamp");
+    const resolved = solveTown(imported);
+    expect(countNonAir(resolved.grid)).toBe(expectedBlocks);
+  });
+
+  it("imports .litematic into an editable voxel_stamp TownDocument preserving block count", () => {
+    const litematicBytes = exportLitematic(ctx);
+    const imported = importFileToTownDocument("woodland.litematic", litematicBytes);
+    expect(imported.elements.length).toBe(1);
+    const resolved = solveTown(imported);
+    expect(countNonAir(resolved.grid)).toBe(expectedBlocks);
+  });
+
+  it("imports .nbt structure into an editable voxel_stamp TownDocument preserving block count", () => {
+    const nbtBytes = exportStructureNbt(ctx);
+    const imported = importFileToTownDocument("woodland.nbt", nbtBytes);
+    expect(imported.elements.length).toBe(1);
+    const resolved = solveTown(imported);
+    expect(countNonAir(resolved.grid)).toBe(expectedBlocks);
+  });
+});

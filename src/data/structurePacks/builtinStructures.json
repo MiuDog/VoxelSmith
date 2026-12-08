@@ -1,0 +1,501 @@
+{
+  "formatVersion": "1.0",
+  "packId": "voxelsmith-builtin-v2",
+  "packName": "VoxelSmith Core & Fantasy Pack",
+  "author": "VoxelSmith",
+  "minecraftVersion": "1.21.4",
+  "createdAt": 1765000000000,
+  "structures": [
+    {
+      "id": "building",
+      "label": "主體建築",
+      "labelEn": "Building",
+      "description": "7×7×7 封閉式建築區塊，含牆體、角柱、門窗與自動融合屋頂。",
+      "category": "residential",
+      "tags": ["核心", "住宅", "可堆疊"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 6,
+        "summaryZh": "需地面或承重結構支撐，最高可堆疊 6 層"
+      }
+    },
+    {
+      "id": "cliff_house",
+      "label": "懸崖挑樓",
+      "labelEn": "Cliff House",
+      "description": "沿山壁層疊突出的木石挑樓，底部帶斜撐梁與暖瓦屋頂。",
+      "category": "residential",
+      "tags": ["山城", "挑高", "奇幻"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSideSupport": true,
+        "loadBearing": true,
+        "minY": 0,
+        "summaryZh": "需側面相鄰結構支撐（可懸挑出牆面）"
+      }
+    },
+    {
+      "id": "courtyard_pavilion",
+      "label": "櫻庭涼亭",
+      "labelEn": "Sakura Pavilion",
+      "description": "暗色木構八角涼亭，內嵌發光櫻花樹冠與垂掛燈籠。",
+      "category": "residential",
+      "tags": ["東方", "櫻花", "涼亭"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": false,
+        "forbiddenAdjacentTypes": ["rampart_wall"],
+        "summaryZh": "需下方支撐，不可緊鄰城牆"
+      }
+    },
+    {
+      "id": "atelier_loft",
+      "label": "工坊閣樓",
+      "labelEn": "Atelier Loft",
+      "description": "大面採光窗與天窗斜頂的匠人工坊樓層。",
+      "category": "residential",
+      "tags": ["工坊", "採光", "閣樓"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 4,
+        "summaryZh": "需下方支撐，最多堆疊 4 層"
+      }
+    },
+    {
+      "id": "porch",
+      "label": "露台走廊",
+      "labelEn": "Porch / Balcony",
+      "description": "開放式門廊、二樓陽台或高架連廊。",
+      "category": "residential",
+      "tags": ["連廊", "陽台", "核心"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "loadBearing": true,
+        "summaryZh": "可放置於地面或作為上層陽台/空中連廊"
+      }
+    },
+
+    {
+      "id": "timber_frame",
+      "label": "純木骨架",
+      "labelEn": "Timber Frame",
+      "description": "無牆體的純木質柱梁與斜撐骨架，適合建造中或開放式建築。",
+      "category": "skeleton_frame",
+      "tags": ["純骨架", "木構", "承重"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 8,
+        "summaryZh": "需下方支撐，作為承重骨架最高可疊 8 層"
+      }
+    },
+    {
+      "id": "steel_truss",
+      "label": "蒸氣桁架",
+      "labelEn": "Steel Truss",
+      "description": "蒸氣龐克風格的金屬格柵桁架骨架與檢修走道。",
+      "category": "skeleton_frame",
+      "tags": ["純骨架", "蒸氣龐克", "金屬"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 10,
+        "summaryZh": "需下方支撐，高強度工業桁架（最高 10 層）"
+      }
+    },
+    {
+      "id": "scaffolding_rig",
+      "label": "施工鷹架",
+      "labelEn": "Scaffolding Rig",
+      "description": "多層木板平台與外露竹木鷹架，附攀爬梯道。",
+      "category": "skeleton_frame",
+      "tags": ["純骨架", "鷹架", "施工"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 8,
+        "summaryZh": "需下方支撐，可垂直搭設最高 8 層"
+      }
+    },
+    {
+      "id": "crane_frame",
+      "label": "吊臂骨架",
+      "labelEn": "Crane Frame",
+      "description": "塔式起重機骨架，含主桅桿、水平懸臂與垂吊貨鉤。",
+      "category": "skeleton_frame",
+      "tags": ["純骨架", "吊車", "機械"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": false,
+        "minY": 1,
+        "summaryZh": "需設置於 Y ≥ 1 並由下方塔架/建築承重"
+      }
+    },
+    {
+      "id": "rib_vault_frame",
+      "label": "肋拱骨架",
+      "labelEn": "Rib Vault Frame",
+      "description": "哥德式尖肋拱頂純骨架，四隅石柱匯聚於中央拱心石。",
+      "category": "skeleton_frame",
+      "tags": ["純骨架", "哥德", "拱頂"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "forbiddenAdjacentTypes": ["market_stall"],
+        "summaryZh": "需下方支撐，可承重，不可緊鄰市集攤位"
+      }
+    },
+
+    {
+      "id": "floating_island",
+      "label": "懸浮岩島",
+      "labelEn": "Floating Island",
+      "description": "倒錐形懸空岩塊搭配草皮頂台、垂墜藤蔓與發光水晶。",
+      "category": "floating_fantasy",
+      "tags": ["懸空", "奇幻", "浮島"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresAirBelow": true,
+        "minY": 1,
+        "loadBearing": true,
+        "forbiddenAdjacentCategories": ["civic_plaza"],
+        "summaryZh": "懸空專用（Y ≥ 1 且下方必須為空氣），可承載上方建築"
+      }
+    },
+    {
+      "id": "sky_lantern_balloon",
+      "label": "水母浮燈",
+      "labelEn": "Sky Lantern Balloon",
+      "description": "發光水母造型熱氣球與垂墜光束觸鬚，適合空中聚落。",
+      "category": "floating_fantasy",
+      "tags": ["懸空", "發光", "氣球"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresAirBelow": true,
+        "minY": 2,
+        "loadBearing": false,
+        "forbiddenAdjacentTypes": ["building", "tower"],
+        "summaryZh": "高空懸浮（Y ≥ 2 且下方為空氣），不可緊貼實心樓塔"
+      }
+    },
+    {
+      "id": "portal_ring",
+      "label": "虹環傳送門",
+      "labelEn": "Arcane Portal Ring",
+      "description": "發光圓環傳送門與能量底座，參考奇幻高塔核心造型。",
+      "category": "floating_fantasy",
+      "tags": ["傳送門", "發光", "奇幻"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "loadBearing": false,
+        "forbiddenAdjacentTypes": ["portal_ring"],
+        "summaryZh": "可置於地面或浮島上，兩個傳送門不可相鄰"
+      }
+    },
+    {
+      "id": "cantilever_spire",
+      "label": "懸挑尖塔",
+      "labelEn": "Cantilever Spire",
+      "description": "無底部支撐的側向懸挑閣樓與陡峭尖頂，底部附木石托架。",
+      "category": "floating_fantasy",
+      "tags": ["懸空", "懸挑", "尖塔"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSideSupport": true,
+        "requiresAirBelow": true,
+        "minY": 1,
+        "loadBearing": false,
+        "summaryZh": "需側面鄰接建築（Y ≥ 1 且下方懸空）"
+      }
+    },
+    {
+      "id": "celestial_astrolabe",
+      "label": "星象儀浮環",
+      "labelEn": "Celestial Astrolabe",
+      "description": "交錯旋轉的金色天文環與中央發光星核，懸浮或置於高台。",
+      "category": "floating_fantasy",
+      "tags": ["懸空", "天文", "金飾"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresAirBelow": true,
+        "minY": 1,
+        "loadBearing": false,
+        "summaryZh": "需懸空於 Y ≥ 1（下方為空氣）"
+      }
+    },
+
+    {
+      "id": "bridge",
+      "label": "拱形橋樑",
+      "labelEn": "Bridge",
+      "description": "跨距拱橋通道，附欄杆與可延伸相連的橋面。",
+      "category": "infrastructure",
+      "tags": ["橋樑", "通路", "核心"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "loadBearing": true,
+        "summaryZh": "可跨空連結建築或塔樓，具承重橋面"
+      }
+    },
+    {
+      "id": "viaduct_arch",
+      "label": "高架石拱橋",
+      "labelEn": "Viaduct Arch",
+      "description": "高聳纖細的古代石造高架拱橋，帶苔蘚橋墩與高拱券。",
+      "category": "infrastructure",
+      "tags": ["高架橋", "遺跡", "石拱"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "loadBearing": true,
+        "maxStackHeight": 4,
+        "summaryZh": "高架拱橋段，支援多層疊加至 4 層"
+      }
+    },
+    {
+      "id": "stair",
+      "label": "室外階梯",
+      "labelEn": "Staircase",
+      "description": "攀升一層樓（跨距 6）的室外樓梯，自動對齊上層門洞。",
+      "category": "infrastructure",
+      "tags": ["樓梯", "動線", "核心"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": false,
+        "summaryZh": "需下方支撐或地面，依附高層建築節點放置"
+      }
+    },
+    {
+      "id": "wooden_walkway",
+      "label": "懸崖木棧道",
+      "labelEn": "Wooden Walkway",
+      "description": "貼附岩壁或建築側面的窄幅木棧道，附斜木撐與護欄。",
+      "category": "infrastructure",
+      "tags": ["棧道", "懸挑", "山城"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSideSupport": true,
+        "loadBearing": false,
+        "summaryZh": "需側面相鄰建築或山體支撐"
+      }
+    },
+    {
+      "id": "ancient_gate",
+      "label": "古代巨門",
+      "labelEn": "Ancient Gate",
+      "description": "雙柱石雕神廟拱門遺跡，垂掛發光藤蔓與燈籠。",
+      "category": "infrastructure",
+      "tags": ["拱門", "遺跡", "入口"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresGround": true,
+        "loadBearing": true,
+        "summaryZh": "僅限地面層（Y = 0）作為聚落入口"
+      }
+    },
+
+    {
+      "id": "tower",
+      "label": "瞭望塔樓",
+      "labelEn": "Watch Tower",
+      "description": "具城垛、箭窗與高聳尖頂旗幟的防禦塔樓。",
+      "category": "defense_tower",
+      "tags": ["塔樓", "防禦", "核心"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 8,
+        "summaryZh": "需下方支撐，最高可堆疊 8 層高塔"
+      }
+    },
+    {
+      "id": "steampunk_windmill",
+      "label": "蒸氣風車塔",
+      "labelEn": "Steampunk Windmill",
+      "description": "外露木質齒輪支架與大型弧形帆布風車葉片的高塔機械。",
+      "category": "defense_tower",
+      "tags": ["蒸氣龐克", "風車", "機械"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "minY": 1,
+        "loadBearing": false,
+        "forbiddenAdjacentTypes": ["steampunk_windmill"],
+        "summaryZh": "需置於 Y ≥ 1 並由下方塔樓支撐，風車不可緊鄰"
+      }
+    },
+    {
+      "id": "watch_beacon",
+      "label": "烽火鐘樓",
+      "labelEn": "Watch Beacon",
+      "description": "四柱開放式鐘樓頂台，中央設熾熱烽火盆與信號燈。",
+      "category": "defense_tower",
+      "tags": ["烽火", "高塔", "發光"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "minY": 1,
+        "loadBearing": false,
+        "summaryZh": "需置於 Y ≥ 1 且下方有承重結構"
+      }
+    },
+    {
+      "id": "rampart_wall",
+      "label": "城垛圍牆",
+      "labelEn": "Rampart Wall",
+      "description": "厚實的防禦城牆段，頂部附雉堞垛口與巡邏步道。",
+      "category": "defense_tower",
+      "tags": ["城牆", "防禦", "城堡"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 4,
+        "summaryZh": "需下方支撐，可堆疊城牆（最高 4 層）"
+      }
+    },
+    {
+      "id": "ruined_colonnade",
+      "label": "殘破列柱",
+      "labelEn": "Ruined Colonnade",
+      "description": "高低參差的古代斷柱與苔蘚碎石，重現被森林吞沒的遺跡。",
+      "category": "defense_tower",
+      "tags": ["遺跡", "列柱", "苔蘚"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresGround": true,
+        "loadBearing": false,
+        "summaryZh": "僅限地面層（Y = 0）放置"
+      }
+    },
+
+    {
+      "id": "courtyard",
+      "label": "鋪石庭園",
+      "labelEn": "Courtyard",
+      "description": "鋪石廣場配低矮石牆、中央植栽槽與燈籠。",
+      "category": "civic_plaza",
+      "tags": ["廣場", "庭園", "核心"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresGround": true,
+        "loadBearing": false,
+        "summaryZh": "僅限地面層（Y = 0）放置"
+      }
+    },
+    {
+      "id": "mosaic_fountain",
+      "label": "馬賽克噴泉",
+      "labelEn": "Mosaic Fountain",
+      "description": "長滿青苔的半圓石龕與藍色馬賽克水池噴泉。",
+      "category": "civic_plaza",
+      "tags": ["噴泉", "馬賽克", "水景"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresGround": true,
+        "loadBearing": false,
+        "forbiddenAdjacentTypes": ["mosaic_fountain"],
+        "summaryZh": "僅限地面層（Y = 0），噴泉不可相鄰"
+      }
+    },
+    {
+      "id": "market_stall",
+      "label": "市集攤位",
+      "labelEn": "Market Stall",
+      "description": "雙色條紋遮陽棚市集攤位，附櫃台、木桶與吊燈。",
+      "category": "civic_plaza",
+      "tags": ["市集", "商業", "核心"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresGround": true,
+        "loadBearing": false,
+        "summaryZh": "僅限地面層（Y = 0）放置"
+      }
+    },
+    {
+      "id": "canopy",
+      "label": "斜頂涼棚",
+      "labelEn": "Canopy",
+      "description": "木柱支撐的傾斜帆布涼棚，適合街道遮蔭。",
+      "category": "civic_plaza",
+      "tags": ["遮棚", "街道", "核心"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": false,
+        "summaryZh": "需地面或露台支撐（懸空時自動生成支撐柱）"
+      }
+    },
+    {
+      "id": "gazebo",
+      "label": "涼亭柱架",
+      "labelEn": "Gazebo",
+      "description": "四柱開放式涼亭與木質長椅，中央懸掛暖光燈籠。",
+      "category": "civic_plaza",
+      "tags": ["涼亭", "柱架", "核心"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": false,
+        "summaryZh": "需地面或下方支撐（懸空時自動生成支撐柱）"
+      }
+    },
+    {
+      "id": "overgrown_shrine",
+      "label": "幽森樹門",
+      "labelEn": "Overgrown Shrine",
+      "description": "垂掛發光藤蔓與符文吊燈的暗木林間神龕樹門。",
+      "category": "civic_plaza",
+      "tags": ["神龕", "藤蔓", "奇幻"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresGround": true,
+        "loadBearing": false,
+        "forbiddenAdjacentCategories": ["defense_tower"],
+        "summaryZh": "僅限地面層（Y = 0），不可緊鄰防禦塔與城牆"
+      }
+    }
+  ]
+}

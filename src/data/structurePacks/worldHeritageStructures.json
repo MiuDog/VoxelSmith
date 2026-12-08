@@ -1,0 +1,198 @@
+{
+  "formatVersion": "1.0",
+  "packId": "voxelsmith-world-heritage-v1",
+  "packName": "世界歷史建築結構包",
+  "author": "VoxelSmith",
+  "minecraftVersion": "1.21.4",
+  "createdAt": 1765005000000,
+  "structures": [
+    {
+      "id": "gothic_flying_buttress",
+      "label": "哥德飛扶壁",
+      "labelEn": "Gothic Flying Buttress",
+      "description": "西歐哥德教堂經典外部斜撐拱券骨架，將高牆側推力傳導至外柱墩。",
+      "category": "skeleton_frame",
+      "tags": ["西歐", "哥德", "飛扶壁", "骨架"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "requiresSideSupport": true,
+        "loadBearing": true,
+        "summaryZh": "需下方支撐與側面緊鄰教堂主體牆面"
+      }
+    },
+    {
+      "id": "gothic_rose_facade",
+      "label": "哥德玫瑰花窗",
+      "labelEn": "Gothic Rose Facade",
+      "description": "高挑尖拱門廊搭配中央圓形彩繪玻璃玫瑰花窗與雙側塔柱。",
+      "category": "residential",
+      "tags": ["西歐", "哥德", "花窗", "教堂"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 5,
+        "summaryZh": "需下方承重支撐，最多堆疊 5 層"
+      }
+    },
+    {
+      "id": "tudor_gabled_house",
+      "label": "都鐸半木構屋",
+      "labelEn": "Tudor Half-Timber House",
+      "description": "英格蘭都鐸式上層懸挑木架屋，帶深木交叉桁架、白灰泥牆與磚砌煙囪。",
+      "category": "residential",
+      "tags": ["西歐", "都鐸", "半木構", "民居"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 4,
+        "summaryZh": "需地面或承重結構支撐，最多堆疊 4 層"
+      }
+    },
+    {
+      "id": "baroque_cupola",
+      "label": "巴洛克穹頂",
+      "labelEn": "Baroque Cupola",
+      "description": "歐陸巴洛克宮殿與教堂常見之肋骨鼓座圓頂與高聳採光頂亭。",
+      "category": "defense_tower",
+      "tags": ["西歐", "巴洛克", "穹頂", "宮殿"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "minY": 1,
+        "loadBearing": false,
+        "summaryZh": "需置於 Y ≥ 1 並由下方建築或柱廊承重"
+      }
+    },
+    {
+      "id": "chinese_dougong_hall",
+      "label": "中式飛簷殿堂",
+      "labelEn": "Chinese Dougong Hall",
+      "description": "石砌台基、外露紅柱與內退白牆，配四隅上翹之經典中式飛簷屋頂。",
+      "category": "residential",
+      "tags": ["中式", "飛簷", "殿堂", "古建"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 4,
+        "summaryZh": "需地面或台基承重，最多堆疊 4 層"
+      }
+    },
+    {
+      "id": "chinese_paifang_gate",
+      "label": "中式牌坊",
+      "labelEn": "Chinese Paifang Gate",
+      "description": "三間四柱式傳統中式牌坊大門，附多層翹角屋簷與中門懸燈。",
+      "category": "infrastructure",
+      "tags": ["中式", "牌坊", "門樓", "古建"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresGround": true,
+        "loadBearing": false,
+        "summaryZh": "僅限地面層 (Y = 0) 作為街區或宮殿入口"
+      }
+    },
+    {
+      "id": "chinese_pagoda_tier",
+      "label": "八角寶塔層",
+      "labelEn": "Chinese Pagoda Tier",
+      "description": "可連續堆疊的八角輪廓重簷寶塔單元，四面設迴廊欄杆與上翹挑簷。",
+      "category": "defense_tower",
+      "tags": ["中式", "寶塔", "重簷", "可堆疊"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 9,
+        "summaryZh": "需下方承重，可連續堆疊最高 9 層寶塔"
+      }
+    },
+    {
+      "id": "japanese_torii_gate",
+      "label": "日式鳥居",
+      "labelEn": "Japanese Torii Gate",
+      "description": "經典神道教明神鳥居，雙柱撐起上翹笠木與島木橫梁。",
+      "category": "civic_plaza",
+      "tags": ["日式", "鳥居", "神社", "入口"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresGround": true,
+        "loadBearing": false,
+        "forbiddenAdjacentTypes": ["japanese_torii_gate"],
+        "summaryZh": "僅限地面層 (Y = 0)，兩座鳥居不可緊貼相鄰"
+      }
+    },
+    {
+      "id": "japanese_tenshu_roof",
+      "label": "天守閣飛簷層",
+      "labelEn": "Japanese Tenshu Tier",
+      "description": "參考日式城郭天守閣之白牆黑瓦層，帶破風山牆與外圍迴緣走廊。",
+      "category": "defense_tower",
+      "tags": ["日式", "天守閣", "城郭", "飛簷"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": true,
+        "maxStackHeight": 6,
+        "summaryZh": "需下方石垣或樓層承重，最多堆疊 6 層"
+      }
+    },
+    {
+      "id": "japanese_zen_garden",
+      "label": "枯山水庭園",
+      "labelEn": "Japanese Zen Garden",
+      "description": "砂礫波紋庭院搭配景石、苔蘚綠意與石燈籠，營造靜謐日式庭景。",
+      "category": "civic_plaza",
+      "tags": ["日式", "枯山水", "庭園", "造景"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresGround": true,
+        "loadBearing": false,
+        "summaryZh": "僅限地面層 (Y = 0) 放置"
+      }
+    },
+    {
+      "id": "nordic_stave_spire",
+      "label": "北歐木板教堂尖頂",
+      "labelEn": "Nordic Stave Spire",
+      "description": "挪威博爾貢木板教堂風格之多層陡斜屋頂與雙側龍首脊飾。",
+      "category": "defense_tower",
+      "tags": ["北歐", "維京", "木板教堂", "尖頂"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": false,
+        "summaryZh": "需下方建築或木構基座承重"
+      }
+    },
+    {
+      "id": "moorish_dome_court",
+      "label": "摩爾穹頂中庭",
+      "labelEn": "Moorish Dome Court",
+      "description": "伊斯蘭摩爾式馬蹄拱門柱廊、中央倒影水池與綠松石圓頂。",
+      "category": "civic_plaza",
+      "tags": ["伊斯蘭", "摩爾", "穹頂", "中庭"],
+      "generatorMode": "procedural",
+      "dimensions": [7, 7, 7],
+      "constraints": {
+        "requiresSupportBelow": true,
+        "loadBearing": false,
+        "summaryZh": "需地面或下層結構承重"
+      }
+    }
+  ]
+}
