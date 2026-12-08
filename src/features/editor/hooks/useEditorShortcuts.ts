@@ -2,6 +2,7 @@ import { RefObject, useEffect } from "react";
 import { CORE_BAR_STRUCTURES } from "@/features/editor/components/BottomContextBar";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import { openProjectInEditor, saveProjectFromEditor } from "@/features/projects/projectFileEditorActions";
 
 /** Global desktop keyboard shortcuts for the editor (undo/redo, clipboard, tools, camera). */
 export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | null>): void {
@@ -31,7 +32,12 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
       }
       if (mod && key === "s") {
         e.preventDefault();
-        useEditorStore.getState().downloadProjectJson();
+        void saveProjectFromEditor(e.shiftKey);
+        return;
+      }
+      if (mod && key === "o") {
+        e.preventDefault();
+        void openProjectInEditor();
         return;
       }
       if (mod && key === "a") {

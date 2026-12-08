@@ -13,9 +13,25 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { downloadBytes } from "@/platform/browser/download";
+import { pickAnyFile, readProjectFile, type ProjectFileHandle } from "@/platform/files/localProjectFiles";
 import { defaultTownRepository } from "@/platform/persistence/townRepository";
-import { EXAMPLE_PRESETS, exportTownProjectJson, getBlocksForVersion, importFileToTownDocument, MinecraftVersion, SUPPORTED_MC_VERSIONS, TownDocument } from "@/engine";
+import {
+  EXAMPLE_PRESETS,
+  getBlocksForVersion,
+  importFileToTownDocument,
+  isProjectFileName,
+  MinecraftVersion,
+  SUPPORTED_MC_VERSIONS,
+  TownDocument,
+} from "@/engine";
+import { ProjectFileToast } from "./ProjectFileToast";
+import {
+  adoptDroppedProject,
+  adoptOpenedProject,
+  downloadProject,
+  pickAndAdoptProject,
+  useProjectFileStore,
+} from "./projectFileStore";
 
 function formatRelativeTime(ts: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
@@ -46,16 +62,25 @@ export default function ProjectMenuPage() {
     void refreshTowns();
   }, [refreshTowns]);
 
-  const handleFiles = async (files: FileList | null) => {
+  const openInEditor = (id: string) => router.push(`/build?town=${encodeURIComponent(id)}`);
+
+  const handleFiles = async (files: FileList | File[] | null, handle: ProjectFileHandle | null = null) => {
     if (!files || files.length === 0) return;
     const file = files[0];
     setUploadError(null);
     setImporting(true);
     try {
+      if (isProjectFileName(file.name)) {
+        // Opening a project keeps its identity and links it, so Save in the editor
+        // updates the same project (download-only on browsers without file access).
+        const doc = await adoptOpenedProject(await readProjectFile(file, handle));
+        openInEditor(doc.id);
+        return;
+      }
       const buf = await file.arrayBuffer();
       const doc = importFileToTownDocument(file.name, new Uint8Array(buf));
       await defaultTownRepository.saveTown(doc);
-      router.push(`/build?town=${encodeURIComponent(doc.id)}`);
+      openInEditor(doc.id);
     } catch (err) {
       setUploadError(
         err instanceof Error ? err.message : "Failed to import file."
@@ -64,14 +89,42 @@ export default function ProjectMenuPage() {
     }
   };
 
-  const handleDownloadJson = (doc: TownDocument) => {
-    const safeName =
-      doc.name
-        .toLowerCase()
-        .replace(/[^a-z0-9-_]+/g, "-")
-        .replace(/^-|-$/g, "") || "voxelsmith-project";
-    downloadBytes(exportTownProjectJson(doc), `${safeName}.voxelsmith.json`, "application/json");
+  const handleDrop = async (dt: DataTransfer) => {
+    const first = dt.files?.[0];
+    if (first && isProjectFileName(first.name)) {
+      setUploadError(null);
+      const doc = await adoptDroppedProject(dt);
+      if (doc) openInEditor(doc.id);
+      return;
+    }
+    await handleFiles(dt.files);
   };
+
+  // Click on the drop zone: use the system picker when available so an opened
+  // project keeps a writable handle (Save then writes back to it).
+  const handleZoneClick = async () => {
+    try {
+      const picked = await pickAnyFile(
+        {
+          "application/x-voxelsmith-project": [".voxelsmith"],
+          "application/octet-stream": [".schem", ".litematic", ".nbt"],
+          "application/json": [".json"],
+        },
+        ".voxelsmith,.json,.schem,.litematic,.nbt"
+      );
+      if (picked) await handleFiles([picked.file], picked.handle);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Failed to open file.");
+    }
+  };
+
+  const handleOpenProject = async () => {
+    setUploadError(null);
+    const doc = await pickAndAdoptProject();
+    if (doc) openInEditor(doc.id);
+  };
+
+  const fileBusy = useProjectFileStore((st) => st.busy);
 
   const handleDelete = async (id: string) => {
     await defaultTownRepository.deleteTown(id);
@@ -171,8 +224,8 @@ export default function ProjectMenuPage() {
                 Open or import a file
               </h2>
               <p className="mt-1 text-sm text-[#526451]">
-                Upload a saved <code className="font-mono text-xs">.voxelsmith.json</code>{" "}
-                project or Minecraft schematic (<code className="font-mono text-xs">.schem</code>,{" "}
+                Open a <code className="font-mono text-xs">.voxelsmith</code>{" "}
+                project file from your computer, or import a Minecraft schematic (<code className="font-mono text-xs">.schem</code>,{" "}
                 <code className="font-mono text-xs">.litematic</code>,{" "}
                 <code className="font-mono text-xs">.nbt</code>) to view and edit.
               </p>
@@ -187,9 +240,9 @@ export default function ProjectMenuPage() {
               onDrop={(e) => {
                 e.preventDefault();
                 setDragging(false);
-                void handleFiles(e.dataTransfer.files);
+                void handleDrop(e.dataTransfer);
               }}
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => void handleZoneClick()}
               className={`mt-4 flex flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${
                 dragging
                   ? "border-[#294a2b] bg-[#689838]/15"
@@ -199,7 +252,7 @@ export default function ProjectMenuPage() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".json,.schem,.litematic,.nbt"
+                accept=".voxelsmith,.json,.schem,.litematic,.nbt"
                 className="hidden"
                 onChange={(e) => void handleFiles(e.target.files)}
               />
@@ -212,9 +265,18 @@ export default function ProjectMenuPage() {
                   : "Drop file here or click to upload"}
               </div>
               <div className="mt-1 text-xs text-[#526451]">
-                Supports .voxelsmith.json, .schem, .litematic, .nbt
+                Supports .voxelsmith, .schem, .litematic, .nbt (and older .voxelsmith.json)
               </div>
             </div>
+
+            <button
+              type="button"
+              disabled={fileBusy}
+              onClick={() => void handleOpenProject()}
+              className="vs-btn-secondary mt-3 text-sm disabled:opacity-50"
+            >
+              <FolderOpen className="h-4 w-4" /> Open project file…
+            </button>
 
             {uploadError && (
               <div className="mt-3 rounded-xl border border-[#9b392f]/40 bg-[#f2dcd5] px-3.5 py-2 text-xs font-semibold text-[#9b392f]">
@@ -285,8 +347,8 @@ export default function ProjectMenuPage() {
                       </Link>
                       <button
                         type="button"
-                        title="Download editable .voxelsmith.json"
-                        onClick={() => handleDownloadJson(town)}
+                        title="Download as .voxelsmith project file"
+                        onClick={() => void downloadProject(town)}
                         className="flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-[#b9b5a7] bg-[#f2efe6] text-[#17331f] hover:bg-[#ddd7c9] cursor-pointer"
                       >
                         <Download className="h-4 w-4" />
@@ -358,6 +420,7 @@ export default function ProjectMenuPage() {
           </div>
         </section>
       </main>
+      <ProjectFileToast theme="light" />
     </div>
   );
 }

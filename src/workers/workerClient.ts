@@ -107,6 +107,15 @@ export class EngineWorkerClient {
     return jobId;
   }
 
+  /** Drops any in-flight solve/bake so its results are ignored (e.g. after switching documents). */
+  cancelPending(): void {
+    const jobId = ++this.latestJobId;
+    if (this.worker) {
+      const req: WorkerRequest = { type: "CANCEL_BAKE", jobId };
+      this.worker.postMessage(req);
+    }
+  }
+
   dispose(): void {
     this.latestJobId++;
     this.worker?.terminate();

@@ -1,21 +1,11 @@
 /** Project download and exporter runs. */
-import { exportTownProjectJson, runExporter } from "@/engine";
+import { runExporter } from "@/engine";
 import { downloadBytes } from "@/platform/browser/download";
 import type { EditorSliceCreator, ExportSlice } from "./types";
 
 export const createExportSlice: EditorSliceCreator<ExportSlice> = (set, get) => {
   return {
     exportingFormat: null,
-
-    downloadProjectJson: () => {
-      const { doc } = get();
-      const safeName =
-        doc.name
-          .toLowerCase()
-          .replace(/[^a-z0-9-_]+/g, "-")
-          .replace(/^-|-$/g, "") || "voxelsmith-project";
-      downloadBytes(exportTownProjectJson(doc), `${safeName}.voxelsmith.json`, "application/json");
-    },
 
     exportTown: async (exporterId) => {
       const { latestGrid, doc } = get();

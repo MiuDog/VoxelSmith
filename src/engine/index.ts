@@ -55,4 +55,25 @@ export { EXAMPLE_PRESETS, getExamplePreset } from "./presets/exampleTowns";
 
 // File formats
 export { listExporters, registerExporter, runExporter } from "./formats/exporters/exporterRegistry";
-export { exportTownProjectJson, importFileToTownDocument } from "./formats/importers/fileImporter";
+export { importFileToTownDocument } from "./formats/importers/fileImporter";
+export {
+  CURRENT_PROJECT_FORMAT_VERSION,
+  MAX_PROJECT_JSON_BYTES,
+  PROJECT_FILE_EXTENSION,
+  PROJECT_FILE_FORMAT,
+  PROJECT_FILE_MIME,
+  ProjectFileError,
+  createProjectEnvelope,
+  isProjectFileName,
+  normalizeTownDocumentV1,
+  parseProjectFile,
+  projectFileBaseName,
+  projectFileName,
+  serializeProjectFile,
+} from "./formats/project/projectFile";
+export type {
+  ParsedProjectFile,
+  ProjectFileEnvelope,
+  ProjectFileErrorCode,
+  SerializeProjectOptions,
+} from "./formats/project/projectFile";

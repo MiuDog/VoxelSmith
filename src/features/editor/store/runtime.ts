@@ -12,10 +12,38 @@ import type { EditorState } from "./types";
 export const runtime: {
   commandBus: TownCommandBus | null;
   workerClient: EngineWorkerClient | null;
+  /** Bumped whenever the open document is replaced; async loads check it before applying. */
+  documentGeneration: number;
 } = {
   commandBus: null,
   workerClient: null,
+  documentGeneration: 0,
 };
+
+/**
+ * Starts replacing the open document: invalidates older async loads. Returns a
+ * check for staleness. In-flight solves of the current document are left alone
+ * until the replacement is actually installed (see installDocumentWithoutSolve),
+ * so a load that fails does not strand the current document mid-solve.
+ */
+export function beginDocumentSwitch(): () => boolean {
+  const generation = ++runtime.documentGeneration;
+  return () => generation !== runtime.documentGeneration;
+}
+
+/** Invalidates every pending async load (used when the editor unmounts). */
+export function invalidateDocumentLoads(): void {
+  runtime.documentGeneration++;
+}
+
+/**
+ * Drops the in-flight solve of the previous document. Needed only when a new
+ * document is installed without dispatching its own solve; a new solve already
+ * supersedes older ones.
+ */
+export function cancelPendingSolve(): void {
+  runtime.workerClient?.cancelPending();
+}
 
 export function makeId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {

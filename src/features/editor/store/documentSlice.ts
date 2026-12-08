@@ -1,7 +1,14 @@
 /** Document lifecycle, history, persistence and solve results. */
 import { createEmptyTownDocument, getExamplePreset, getStylePack, TownCommandBus } from "@/engine";
 import type { TownDocument } from "@/engine";
-import { createDispatchSolve, makeId, runtime } from "./runtime";
+import {
+  beginDocumentSwitch,
+  cancelPendingSolve,
+  createDispatchSolve,
+  invalidateDocumentLoads,
+  makeId,
+  runtime,
+} from "./runtime";
 import { defaultTownRepository } from "@/platform/persistence/townRepository";
 import { EngineWorkerClient } from "@/workers/workerClient";
 import type { EditorSliceCreator, DocumentSlice } from "./types";
@@ -64,13 +71,24 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
         });
       }
 
+      const isStale = beginDocumentSwitch();
       const savedTowns = await defaultTownRepository.listTowns();
+      if (isStale()) return;
 
       if (options.townId) {
         const loaded = await defaultTownRepository.loadTown(options.townId);
+        if (isStale()) return;
         if (loaded) {
           runtime.commandBus = new TownCommandBus(loaded);
-          set({ activeOperation: "place", moveSourceCell: null, savedTowns });
+          set({
+            activeOperation: "place",
+            moveSourceCell: null,
+            savedTowns,
+            latestGrid: null,
+            latestMesh: null,
+            latestAnalysis: null,
+            latestBake: null,
+          });
           dispatchSolve(loaded);
           return;
         }
@@ -86,6 +104,7 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
           paletteId: pack?.palettes[0]?.id,
           minecraftVersion: options.mcVersion ?? "1.21.4",
         });
+        cancelPendingSolve();
         runtime.commandBus = new TownCommandBus(fresh);
         set({
           doc: fresh,
@@ -117,7 +136,15 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
             updatedAt: Date.now(),
           };
           runtime.commandBus = new TownCommandBus(cloned);
-          set({ activeOperation: "place", moveSourceCell: null, savedTowns });
+          set({
+            activeOperation: "place",
+            moveSourceCell: null,
+            savedTowns,
+            latestGrid: null,
+            latestMesh: null,
+            latestAnalysis: null,
+            latestBake: null,
+          });
           dispatchSolve(cloned);
           return;
         }
@@ -130,6 +157,7 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
           styleId: "none",
           minecraftVersion: options.mcVersion,
         });
+        cancelPendingSolve();
         runtime.commandBus = new TownCommandBus(fresh);
         set({
           doc: fresh,
@@ -152,7 +180,15 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
         (Object.keys(recovered.cells).length > 0 || recovered.elements.length > 0)
       ) {
         runtime.commandBus = new TownCommandBus(recovered);
-        set({ activeOperation: "place", moveSourceCell: null, savedTowns });
+        set({
+          activeOperation: "place",
+          moveSourceCell: null,
+          savedTowns,
+          latestGrid: null,
+          latestMesh: null,
+          latestAnalysis: null,
+          latestBake: null,
+        });
         dispatchSolve(recovered);
         return;
       }
@@ -163,6 +199,7 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
         styleId: "none",
         minecraftVersion: "1.21.4",
       });
+      cancelPendingSolve();
       runtime.commandBus = new TownCommandBus(fresh);
       set({
         doc: fresh,
@@ -251,12 +288,14 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
     },
 
     createNewTown: (mcVersion = "1.21.4") => {
+      beginDocumentSwitch();
       const fresh = createEmptyTownDocument({
         id: makeId(),
         name: `Architecture (${mcVersion})`,
         styleId: "none",
         minecraftVersion: mcVersion,
       });
+      cancelPendingSolve();
       runtime.commandBus = new TownCommandBus(fresh);
       set({
         doc: fresh,
@@ -271,15 +310,41 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
       });
     },
 
+    openDocument: (doc) => {
+      beginDocumentSwitch();
+      runtime.commandBus = new TownCommandBus(doc);
+      set({
+        activeOperation: "place",
+        moveSourceCell: null,
+        selectedCellKeys: [],
+        boxSelectAnchor: null,
+        latestGrid: null,
+        latestMesh: null,
+        latestAnalysis: null,
+        latestBake: null,
+      });
+      dispatchSolve(doc);
+    },
+
     loadSavedTown: async (id) => {
+      const isStale = beginDocumentSwitch();
       const loaded = await defaultTownRepository.loadTown(id);
+      if (isStale()) return;
       if (!loaded) return;
       runtime.commandBus = new TownCommandBus(loaded);
-      set({ activeOperation: "place", moveSourceCell: null });
+      set({
+        activeOperation: "place",
+        moveSourceCell: null,
+        latestGrid: null,
+        latestMesh: null,
+        latestAnalysis: null,
+        latestBake: null,
+      });
       dispatchSolve(loaded);
     },
 
     dispose: () => {
+      invalidateDocumentLoads();
       runtime.workerClient?.dispose();
       runtime.workerClient = null;
     },
