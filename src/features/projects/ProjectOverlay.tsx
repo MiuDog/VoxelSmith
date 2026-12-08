@@ -19,6 +19,8 @@ import {
   EXAMPLE_PRESETS,
   importFileToTownDocument,
   isProjectFileName,
+  isSpatialDocument,
+  SPATIAL_STYLES,
   MinecraftVersion,
   RoofStyle,
   SeasonMode,
@@ -421,6 +423,12 @@ function SettingsTab({ onUploadResourcePack }: { onUploadResourcePack: (bytes: U
     useEditorStore.getState();
   const zipRef = useRef<HTMLInputElement>(null);
   const mc = doc.minecraftVersion ?? "1.21.4";
+  const spatial = isSpatialDocument(doc);
+  const spatialStyleIds = SPATIAL_STYLES.map((st) => st.id);
+  // Spatial documents read "none" / unknown ids as the default massing model (first entry).
+  const currentStyle = spatial
+    ? spatialStyleIds.includes(doc.styleId) ? doc.styleId : spatialStyleIds[0]
+    : doc.styleId ?? "none";
 
   const texLabel = resourcePackStatus.loading
     ? "讀取材質中…"
@@ -487,13 +495,13 @@ function SettingsTab({ onUploadResourcePack }: { onUploadResourcePack: (bytes: U
       <div className={row}>
         <span className={label}>風格</span>
         <div className="flex flex-wrap gap-1.5">
-          {listProjectStyles().map((st) => (
+          {listProjectStyles(spatial).map((st) => (
             <button
               key={st.id}
               type="button"
               title={`${st.title}（套用到全部建築）`}
               onClick={() => setProjectStyle(st.id)}
-              className={chip((doc.styleId ?? "none") === st.id)}
+              className={chip(currentStyle === st.id)}
             >
               {st.label}
             </button>

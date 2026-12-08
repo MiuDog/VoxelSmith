@@ -1,5 +1,5 @@
 /** Project styles offered in Project settings, in display order. */
-import { getStyleArchitectureProfile, listStylePacks } from "@/engine";
+import { getStyleArchitectureProfile, listStylePacks, SPATIAL_STYLES } from "@/engine";
 
 const STYLE_ORDER = [
   "none",
@@ -24,7 +24,9 @@ export interface ProjectStyleOption {
   title: string;
 }
 
-export function listProjectStyles(): ProjectStyleOption[] {
+/** Styles for a document: spatial documents use the spatial style list. */
+export function listProjectStyles(spatial = false): ProjectStyleOption[] {
+  if (spatial) return SPATIAL_STYLES.map((st) => ({ id: st.id, label: st.label, title: st.label }));
   const packs = listStylePacks();
   const ordered = [...STYLE_ORDER, ...packs.map((p) => p.id).filter((id) => !STYLE_ORDER.includes(id))];
   return ordered
