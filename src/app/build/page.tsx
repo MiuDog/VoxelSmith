@@ -8,6 +8,7 @@ import { EditorStatusBar } from "@/components/editor/EditorStatusBar";
 import { LeftToolRail } from "@/components/editor/LeftToolRail";
 import { RightInspectorPanel } from "@/components/editor/RightInspectorPanel";
 import { ViewportGizmo } from "@/components/editor/ViewportGizmo";
+import { ProjectFileToast } from "@/components/ProjectFileToast";
 import {
   loadVanillaAtlasFromCdn,
   loadVanillaAtlasFromZip,
@@ -16,6 +17,12 @@ import { cellKey } from "@/engine/core/grid";
 import { MinecraftVersion } from "@/engine/core/types";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
 import { useEditorStore } from "@/store/editorStore";
+import { isFileBehind, linkFor, useProjectFileStore } from "@/store/projectFileStore";
+import {
+  openDroppedProjectInEditor,
+  openProjectInEditor,
+  saveProjectFromEditor,
+} from "@/store/projectFileEditorActions";
 
 function BuildWorkspaceInner() {
   const searchParams = useSearchParams();
@@ -162,7 +169,6 @@ function BuildWorkspaceInner() {
     renameTown,
     createNewTown,
     loadSavedTown,
-    downloadProjectJson,
     exportTown,
     dispose,
   } = useEditorStore();
@@ -420,7 +426,12 @@ function BuildWorkspaceInner() {
       }
       if (mod && key === "s") {
         e.preventDefault();
-        downloadProjectJson();
+        void saveProjectFromEditor(e.shiftKey);
+        return;
+      }
+      if (mod && key === "o") {
+        e.preventDefault();
+        void openProjectInEditor();
         return;
       }
       if (mod && key === "a") {
@@ -565,7 +576,6 @@ function BuildWorkspaceInner() {
   }, [
     undo,
     redo,
-    downloadProjectJson,
     setActiveOperation,
     setSelectedStructure,
     cancelMove,
@@ -590,11 +600,61 @@ function BuildWorkspaceInner() {
   const hasContent =
     Object.keys(doc.cells).length > 0 || doc.elements.length > 0;
 
+  const fileLink = useProjectFileStore((s) => s.link);
+  const fileBusy = useProjectFileStore((s) => s.busy);
+  const linkedFile = linkFor(doc, fileLink);
+  const fileBehind = isFileBehind(doc, fileLink);
+
+  // Edits are autosaved in the browser, but warn before leaving when the
+  // linked local file has not been saved since the last change.
+  useEffect(() => {
+    if (!fileBehind) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [fileBehind]);
+
+  // Drop a .voxelsmith file anywhere on the editor to open it.
+  const [fileDragOver, setFileDragOver] = useState(false);
+  const dragDepthRef = useRef(0);
+  const isFileDrag = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
+
   return (
     <div
-      className="flex w-screen flex-col overflow-hidden bg-[#181a1f] select-none"
+      className="relative flex w-screen flex-col overflow-hidden bg-[#181a1f] select-none"
       style={{ height: "var(--build-viewport-height)" }}
+      onDragEnter={(e) => {
+        if (!isFileDrag(e)) return;
+        dragDepthRef.current += 1;
+        setFileDragOver(true);
+      }}
+      onDragOver={(e) => {
+        if (isFileDrag(e)) e.preventDefault();
+      }}
+      onDragLeave={(e) => {
+        if (!isFileDrag(e)) return;
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) setFileDragOver(false);
+      }}
+      onDrop={(e) => {
+        if (!isFileDrag(e)) return;
+        e.preventDefault();
+        dragDepthRef.current = 0;
+        setFileDragOver(false);
+        void openDroppedProjectInEditor(e.dataTransfer);
+      }}
     >
+      {fileDragOver && (
+        <div className="pointer-events-none absolute inset-0 z-[60] flex items-center justify-center bg-[#0b0d10]/70">
+          <div className="rounded-2xl border-2 border-dashed border-[#4c8c53] bg-[#181a1f] px-8 py-6 text-sm font-bold text-white">
+            Drop a .voxelsmith file to open it
+          </div>
+        </div>
+      )}
+      <ProjectFileToast />
       <EditorMenuBar
         projectName={doc.name}
         minecraftVersion={mcVersion}
@@ -627,7 +687,12 @@ function BuildWorkspaceInner() {
           setCameraNavMode(cameraNavMode === "orbit" ? "fly" : "orbit")
         }
         onToggleRightPanel={() => setRightPanelOpen(!rightPanelOpen)}
-        onSaveJson={downloadProjectJson}
+        fileName={linkedFile?.fileName ?? null}
+        fileBehind={fileBehind}
+        fileBusy={fileBusy}
+        onOpenFile={() => void openProjectInEditor()}
+        onSaveFile={() => void saveProjectFromEditor(false)}
+        onSaveFileAs={() => void saveProjectFromEditor(true)}
         onExport={exportTown}
       />
 
