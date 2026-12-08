@@ -1,0 +1,216 @@
+import { describe, expect, it } from "vitest";
+import {
+  EXAMPLE_RULE_SET,
+  SpatialModel,
+  SpatialResolver,
+  SlotResolution,
+  cellSlots,
+  centerOf,
+  edgeClassOf,
+  faceOf,
+  incidentCells,
+  slotFromKey,
+  slotKey,
+  slotKind,
+  slotOfVoxel,
+  slotVoxelBox,
+  spatialFromLegacyCells,
+  validateSpatial,
+} from "@/engine/spatial";
+
+const rules = EXAMPLE_RULE_SET;
+const newModel = () => new SpatialModel({ ruleSetId: "example", defaultStyle: "plain" });
+
+function build(cells: Array<[number, number, number, string]>, style = "plain") {
+  const m = new SpatialModel({ ruleSetId: "example", defaultStyle: style });
+  for (const [cx, cy, cz, structure] of cells) m.setCell({ cx, cy, cz }, { structure });
+  const r = new SpatialResolver(m, rules);
+  r.resolveAll();
+  return { m, r };
+}
+
+function countForms(r: SpatialResolver) {
+  const out: Record<string, number> = {};
+  for (const s of r.all()) {
+    const key = `${s.kind}:${"form" in s ? s.form : s.structure}`;
+    out[key] = (out[key] ?? 0) + 1;
+  }
+  return out;
+}
+
+function snapshot(r: SpatialResolver): Map<number, string> {
+  const out = new Map<number, string>();
+  for (const s of r.all()) out.set(slotKey(s.slot), JSON.stringify({ ...s, slot: undefined, bounded: "bounded" in s ? [...s.bounded].sort() : undefined }));
+  return out;
+}
+
+describe("lattice", () => {
+  it("classifies slots by parity and round-trips keys", () => {
+    expect(slotKind({ lx: 1, ly: 1, lz: 1 })).toBe("center");
+    expect(slotKind({ lx: 0, ly: 1, lz: 1 })).toBe("face");
+    expect(slotKind({ lx: 0, ly: 0, lz: 1 })).toBe("edge");
+    expect(slotKind({ lx: 0, ly: 0, lz: 0 })).toBe("corner");
+    for (const s of [{ lx: -7, ly: 0, lz: 12 }, { lx: 65535, ly: -65535, lz: 3 }]) expect(slotFromKey(slotKey(s))).toEqual(s);
+  });
+
+  it("gives 1/2/4/8 incident cells and 27 slots per cell", () => {
+    expect(incidentCells({ lx: 1, ly: 1, lz: 1 })).toHaveLength(1);
+    expect(incidentCells({ lx: 2, ly: 1, lz: 1 })).toHaveLength(2);
+    expect(incidentCells({ lx: 2, ly: 2, lz: 1 })).toHaveLength(4);
+    expect(incidentCells({ lx: 2, ly: 2, lz: 2 })).toHaveLength(8);
+    const kinds = cellSlots({ cx: 0, cy: 0, cz: 0 }).map(slotKind);
+    expect(kinds.filter((k) => k === "face")).toHaveLength(6);
+    expect(kinds.filter((k) => k === "edge")).toHaveLength(12);
+    expect(kinds.filter((k) => k === "corner")).toHaveLength(8);
+  });
+
+  it("partitions voxel space exactly (stride 6)", () => {
+    for (let x = -13; x <= 13; x++)
+      for (let y = -7; y <= 13; y += 3)
+        for (let z = -13; z <= 13; z += 2) {
+          const s = slotOfVoxel(x, y, z);
+          const b = slotVoxelBox(s);
+          expect(x >= b.min[0] && x <= b.max[0] && y >= b.min[1] && y <= b.max[1] && z >= b.min[2] && z <= b.max[2]).toBe(true);
+        }
+    expect(slotVoxelBox(centerOf({ cx: 0, cy: 0, cz: 0 }))).toEqual({ min: [1, 1, 1], max: [5, 5, 5] });
+    expect(slotVoxelBox(faceOf({ cx: 0, cy: 0, cz: 0 }, "+x"))).toEqual({ min: [6, 1, 1], max: [6, 5, 5] });
+  });
+
+  it("classifies 2×2 edge occupancy", () => {
+    expect(edgeClassOf(0)).toBe("empty");
+    expect(edgeClassOf(0b0001)).toBe("convex");
+    expect(edgeClassOf(0b0011)).toBe("flat");
+    expect(edgeClassOf(0b1001)).toBe("diagonal");
+    expect(edgeClassOf(0b0111)).toBe("concave");
+    expect(edgeClassOf(0b1111)).toBe("interior");
+  });
+});
+
+describe("resolver", () => {
+  it("resolves a single ground-floor room", () => {
+    const { r } = build([[0, 0, 0, "room"]]);
+    const f = countForms(r);
+    expect(f["face:roof"]).toBe(1);
+    expect(f["face:foundation"]).toBe(1);
+    expect((f["face:window"] ?? 0) + (f["face:wall"] ?? 0) + (f["face:door"] ?? 0)).toBe(4);
+    expect(f["face:door"]).toBe(1); // one-entrance rule
+    expect(f["edge:corner_post"]).toBe(4);
+    expect(f["edge:eave"]).toBe(4);
+    expect(f["edge:plinth"]).toBe(4);
+    expect(f["corner:post_base"]).toBe(4);
+    expect(f["corner:post_cap"]).toBe(4);
+    expect(f["junction:none"]).toBe(5); // 4 sides + above, all "facing"/"free"
+  });
+
+  it("merges two rooms and seams their roofs", () => {
+    const { r } = build([[0, 0, 0, "room"], [1, 0, 0, "room"]]);
+    expect(r.get(faceOf({ cx: 0, cy: 0, cz: 0 }, "+x"))).toMatchObject({ form: "passage" });
+    expect(r.get({ lx: 2, ly: 2, lz: 1 })).toMatchObject({ form: "roof_seam" });
+    expect(r.get({ lx: 2, ly: 1, lz: 0 })).toMatchObject({ form: "pilaster" });
+    expect(countForms(r)["face:door"]).toBe(1);
+  });
+
+  it("finds the inner corner and corner nook of an L", () => {
+    const { r } = build([[0, 0, 0, "room"], [1, 0, 0, "room"], [0, 0, 1, "room"]]);
+    expect(r.get({ lx: 2, ly: 1, lz: 2 })).toMatchObject({ kind: "edge", form: "inner_corner", cls: "concave" });
+    expect(r.get(centerOf({ cx: 1, cy: 0, cz: 1 }))).toMatchObject({ kind: "junction", cls: "corner", form: "corner_nook" });
+  });
+
+  it("detects a courtyard and an arcade", () => {
+    const ring: Array<[number, number, number, string]> = [];
+    for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) if (x || z) ring.push([x, 0, z, "room"]);
+    const { r } = build(ring);
+    expect(r.get(centerOf({ cx: 0, cy: 0, cz: 0 }))).toMatchObject({ kind: "junction", cls: "enclosed", form: "courtyard" });
+
+    const { r: r2 } = build([[0, 0, 0, "room"], [2, 0, 0, "room"], [0, 1, 0, "room"], [1, 1, 0, "room"], [2, 1, 0, "room"]]);
+    expect(r2.get(centerOf({ cx: 1, cy: 0, cz: 0 }))).toMatchObject({ cls: "alley", covered: true, form: "arcade" });
+  });
+
+  it("puts the door toward a deck and railings around it", () => {
+    const { r } = build([[0, 0, 0, "room"], [0, 0, 1, "deck"]]);
+    expect(r.get(faceOf({ cx: 0, cy: 0, cz: 0 }, "+z"))).toMatchObject({ form: "door", style: "plain" });
+    const f = countForms(r);
+    expect(f["face:door"]).toBe(1);
+    expect(f["face:railing"]).toBe(3);
+    expect(r.get(faceOf({ cx: 0, cy: 0, cz: 1 }, "-y"))).toMatchObject({ form: "floor" });
+  });
+
+  it("applies the style's window rhythm", () => {
+    const row: Array<[number, number, number, string]> = [0, 1, 2, 3, 4].map((x) => [x, 0, 0, "room"]);
+    const { r } = build(row, "stone"); // center_only
+    const southFaces = [0, 1, 2, 3, 4].map((x) => r.get(faceOf({ cx: x, cy: 0, cz: 0 }, "+z")) as SlotResolution & { form: string });
+    expect(southFaces[0].form).not.toBe("window");
+    expect(southFaces[4].form).not.toBe("window");
+    expect(southFaces.slice(1, 4).filter((s) => s.form === "window").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("lets overrides win", () => {
+    const m = newModel();
+    m.setCell({ cx: 0, cy: 0, cz: 0 }, { structure: "room" });
+    m.setOverride(faceOf({ cx: 0, cy: 0, cz: 0 }, "-x"), { form: "none", style: "stone" });
+    const r = new SpatialResolver(m, rules);
+    r.resolveAll();
+    expect(r.get(faceOf({ cx: 0, cy: 0, cz: 0 }, "-x"))).toMatchObject({ form: "none", style: "stone", overridden: true });
+  });
+
+  it("incremental update matches a full resolve", () => {
+    let seed = 12345;
+    const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 2 ** 32);
+    const types = ["room", "room", "deck", "frame", null];
+    const m = newModel();
+    const inc = new SpatialResolver(m, rules);
+    inc.resolveAll();
+    for (let step = 0; step < 120; step++) {
+      const c = { cx: Math.floor(rnd() * 5), cy: Math.floor(rnd() * 3), cz: Math.floor(rnd() * 5) };
+      const t = types[Math.floor(rnd() * types.length)];
+      m.setCell(c, t ? { structure: t, rotation: Math.floor(rnd() * 4) as 0 | 1 | 2 | 3 } : null);
+      inc.update();
+      if (step % 10 === 9) {
+        const full = new SpatialResolver(SpatialModel.fromJSON(m.toJSON()), rules);
+        full.resolveAll();
+        const a = snapshot(inc);
+        const b = snapshot(full);
+        const diff = [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k)).map((k) => [slotFromKey(k), a.get(k), b.get(k)]);
+        expect(diff).toEqual([]);
+      }
+    }
+  });
+});
+
+describe("serialization", () => {
+  it("round-trips authored state", () => {
+    const m = newModel();
+    m.setCell({ cx: -3, cy: 0, cz: 2 }, { structure: "room", rotation: 2, variant: 9, style: "stone" });
+    m.setOverride({ lx: -4, ly: 1, lz: 5 }, { form: "door" });
+    const data = JSON.parse(JSON.stringify(m.toJSON()));
+    expect(SpatialModel.fromJSON(data).toJSON()).toEqual(m.toJSON());
+  });
+});
+
+describe("architectural rules", () => {
+  it("rejects floating rooms and overstacked frames", () => {
+    const { m } = build([[0, 2, 0, "room"], [5, 0, 0, "frame"], [5, 1, 0, "frame"], [5, 2, 0, "frame"]]);
+    const v = validateSpatial(m, rules).map((x) => x.rule).sort();
+    expect(v).toEqual(["grounded", "max_stack", "support"]);
+  });
+
+  it("accepts a deck cantilevered from a room", () => {
+    const { m } = build([[0, 0, 0, "room"], [0, 1, 0, "room"], [1, 1, 0, "deck"]]);
+    expect(validateSpatial(m, rules)).toEqual([]);
+  });
+});
+
+describe("legacy adapter", () => {
+  it("maps legacy cells and erased faces", () => {
+    const { model, unmapped } = spatialFromLegacyCells(
+      {
+        "0,0,0": { cx: 0, cy: 0, cz: 0, type: "building", variantSeed: 3, facing: "east", faces: { north: { mode: "erased" } } },
+        "1,0,0": { cx: 1, cy: 0, cz: 0, type: "portal_ring", variantSeed: 1 },
+      },
+      { ruleSetId: "example", defaultStyle: "plain", typeMap: { building: "room" } }
+    );
+    expect(model.getCell({ cx: 0, cy: 0, cz: 0 })).toMatchObject({ structure: "room", rotation: 1, variant: 3 });
+    expect(model.getOverride(faceOf({ cx: 0, cy: 0, cz: 0 }, "-z"))).toEqual({ form: "none" });
+    expect(unmapped).toEqual(["portal_ring"]);
+  });
+});
