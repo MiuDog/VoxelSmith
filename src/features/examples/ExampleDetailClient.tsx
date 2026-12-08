@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, ChevronRight, Sparkles } from "lucide-react";
-import { ExampleViewerCanvas } from "@/components/ExampleViewerCanvas";
-import { ViewControlsModal } from "@/components/editor/ViewControlsModal";
+import { ExampleViewerCanvas } from "./ExampleViewerCanvas";
+import { ViewControlsModal } from "@/features/editor/components/ViewControlsModal";
 import { EXAMPLE_PRESETS, getExamplePreset } from "@/engine";
 
 export function ExampleDetailClient({ slug }: { slug: string }) {

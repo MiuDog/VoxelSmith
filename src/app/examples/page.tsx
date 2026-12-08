@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { PastoralHeader } from "@/components/PastoralHeader";
+import { PastoralHeader } from "@/shared/ui/PastoralHeader";
 import { EXAMPLE_PRESETS } from "@/engine";
 
 export default function ExamplesPage() {

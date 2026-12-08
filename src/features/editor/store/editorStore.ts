@@ -1,15 +1,15 @@
 import { create } from "zustand";
 import { setCustomPackStorage } from "@/engine";
 import { localStorageCustomPackStorage } from "@/platform/persistence/customPackStorage";
-import { createDocumentSlice } from "./editor/documentSlice";
-import { createToolsSlice } from "./editor/toolsSlice";
-import { createStructuresSlice } from "./editor/structuresSlice";
-import { createStyleSlice } from "./editor/styleSlice";
-import { createViewSlice } from "./editor/viewSlice";
-import { createExportSlice } from "./editor/exportSlice";
-import type { EditorState } from "./editor/types";
+import { createDocumentSlice } from "./documentSlice";
+import { createToolsSlice } from "./toolsSlice";
+import { createStructuresSlice } from "./structuresSlice";
+import { createStyleSlice } from "./styleSlice";
+import { createViewSlice } from "./viewSlice";
+import { createExportSlice } from "./exportSlice";
+import type { EditorState } from "./types";
 
-export type { EditorState, ResourcePackStatus, SaveStatus } from "./editor/types";
+export type { EditorState, ResourcePackStatus, SaveStatus } from "./types";
 
 // Load user-imported structure packs persisted in this browser.
 setCustomPackStorage(localStorageCustomPackStorage);

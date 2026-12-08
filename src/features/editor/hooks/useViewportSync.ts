@@ -1,7 +1,7 @@
 import { RefObject, useEffect, useRef } from "react";
 import { cellKey } from "@/engine";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
-import { useEditorStore } from "@/store/editorStore";
+import { useEditorStore } from "@/features/editor/store/editorStore";
 
 /** Pushes store state (mesh, lightmaps, editor tools, camera aids, season) into the viewport. */
 export function useViewportSync(engineRef: RefObject<VoxelViewportEngine | null>): void {

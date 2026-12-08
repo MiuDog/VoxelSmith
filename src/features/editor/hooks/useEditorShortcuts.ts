@@ -1,7 +1,7 @@
 import { RefObject, useEffect } from "react";
-import { CORE_BAR_STRUCTURES } from "@/components/editor/BottomContextBar";
+import { CORE_BAR_STRUCTURES } from "@/features/editor/components/BottomContextBar";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
-import { useEditorStore } from "@/store/editorStore";
+import { useEditorStore } from "@/features/editor/store/editorStore";
 
 /** Global desktop keyboard shortcuts for the editor (undo/redo, clipboard, tools, camera). */
 export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | null>): void {

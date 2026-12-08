@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { CLUSTER_PRESETS, ClusterGeneratorOptions, ClusterPresetId, CoreBrushType, getBlocksForVersion, getGridStrides, getStructureDefinition, HistoryEntry, LayerVisibility, MinecraftVersion, RoofStyle, SeasonMode, TownDocument } from "@/engine";
 import { EditorOperation } from "@/shared/types/editor";
-import { ResourcePackStatus } from "@/store/editorStore";
+import { ResourcePackStatus } from "@/features/editor/store/editorStore";
 
 interface RightInspectorPanelProps {
   width: number;

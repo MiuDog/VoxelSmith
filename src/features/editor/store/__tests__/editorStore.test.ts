@@ -2,7 +2,7 @@
  * Smoke tests for the editor store actions (runs in Node: no worker, no IndexedDB).
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { useEditorStore } from "@/store/editorStore";
+import { useEditorStore } from "@/features/editor/store/editorStore";
 
 function cellCount(): number {
   return Object.keys(useEditorStore.getState().doc.cells).length;

@@ -1,6 +1,6 @@
 import { RefObject, useEffect } from "react";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
-import { useEditorStore } from "@/store/editorStore";
+import { useEditorStore } from "@/features/editor/store/editorStore";
 
 /**
  * Mounts the three.js viewport into `containerRef` and routes viewport input

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { listExporters, MinecraftVersion, SUPPORTED_MC_VERSIONS } from "@/engine";
 import { CameraNavMode, CameraProjection, ViewportShading } from "@/shared/types/editor";
-import { ResourcePackStatus, SaveStatus } from "@/store/editorStore";
+import { ResourcePackStatus, SaveStatus } from "@/features/editor/store/editorStore";
 import { ViewControlsModal } from "./ViewControlsModal";
 
 interface EditorMenuBarProps {

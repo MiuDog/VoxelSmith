@@ -5,7 +5,7 @@ import {
   loadVanillaAtlasFromZip,
 } from "@/platform/browser/vanillaResourcePack";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
-import { useEditorStore } from "@/store/editorStore";
+import { useEditorStore } from "@/features/editor/store/editorStore";
 
 /**
  * Loads vanilla textures for the document's Minecraft version (falls back to the
