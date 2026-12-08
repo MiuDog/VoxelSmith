@@ -58,6 +58,11 @@ export class SpatialResolver {
     return this.slots.get(slotKey(s));
   }
 
+  /** True when the cell presents solid walls (an enclosed volume). */
+  isSolidCell(c: CellCoord): boolean {
+    return this.isSolid(c);
+  }
+
   all(): IterableIterator<SlotResolution> {
     return this.slots.values();
   }

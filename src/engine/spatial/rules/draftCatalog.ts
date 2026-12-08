@@ -46,7 +46,7 @@ const styles: StyleSpec[] = [
       railing: b("birch_fence"),
       base: b("stone"),
     },
-    { roof: "flat", corner: "post", floorBand: true, windowRhythm: "every", base: "plinth", eave: "flush" }
+    { roof: "gable", corner: "post", floorBand: true, windowRhythm: "every", base: "plinth", eave: "flush" }
   ),
 ];
 

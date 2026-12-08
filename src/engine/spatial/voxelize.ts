@@ -8,6 +8,7 @@
 import type { VoxelGridBuilderLike } from "@/engine/core/types";
 import { DEFAULT_METRICS, LatticeMetrics, SlotCoord, facesAround, slotAxis, slotVoxelBox } from "@/engine/spatial/lattice";
 import { hashSlot } from "@/engine/spatial/hash";
+import { solveRoofs, voxelizeRoofs } from "@/engine/spatial/roofs";
 import type { SpatialResolver } from "@/engine/spatial/resolver";
 import type {
   CornerForm,
@@ -33,10 +34,14 @@ interface Ctx {
 }
 
 function pick(ctx: Ctx, role: MaterialRole): string {
-  const list = ctx.style.materials[role];
+  return pickMaterial(ctx.style, role, ctx.slot);
+}
+
+function pickMaterial(style: StyleSpec, role: MaterialRole, at: SlotCoord): string {
+  const list = style.materials[role];
   if (list.length === 1) return list[0].block;
   const total = list.reduce((n, w) => n + (w.weight ?? 1), 0);
-  let r = (hashSlot(ctx.slot, role.length) / 2 ** 32) * total;
+  let r = (hashSlot(at, role.length) / 2 ** 32) * total;
   for (const w of list) {
     r -= w.weight ?? 1;
     if (r < 0) return w.block;
@@ -156,6 +161,9 @@ export function voxelizeSpatial(
 ): void {
   const metrics = opts.metrics ?? DEFAULT_METRICS;
   for (const r of resolver.all()) voxelizeSlot(r, { out, resolver }, rules, opts.defaultStyle, metrics);
+  // Roof volumes occupy the air above roof faces, after all slots are written.
+  const regions = solveRoofs(resolver, rules, { defaultStyle: opts.defaultStyle, metrics, isSolidAt: (c) => resolver.isSolidCell(c) });
+  voxelizeRoofs(regions, rules, out, (styleId, role, x, y, z) => pickMaterial(rules.styles[styleId], role, { lx: x, ly: y, lz: z }));
 }
 
 /** Problems that would stop a style from rendering every structural state. */

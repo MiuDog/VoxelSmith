@@ -324,3 +324,45 @@ describe("voxelize (white box)", () => {
     for (const s of Object.values(DRAFT_CATALOG.styles)) expect(checkStyleCompleteness(s)).toEqual([]);
   });
 });
+
+describe("roofs", () => {
+  async function regions(cells: Array<[number, number, number, string]>, roof: "gable" | "hip" | "mansard" | "flat") {
+    const { DRAFT_CATALOG, solveRoofs } = await import("@/engine/spatial");
+    const RS = { ...DRAFT_CATALOG, styles: { neutral: { ...DRAFT_CATALOG.styles.neutral, grammar: { ...DRAFT_CATALOG.styles.neutral.grammar, roof } } } };
+    const m = new SpatialModel({ ruleSetId: RS.id, defaultStyle: "neutral" });
+    for (const [cx, cy, cz, structure] of cells) m.setCell({ cx, cy, cz }, { structure });
+    const r = new SpatialResolver(m, RS);
+    r.resolveAll();
+    return solveRoofs(r, RS, { defaultStyle: "neutral", isSolidAt: (c) => r.isSolidCell(c) });
+  }
+  const peak = (h: Map<string, number>) => Math.max(...h.values());
+
+  it("gives a single room a gable with eaves at 0 and a ridge of 3", async () => {
+    const [g] = await regions([[0, 0, 0, "building"]], "gable");
+    expect(g.baseY).toBe(6);
+    expect(g.heights.get("3,0")).toBe(0);
+    expect(peak(g.heights)).toBe(3);
+    expect(g.gableEnds.size).toBeGreaterThan(0);
+  });
+
+  it("caps tall roofs at one storey and halves mansards", async () => {
+    const wide: Array<[number, number, number, string]> = [];
+    for (let x = 0; x < 3; x++) for (let z = 0; z < 3; z++) wide.push([x, 0, z, "building"]);
+    expect(peak((await regions(wide, "hip"))[0].heights)).toBe(5);
+    expect(peak((await regions(wide, "mansard"))[0].heights)).toBe(2);
+    expect(await regions(wide, "flat")).toEqual([]);
+  });
+
+  it("never puts an eave against a higher wall", async () => {
+    const [lean] = await regions([[0, 0, 0, "building"], [1, 0, 0, "building"], [1, 1, 0, "building"]], "gable");
+    const [shed] = await regions([[0, 0, 0, "building"], [0, 0, 1, "building"], [0, 0, 2, "building"], [1, 0, 0, "building"], [1, 0, 1, "building"], [1, 0, 2, "building"], [1, 1, 0, "building"], [1, 1, 1, "building"], [1, 1, 2, "building"]], "gable");
+    // A long narrow roof along a wall becomes a lean-to: lowest at the free eave, highest at the wall.
+    expect(shed.heights.get("0,9")).toBe(0);
+    expect(shed.heights.get("5,9")).toBe(5);
+    expect(lean.cells).toHaveLength(1); // only the lower cell's top is roof
+    // Lean-to: no eave on the wall side, highest next to the wall, wall plane left alone.
+    expect(lean.heights.get("5,3")).toBe(5);
+    expect(lean.heights.get("0,3")).toBe(0);
+    expect(lean.heights.has("6,3")).toBe(false);
+  });
+});
