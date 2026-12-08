@@ -3,6 +3,7 @@
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { useEditorStore } from "@/features/editor/store/editorStore";
+import { isSpatialDocument, SPATIAL_STYLES } from "@/engine";
 
 function cellCount(): number {
   return Object.keys(useEditorStore.getState().doc.cells).length;
@@ -138,5 +139,20 @@ describe("editor store", () => {
     useEditorStore.getState().selectColumns([{ cx: 0, cz: 0 }], false);
     useEditorStore.getState().nudgeSelectedCells(0, 0, 2);
     expect(Object.keys(useEditorStore.getState().doc.cells).sort()).toEqual(["0,0,2", "0,1,2", "3,0,0"]);
+  });
+
+  it("sets the style for the whole project (spatial documents use SPATIAL_STYLES)", () => {
+    const s = useEditorStore.getState();
+    expect(isSpatialDocument(s.doc)).toBe(true);
+    s.setSelectedStructure("building");
+    s.handleBlockClick({ cx: 0, cy: 0, cz: 0 });
+    const target = SPATIAL_STYLES[SPATIAL_STYLES.length - 1].id;
+
+    useEditorStore.getState().setProjectStyle(target);
+    expect(useEditorStore.getState().doc.styleId).toBe(target);
+    expect(useEditorStore.getState().doc.styleOverrides).toBeUndefined();
+
+    useEditorStore.getState().undo();
+    expect(useEditorStore.getState().doc.styleId).not.toBe(target);
   });
 });

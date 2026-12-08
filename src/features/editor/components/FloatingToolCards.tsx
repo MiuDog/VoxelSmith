@@ -61,13 +61,12 @@ interface ToolOptionsCardProps {
   clusterOptions: ClusterGeneratorOptions;
   onChangeClusterOptions: (patch: Partial<ClusterGeneratorOptions>) => void;
   onRunClusterGenerator: () => void;
-  onClearStyleOverrides: () => void;
   onRestoreAllFaces: () => void;
 }
 
 /**
  * Options for the active tool, shown only when the tool has something to
- * set: cluster generator parameters, or undoing paint / face erasing in bulk.
+ * set: cluster generator parameters, or restoring erased faces in bulk.
  */
 export function ToolOptionsCard({
   doc,
@@ -75,7 +74,6 @@ export function ToolOptionsCard({
   clusterOptions,
   onChangeClusterOptions,
   onRunClusterGenerator,
-  onClearStyleOverrides,
   onRestoreAllFaces,
 }: ToolOptionsCardProps) {
   if (activeOperation === "generate_cluster") {
@@ -140,20 +138,6 @@ export function ToolOptionsCard({
         </button>
         <p className="text-[10px] text-[#6b7280]">或在地圖上點一下，以該處為中心生成。</p>
       </div>
-    );
-  }
-
-  if (activeOperation === "paint_style") {
-    const overrideCount = Object.keys(doc.styleOverrides ?? {}).length;
-    if (overrideCount === 0) return null;
-    return (
-      <button
-        type="button"
-        onClick={onClearStyleOverrides}
-        className="vs-glass pointer-events-auto flex items-center gap-1.5 px-3 py-2 text-[11px] font-semibold hover:bg-white cursor-pointer"
-      >
-        <RotateCcw className="h-3.5 w-3.5" /> 清除局部粉刷（{overrideCount}）
-      </button>
     );
   }
 

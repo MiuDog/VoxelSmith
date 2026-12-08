@@ -1,5 +1,5 @@
 /** Style brush painting. */
-import { getStylePack } from "@/engine";
+import { getStylePack, isSpatialDocument } from "@/engine";
 import { createDispatchSolve, runtime } from "./runtime";
 import type { EditorSliceCreator, StyleSlice } from "./types";
 
@@ -30,6 +30,26 @@ export const createStyleSlice: EditorSliceCreator<StyleSlice> = (set, get) => {
       const res = runtime.commandBus.setStyleOverride(key, entry, clearFacesForCell);
       if (!res.changed) return;
       dispatchSolve(res.doc);
+    },
+
+    setProjectStyle: (styleId) => {
+      if (!runtime.commandBus) return;
+      const doc = get().doc;
+      if (isSpatialDocument(doc)) {
+        // Spatial documents take any style id from SPATIAL_STYLES; no palette.
+        if (doc.styleId === styleId && !doc.styleOverrides) return;
+        dispatchSolve(runtime.commandBus.updateMeta({ styleId, styleOverrides: undefined }));
+        return;
+      }
+      const pack = styleId === "none" ? null : getStylePack(styleId);
+      const paletteId = pack ? pack.palettes[0]?.id : undefined;
+      if (doc.styleId === styleId && doc.paletteId === paletteId && !doc.styleOverrides) return;
+      const next = runtime.commandBus.updateMeta({
+        styleId: pack ? pack.id : "none",
+        paletteId,
+        styleOverrides: undefined,
+      });
+      dispatchSolve(next);
     },
 
     applyStyleBrushToAll: () => {

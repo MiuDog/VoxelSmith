@@ -114,6 +114,8 @@ export interface StyleSlice {
   setStyleBrush: (patch: Partial<StyleBrushSettings>) => void;
   handleStyleBrushStroke: (target: { cellKey: string; face: SemanticFace }) => void;
   applyStyleBrushToAll: () => void;
+  /** Project-wide style (like season): restyles every building, clears per-cell overrides. */
+  setProjectStyle: (styleId: string) => void;
 }
 
 export interface ViewSlice {

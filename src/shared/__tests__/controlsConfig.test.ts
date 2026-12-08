@@ -16,17 +16,15 @@ describe("viewport controls presets", () => {
 });
 
 describe("tool key bindings", () => {
-  it("binds the tools to 1-7 in rail order and leaves the camera keys free", () => {
+  it("binds the tools to 1-5 in rail order and leaves the camera keys free", () => {
     const kb = DEFAULT_CONTROLS_CONFIG.keyBindings;
-    expect([
-      kb.op_place,
-      kb.op_erase_block,
-      kb.op_select,
-      kb.op_paint_style,
-      kb.op_paint_bucket,
-      kb.op_cluster,
-      kb.op_erase_face,
-    ]).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    expect([kb.op_place, kb.op_erase_block, kb.op_select, kb.op_cluster, kb.op_erase_face]).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+    ]);
     const bound = Object.values(kb).map((k) => k.toLowerCase());
     for (const reserved of ["w", "a", "s", "d", "q", "e", " ", "shift"]) {
       expect(bound).not.toContain(reserved);
@@ -73,7 +71,6 @@ describe("sensitivity settings", () => {
     );
     expect(cfg.lookSensitivity).toBe(1.8);
     expect(cfg.zoomSensitivity).toBe(0.5);
-    expect(cfg.keyBindings.op_paint_bucket).toBe("5");
-    expect(cfg.keyBindings.op_cluster).toBe("6");
+    expect(cfg.keyBindings.op_cluster).toBe("4");
   });
 });
