@@ -209,6 +209,7 @@ register(makeFull("minecraft:white_concrete", "white_concrete"));
 register(makeFull("minecraft:white_concrete_powder", "white_concrete_powder"));
 register(makeFull("minecraft:light_gray_concrete", "light_gray_concrete"));
 register(makeFull("minecraft:gray_concrete", "gray_concrete"));
+register(makeFull("minecraft:lime_concrete", "lime_concrete"));
 register(makeFull("minecraft:smooth_stone", "smooth_stone"));
 register(makeFull("minecraft:calcite", "calcite"));
 

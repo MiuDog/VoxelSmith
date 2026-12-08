@@ -16,6 +16,7 @@ const ATLAS_TO_MC_TEXTURE: Record<string, string> = {
   white_concrete_powder: "white_concrete_powder",
   light_gray_concrete: "light_gray_concrete",
   gray_concrete: "gray_concrete",
+  lime_concrete: "lime_concrete",
   smooth_stone: "smooth_stone",
   calcite: "calcite",
   deepslate_bricks: "deepslate_bricks",

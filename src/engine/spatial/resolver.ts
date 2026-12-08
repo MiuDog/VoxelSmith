@@ -30,6 +30,7 @@ import {
 import { cornerFormOf, cornerMask, edgeClassOf, edgeFormOf, edgeMask, junctionClassOf, junctionFormOf } from "./classify";
 import { SOCKET_PRIORITY, horizontalFaceForm, verticalFaceForm, worldSockets } from "./rules/sockets";
 import { hashSlot } from "./hash";
+import { CellFormQuery, cellFormOf, deckRunsThrough } from "./cellForms";
 import type { SpatialModel } from "./spatialModel";
 import type {
   CenterResolution,
@@ -53,6 +54,12 @@ export class SpatialResolver {
     private model: SpatialModel,
     private rules: RuleSet
   ) {}
+
+  /** Neighbour queries used by cell-form classification (and by massing styles). */
+  readonly formQuery: CellFormQuery = {
+    occupied: (c) => !!this.archetypeOf(c),
+    sockets: (c) => this.socketsOf(c),
+  };
 
   get(s: SlotCoord): SlotResolution | undefined {
     return this.slots.get(slotKey(s));
@@ -82,7 +89,11 @@ export class SpatialResolver {
   update(): SlotCoord[] {
     const dirty = this.model.takeDirty();
     const region = new Map<SlotKey, SlotCoord>();
-    for (const c of dirty.cells) for (const n of neighbourhood(c)) addSlots(region, n);
+    for (const c of dirty.cells) {
+      for (const n of neighbourhood(c)) addSlots(region, n);
+      // A deck's bridge status depends on whole straight runs, not only on its neighbours.
+      for (const d of deckRunsThrough(this.formQuery, c)) region.set(slotKey(centerOf(d)), centerOf(d));
+    }
     for (const k of region.keys()) this.slots.delete(k);
     this.resolveRegion(region);
     const seeds: CellCoord[] = [];
@@ -160,6 +171,7 @@ export class SpatialResolver {
         structure: spec.structure,
         style: this.styleOf(c),
         sockets: this.socketsOf(c),
+        ...cellFormOf(this.formQuery, c),
       };
       return res;
     }

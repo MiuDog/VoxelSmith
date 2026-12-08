@@ -19,6 +19,7 @@
 import type { VoxelGridBuilderLike } from "@/engine/core/types";
 import { CellCoord, DEFAULT_METRICS, LatticeMetrics, cellKeyOf, cellNeighbor, faceOf } from "@/engine/spatial/lattice";
 import type { SpatialResolver } from "@/engine/spatial/resolver";
+import { isMassingRenderer } from "@/engine/spatial/types";
 import type { RuleSet, StyleGrammar } from "@/engine/spatial/types";
 
 export interface RoofRegion {
@@ -72,7 +73,7 @@ export function solveRoofs(
         stack.push(n);
       }
     }
-    if (!style || style.grammar.roof === "flat") continue;
+    if (!style || style.grammar.roof === "flat" || isMassingRenderer(style.render)) continue;
     regions.push(buildRegion(cells, start.style, style.grammar.roof, m, opts.isSolidAt, resolver));
   }
   return regions;

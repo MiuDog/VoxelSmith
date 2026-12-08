@@ -84,6 +84,8 @@ export interface Archetype {
   label: string;
   sockets: SocketSpec;
   rules: ArchetypeRules;
+  /** Kept so saved cells still resolve, but not offered as a brush. */
+  hidden?: boolean;
 }
 
 /** Material slots that a style fills. Generators ask for a role, never a block id. */
@@ -125,8 +127,44 @@ export interface StyleSpec {
   label: string;
   materials: Record<MaterialRole, WeightedBlock[]>;
   grammar: StyleGrammar;
-  render: StyleRenderer;
+  /** Detailed styles draw every slot; massing styles draw one solid shape per cell form. */
+  render: StyleRenderer | MassingRenderer;
 }
+
+/**
+ * Massing presentation ("純模型"): each cell becomes one plain, solid-coloured shape in the
+ * proportions of its cell form (box for a room, slab for a deck, posts + top for a cover).
+ * Used first to check that adjacency picks the right form, before any detail is drawn.
+ * Must give a recipe for every cell form.
+ */
+export interface MassingRenderer {
+  kind: "massing";
+  cell: Record<CellForm, CellRecipe>;
+}
+
+export function isMassingRenderer(r: StyleRenderer | MassingRenderer): r is MassingRenderer {
+  return (r as MassingRenderer).kind === "massing";
+}
+
+/** What a cell recipe may do. Unlike slot recipes, writes are not clipped to a box. */
+export interface CellRecipeContext {
+  style: StyleSpec;
+  cell: { cx: number; cy: number; cz: number };
+  /** Whole cell, boundary planes included: [c*stride, c*stride + stride] on each axis. */
+  box: { min: [number, number, number]; max: [number, number, number] };
+  stride: { xz: number; y: number };
+  pick(role: MaterialRole): string;
+  fill(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, role: MaterialRole): void;
+  /** Horizontal directions whose neighbour is an enclosed volume. */
+  wallSides: Dir[];
+  /** Empty storeys straight below this cell before ground or another structure (0 = supported). */
+  dropBelow: number;
+  /** True when the cell right below has a solid top or walls (so this cell sits on a roof). */
+  onMass: boolean;
+  resolve(s: SlotCoord): SlotResolution | undefined;
+}
+
+export type CellRecipe = (ctx: CellRecipeContext, r: CenterResolution) => void;
 
 /** What a recipe may do. Writes are clipped to the slot's own voxel box. */
 export interface RecipeContext {
@@ -162,6 +200,8 @@ export interface StyleRenderer {
 export interface RuleSet {
   id: string;
   archetypes: Record<string, Archetype>;
+  /** Retired archetype ids → the archetype that replaces them when a document is loaded. */
+  aliases?: Record<string, string>;
   styles: Record<string, StyleSpec>;
 }
 
@@ -234,11 +274,51 @@ export type JunctionForm =
   | "atrium" // enclosed and covered
   | "cove"; // pocket open on one side
 
+/**
+ * What a cell becomes from its own structure family plus its neighbours (VoxelDreamer's
+ * core idea: one brush, several results). Picked in `cellForms.ts`.
+ *
+ *  volume family (building)
+ *   room          – on the ground or on another structure
+ *   jetty         – nothing below, hangs off a neighbouring room (cantilever / overhang)
+ *   stilted_room  – nothing below and no room beside it: carried on posts to the ground
+ *  deck family (porch)
+ *   porch         – on the ground beside a wall: covered porch
+ *   platform      – on the ground, no wall beside it: open platform
+ *   terrace       – on top of a room or cover: roof terrace with railing
+ *   balcony       – nothing below, beside a wall: cantilevered balcony with railing
+ *   bridge        – nothing below, a run of decks with a room at both ends: skybridge
+ *   stilted_deck  – nothing below, away from walls: deck on posts to the ground
+ *  cover family (canopy)
+ *   awning        – against one wall: sloped awning
+ *   covered_walk  – between two facing walls: flat roof over the gap
+ *   stall         – free standing: posts + flat top (market stall)
+ *  stair
+ */
+export type CellForm =
+  | "room"
+  | "jetty"
+  | "stilted_room"
+  | "porch"
+  | "platform"
+  | "terrace"
+  | "balcony"
+  | "bridge"
+  | "stilted_deck"
+  | "awning"
+  | "covered_walk"
+  | "stall"
+  | "stair";
+
+export type StructureFamily = "volume" | "deck" | "cover" | "stair";
+
 export interface CenterResolution {
   kind: "center";
   slot: SlotCoord;
   structure: string;
   style: string;
+  family: StructureFamily;
+  form: CellForm;
   /** Sockets after rotation, by world direction. */
   sockets: Record<Dir, Socket>;
 }

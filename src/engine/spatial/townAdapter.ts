@@ -21,10 +21,16 @@ export const SPATIAL_RULESET_ID = DRAFT_CATALOG.id;
 export const SPATIAL_DEFAULT_STYLE = "neutral";
 
 /** Brushes the editor offers for spatial documents, in display order. */
-export const SPATIAL_BRUSHES: Array<{ id: string; label: string }> = Object.values(DRAFT_CATALOG.archetypes).map((a) => ({
-  id: a.id,
-  label: a.label,
-}));
+export const SPATIAL_BRUSHES: Array<{ id: string; label: string }> = Object.values(DRAFT_CATALOG.archetypes)
+  .filter((a) => !a.hidden)
+  .map((a) => ({ id: a.id, label: a.label }));
+
+/** Archetype id for a stored type, following retired ids to their replacement. */
+export function archetypeIdOf(type: string, rules: RuleSet = SPATIAL_RULESET): string | undefined {
+  if (rules.archetypes[type]) return type;
+  const alias = rules.aliases?.[type];
+  return alias && rules.archetypes[alias] ? alias : undefined;
+}
 
 export function isSpatialDocument(doc: Pick<TownDocument, "ruleSetId">): boolean {
   return doc.ruleSetId === SPATIAL_RULESET_ID;
@@ -52,11 +58,12 @@ export function metricsForDocument(doc: TownDocument): LatticeMetrics {
 export function spatialModelFromDocument(doc: TownDocument, rules: RuleSet = SPATIAL_RULESET): SpatialModel {
   const model = new SpatialModel({ metrics: metricsForDocument(doc), ruleSetId: rules.id, defaultStyle: documentStyleId(doc, rules) });
   for (const cell of Object.values(doc.cells)) {
-    if (!rules.archetypes[cell.type]) continue;
+    const structure = archetypeIdOf(cell.type, rules);
+    if (!structure) continue;
     const style = cell.styleOverride?.styleId;
     model.setCell(
       { cx: cell.cx, cy: cell.cy, cz: cell.cz },
-      { structure: cell.type, rotation: rotationOf(cell), variant: cell.variantSeed, ...(style && rules.styles[style] ? { style } : {}) }
+      { structure, rotation: rotationOf(cell), variant: cell.variantSeed, ...(style && rules.styles[style] ? { style } : {}) }
     );
   }
   model.takeDirty();
@@ -81,10 +88,11 @@ export function validateSpatialPlacement(
   type: string,
   rules: RuleSet = SPATIAL_RULESET
 ): { valid: boolean; reasons: string[] } {
-  if (!rules.archetypes[type]) return { valid: false, reasons: [`「${type}」不是目前規則集的結構類型`] };
+  const structure = archetypeIdOf(type, rules);
+  if (!structure) return { valid: false, reasons: [`「${type}」不是目前規則集的結構類型`] };
   if (cy < 0) return { valid: false, reasons: ["不能放在地面以下"] };
   const model = spatialModelFromDocument(doc, rules);
-  model.setCell({ cx, cy, cz }, { structure: type });
+  model.setCell({ cx, cy, cz }, { structure });
   const here = centerOf({ cx, cy, cz });
   const reasons = validateSpatial(model, rules)
     .filter((v: RuleViolation) => v.severity === "error" && v.rule !== "grounded")

@@ -76,3 +76,24 @@
 1. 白模已完成體素化（`voxelize.ts`）與斜屋頂；樓梯依負責人指示暫緩。
 2. 之後逐一新增風格；每個風格必須通過 `checkStyleCompleteness`。
 3. 範例城鎮改用新原型重做；舊生成器在確認不再需要後移除。
+
+## Cell forms and the massing model (2026-12-08)
+
+The catalogue is narrowed to the three core brushes shown in VoxelDreamer's reels:
+building, porch and canopy (the stair stays defined but hidden). Retired ids from the
+first draft (`tower`, `walkway`, `courtyard`, `colonnade`) are read through
+`RuleSet.aliases`, so saved documents still open.
+
+Each cell resolves to a **cell form** from its family and its neighbours
+(`src/engine/spatial/cellForms.ts`). "Nothing below" is where families differ:
+
+| Brush    | On the ground                | On a roof | Nothing below                                                        |
+| -------- | ---------------------------- | --------- | -------------------------------------------------------------------- |
+| building | room                         | room      | jetty (beside a room) / stilted_room (on posts)                      |
+| porch    | porch (beside a wall) / platform | terrace | bridge (run with rooms at both ends) / balcony (beside a wall) / stilted_deck |
+| canopy   | awning (one wall) / covered_walk (two facing walls) / stall (free) | same | – (needs support) |
+
+The default style `neutral` (純模型) is a **massing renderer**
+(`src/engine/spatial/massing.ts`): one plain solid shape per cell form (box, slab, slab
+on posts, posts + top, sloped awning), no roofs or detail. It is the primary way to check
+the adjacency algorithm. The slot-by-slot white box lives on as style `draft-detail`.
