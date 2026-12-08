@@ -1,14 +1,14 @@
 import { gunzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { formatBlockStateKey } from "@/engine/blocks/blockRegistry";
-import { exportGlb } from "@/engine/exporters/glbExporter";
-import { exportLitematic } from "@/engine/exporters/litematicExporter";
-import { exportMcStructure } from "@/engine/exporters/mcstructureExporter";
-import { NbtTagType, readNbt } from "@/engine/exporters/nbtWriter";
-import { exportSchem } from "@/engine/exporters/schemExporter";
-import { exportStructureNbt } from "@/engine/exporters/structureNbtExporter";
+import { exportGlb } from "@/engine/formats/exporters/glbExporter";
+import { exportLitematic } from "@/engine/formats/exporters/litematicExporter";
+import { exportMcStructure } from "@/engine/formats/exporters/mcstructureExporter";
+import { NbtTagType, readNbt } from "@/engine/formats/nbt/nbtWriter";
+import { exportSchem } from "@/engine/formats/exporters/schemExporter";
+import { exportStructureNbt } from "@/engine/formats/exporters/structureNbtExporter";
 import { getExamplePreset } from "@/engine/presets/exampleTowns";
-import { solveTown } from "@/engine/solver/solveTown";
+import { solveTown } from "@/engine/pipeline/solveTown";
 import { ExporterContext } from "@/engine/core/types";
 
 function decodeVarInts(bytes: Uint8Array, expectedCount: number): number[] {

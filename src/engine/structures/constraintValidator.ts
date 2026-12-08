@@ -1,4 +1,4 @@
-import { cellKey } from "@/engine/macro/macroGrid";
+import { cellKey } from "@/engine/core/grid";
 import { MacroCell, StructureCategory, TownDocument } from "@/engine/core/types";
 import { getStructureDefinition } from "./structureRegistry";
 

@@ -1,4 +1,4 @@
-import { hashCoords } from "@/engine/rng";
+import { hashCoords } from "@/engine/core/rng";
 import { ProceduralAtlasData } from "@/engine/core/types";
 
 export interface AtlasProvider {

@@ -15,7 +15,7 @@ import {
   Redo2,
   Undo2,
 } from "lucide-react";
-import { listExporters } from "@/engine/exporters/exporterRegistry";
+import { listExporters } from "@/engine/formats/exporters/exporterRegistry";
 import { MinecraftVersion, SUPPORTED_MC_VERSIONS } from "@/engine/core/types";
 import { CameraNavMode, CameraProjection, ViewportShading } from "@/shared/types/editor";
 import { ResourcePackStatus, SaveStatus } from "@/store/editorStore";

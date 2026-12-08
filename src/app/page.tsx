@@ -18,7 +18,7 @@ import { getBlocksForVersion } from "@/engine/blocks/blockRegistry";
 import {
   exportTownProjectJson,
   importFileToTownDocument,
-} from "@/engine/importers/fileImporter";
+} from "@/engine/formats/importers/fileImporter";
 import { EXAMPLE_PRESETS } from "@/engine/presets/exampleTowns";
 import { MinecraftVersion, SUPPORTED_MC_VERSIONS, TownDocument } from "@/engine/core/types";
 

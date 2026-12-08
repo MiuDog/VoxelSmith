@@ -1,4 +1,4 @@
-import { hashCoords } from "@/engine/rng";
+import { hashCoords } from "@/engine/core/rng";
 import { TerrainBrushSettings, TerrainConfig, TerrainSurfaceType, VoxelGridBuilderLike } from "@/engine/core/types";
 
 export const DEFAULT_TERRAIN_SIZE = 48;

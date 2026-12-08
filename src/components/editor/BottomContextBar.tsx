@@ -17,7 +17,7 @@ import {
   Trees,
   Umbrella,
 } from "lucide-react";
-import { getStyleArchitectureProfile } from "@/engine/solver/styleAdaptation";
+import { getStyleArchitectureProfile } from "@/engine/styles/styleAdaptation";
 import { listStylePacks } from "@/engine/styles/styleRegistry";
 import { EditorOperation, StyleBrushSettings } from "@/shared/types/editor";
 

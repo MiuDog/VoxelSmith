@@ -23,8 +23,8 @@ import {
   CLUSTER_PRESETS,
   ClusterGeneratorOptions,
   ClusterPresetId,
-} from "@/engine/generator/clusterGenerator";
-import { getGridStrides } from "@/engine/solver/faceResolver";
+} from "@/engine/cluster/clusterGenerator";
+import { getGridStrides } from "@/engine/core/faceResolver";
 import { getStructureDefinition } from "@/engine/structures/structureRegistry";
 import { CoreBrushType, HistoryEntry, LayerVisibility, MinecraftVersion, RoofStyle, SeasonMode, TownDocument } from "@/engine/core/types";
 import { EditorOperation } from "@/shared/types/editor";

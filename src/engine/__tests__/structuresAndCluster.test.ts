@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
-import { parseStructureNbt } from "@/engine/exporters/nbtReader";
-import { exportStructureNbt } from "@/engine/exporters/structureNbtExporter";
+import { parseStructureNbt } from "@/engine/formats/nbt/nbtReader";
+import { exportStructureNbt } from "@/engine/formats/exporters/structureNbtExporter";
 import {
   CLUSTER_PRESETS,
   DEFAULT_CLUSTER_OPTIONS,
   generateBuildingCluster,
-} from "@/engine/generator/clusterGenerator";
-import { createEmptyTownDocument, TownCommandBus } from "@/engine/macro/macroGrid";
-import { meshVoxelGrid } from "@/engine/mesher/voxelMesher";
-import { solveTown } from "@/engine/solver/solveTown";
-import { WORLD_HERITAGE_STRUCTURE_TYPES } from "@/engine/solver/worldHeritageStructures";
+} from "@/engine/cluster/clusterGenerator";
+import { createEmptyTownDocument, TownCommandBus } from "@/engine/document/macroGrid";
+import { meshVoxelGrid } from "@/engine/meshing/voxelMesher";
+import { solveTown } from "@/engine/pipeline/solveTown";
+import { WORLD_HERITAGE_STRUCTURE_TYPES } from "@/engine/generators/worldHeritageStructures";
 import { validatePlacement } from "@/engine/structures/constraintValidator";
 import {
   exportStructureAsPackBundle,

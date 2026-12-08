@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { cellKey } from "@/engine/macro/macroGrid";
-import { getGridStrides } from "@/engine/solver/faceResolver";
+import { cellKey } from "@/engine/core/grid";
+import { getGridStrides } from "@/engine/core/faceResolver";
 import { validatePlacement } from "@/engine/structures/constraintValidator";
 import { CoreBrushType, Facing, GridConfig, MacroCell, SemanticFace, StairNode, StructureDefinition, StylePaintScope, TownDocument } from "@/engine/core/types";
 import { EditorOperation, ToolType } from "@/shared/types/editor";

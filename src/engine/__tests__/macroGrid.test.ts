@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  analyzeMacroGrid,
-  cellKey,
-  createEmptyTownDocument,
-  TownCommandBus,
-} from "@/engine/macro/macroGrid";
+import { analyzeMacroGrid, createEmptyTownDocument, TownCommandBus } from "@/engine/document/macroGrid";
+import { cellKey } from "@/engine/core/grid";
 
 describe("MacroGrid & TownCommandBus", () => {
   it("maps connected building components, porch roles (ground, balcony, skybridge), and valid stair nodes", () => {

@@ -1,14 +1,15 @@
 import { create } from "zustand";
 import { localStorageCustomPackStorage } from "@/platform/persistence/customPackStorage";
 import { defaultTownRepository } from "@/platform/persistence/townRepository";
-import { runExporter } from "@/engine/exporters/exporterRegistry";
+import { runExporter } from "@/engine/formats/exporters/exporterRegistry";
 import {
   ClusterGeneratorOptions,
   DEFAULT_CLUSTER_OPTIONS,
   generateBuildingCluster,
-} from "@/engine/generator/clusterGenerator";
-import { exportTownProjectJson } from "@/engine/importers/fileImporter";
-import { cellKey, createEmptyTownDocument, parseCellKey, TownCommandBus } from "@/engine/macro/macroGrid";
+} from "@/engine/cluster/clusterGenerator";
+import { exportTownProjectJson } from "@/engine/formats/importers/fileImporter";
+import { createEmptyTownDocument, TownCommandBus } from "@/engine/document/macroGrid";
+import { cellKey, parseCellKey } from "@/engine/core/grid";
 import { getExamplePreset } from "@/engine/presets/exampleTowns";
 import {
   ControlsConfig,
@@ -16,7 +17,7 @@ import {
   loadControlsConfig,
   saveControlsConfig,
 } from "@/shared/settings/controlsConfig";
-import { solveTown } from "@/engine/solver/solveTown";
+import { solveTown } from "@/engine/pipeline/solveTown";
 import { validatePlacement } from "@/engine/structures/constraintValidator";
 import {
   exportStructureAsPackBundle,

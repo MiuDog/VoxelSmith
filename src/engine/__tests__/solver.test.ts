@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { resolveBlockForVersion } from "@/engine/blocks/blockRegistry";
-import { createEmptyTownDocument, TownCommandBus } from "@/engine/macro/macroGrid";
+import { createEmptyTownDocument, TownCommandBus } from "@/engine/document/macroGrid";
 import { EXAMPLE_PRESETS } from "@/engine/presets/exampleTowns";
-import { solveTown } from "@/engine/solver/solveTown";
-import { getVoxelAt } from "@/engine/voxelGridBuilder";
+import { solveTown } from "@/engine/pipeline/solveTown";
+import { getVoxelAt } from "@/engine/voxel/voxelGridBuilder";
 
 function countNonAir(grid: ReturnType<typeof solveTown>["grid"]): number {
   let count = 0;

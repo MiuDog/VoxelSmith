@@ -2,9 +2,9 @@
 
 import React, { useEffect, useRef } from "react";
 import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
-import { bakeVoxelLighting } from "@/engine/baker/voxelRaytraceBaker";
-import { meshVoxelGrid } from "@/engine/mesher/voxelMesher";
-import { solveTown } from "@/engine/solver/solveTown";
+import { bakeVoxelLighting } from "@/engine/lighting/voxelRaytraceBaker";
+import { meshVoxelGrid } from "@/engine/meshing/voxelMesher";
+import { solveTown } from "@/engine/pipeline/solveTown";
 import { TownDocument } from "@/engine/core/types";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
 

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { exportLitematic } from "@/engine/exporters/litematicExporter";
-import { exportSchem } from "@/engine/exporters/schemExporter";
-import { exportStructureNbt } from "@/engine/exporters/structureNbtExporter";
+import { exportLitematic } from "@/engine/formats/exporters/litematicExporter";
+import { exportSchem } from "@/engine/formats/exporters/schemExporter";
+import { exportStructureNbt } from "@/engine/formats/exporters/structureNbtExporter";
 import {
   exportTownProjectJson,
   importFileToTownDocument,
-} from "@/engine/importers/fileImporter";
+} from "@/engine/formats/importers/fileImporter";
 import { getExamplePreset } from "@/engine/presets/exampleTowns";
-import { solveTown } from "@/engine/solver/solveTown";
+import { solveTown } from "@/engine/pipeline/solveTown";
 import { ExporterContext } from "@/engine/core/types";
 
 function countNonAir(grid: ReturnType<typeof solveTown>["grid"]): number {

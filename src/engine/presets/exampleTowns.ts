@@ -1,5 +1,5 @@
-import { cellKey } from "@/engine/macro/macroGrid";
-import { hashCoords } from "@/engine/rng";
+import { cellKey } from "@/engine/core/grid";
+import { hashCoords } from "@/engine/core/rng";
 import { MacroCell, TownDocument } from "@/engine/core/types";
 
 export interface ExamplePresetMeta {
