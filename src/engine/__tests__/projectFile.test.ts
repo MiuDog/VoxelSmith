@@ -92,12 +92,12 @@ describe("VoxelSmith project file (.voxelsmith)", () => {
     expect(parsed.sourceVersion).toBe(1);
     expect(parsed.migrated).toBe(true);
     expect(parsed.document.ruleSetId).toBe(SPATIAL_RULESET_ID);
-    expect(parsed.document.styleId).toBe("none");
+    expect(parsed.document.styleId).toBe("medieval"); // the spatial model has a medieval style now
     expect(parsed.document.cells).toEqual({
       "0,0,0": { cx: 0, cy: 0, cz: 0, type: "building", variantSeed: 3, facing: "east" },
       "1,0,0": { cx: 1, cy: 0, cz: 0, type: "porch", variantSeed: 1 },
     });
-    expect(parsed.warnings).toHaveLength(3);
+    expect(parsed.warnings).toHaveLength(2);
     expect(parsed.warnings.join("\n")).toContain("floating_island ×1");
     // Saving and reopening the migrated document is lossless.
     const again = parseProjectFile(serializeProjectFile(parsed.document));

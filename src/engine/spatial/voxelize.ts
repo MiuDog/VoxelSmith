@@ -8,17 +8,31 @@
  * for new styles.
  */
 import type { VoxelGridBuilderLike } from "@/engine/core/types";
-import { DEFAULT_METRICS, LatticeMetrics, SlotCoord, cellOfCenter, facesAround, slotAxis, slotVoxelBox } from "@/engine/spatial/lattice";
+import {
+  CellCoord,
+  DEFAULT_METRICS,
+  LatticeMetrics,
+  SlotCoord,
+  cellNeighbor,
+  cellOfCenter,
+  facesAround,
+  incidentCells,
+  slotAxis,
+  slotVoxelBox,
+} from "@/engine/spatial/lattice";
+import { buildBuildings, type BuildingMap } from "@/engine/spatial/buildings";
 import { hashSlot } from "@/engine/spatial/hash";
 import { solveRoofs, voxelizeRoofs } from "@/engine/spatial/roofs";
 import type { SpatialResolver } from "@/engine/spatial/resolver";
-import { dropBelow, onMass, wallSides } from "@/engine/spatial/cellForms";
+import { dropBelow, familyOf, onMass, wallSides } from "@/engine/spatial/cellForms";
 import { MASSING_FORMS } from "@/engine/spatial/massing";
 import { isMassingRenderer } from "@/engine/spatial/types";
 import type {
   CellRecipeContext,
   CenterResolution,
+  JunctionResolution,
   MaterialRole,
+  StoreyBand,
   RecipeContext,
   RuleSet,
   SlotResolution,
@@ -28,8 +42,9 @@ import type {
 
 export const MATERIAL_ROLES: MaterialRole[] = ["structure", "wall", "wall_upper", "roof", "floor", "trim", "opening", "glass", "railing", "base"];
 
-export function pickMaterial(style: StyleSpec, role: MaterialRole, at: SlotCoord): string {
-  const list = style.materials[role];
+/** Weighted pick for a role, from the building's sub-palette when it lists the role. */
+export function pickMaterial(style: StyleSpec, role: MaterialRole, at: SlotCoord, palette = 0): string {
+  const list = style.palettes?.[palette]?.materials[role] ?? style.materials[role];
   if (list.length === 1) return list[0].block;
   const total = list.reduce((n, w) => n + (w.weight ?? 1), 0);
   let r = (hashSlot(at, role.length) / 2 ** 32) * total;
@@ -40,7 +55,49 @@ export function pickMaterial(style: StyleSpec, role: MaterialRole, at: SlotCoord
   return list[list.length - 1].block;
 }
 
-function makeContext(style: StyleSpec, slot: SlotCoord, out: VoxelGridBuilderLike, resolver: SpatialResolver, metrics: LatticeMetrics): RecipeContext {
+/** What every recipe context needs besides the style and the slot. */
+export interface VoxelizeEnv {
+  out: VoxelGridBuilderLike;
+  resolver: SpatialResolver;
+  /** Building grouping for sub-palettes and seeds; computed when missing. */
+  buildings?: BuildingMap;
+}
+
+function buildingsOf(env: VoxelizeEnv): BuildingMap {
+  if (!env.buildings) {
+    const cells: CellCoord[] = [];
+    for (const r of env.resolver.all()) if (r.kind === "center") cells.push(cellOfCenter(r.slot));
+    env.buildings = buildBuildings(cells, env.resolver.formQuery);
+  }
+  return env.buildings;
+}
+
+/** The cell a slot belongs to: a room if one touches it, else any structure. */
+function owningCell(slot: SlotCoord, resolver: SpatialResolver): CellCoord | undefined {
+  const q = resolver.formQuery;
+  const cells = incidentCells(slot).filter((c) => q.occupied(c));
+  return cells.find((c) => familyOf(q.sockets(c)) === "volume") ?? cells[0];
+}
+
+/** Ground storey of a room column = base, last storey = top, the rest = body. */
+export function storeyBand(c: CellCoord | undefined, resolver: SpatialResolver): StoreyBand {
+  if (!c) return "base";
+  const q = resolver.formQuery;
+  const isRoom = (n: CellCoord) => q.occupied(n) && familyOf(q.sockets(n)) === "volume";
+  if (!isRoom(cellNeighbor(c, "-y"))) return "base";
+  return isRoom(cellNeighbor(c, "+y")) ? "body" : "top";
+}
+
+function paletteOf(style: StyleSpec, c: CellCoord | undefined, env: VoxelizeEnv): { palette: number; seed: number } {
+  if (!c) return { palette: 0, seed: 0 };
+  const b = buildingsOf(env);
+  return { palette: b.palette(c, style.palettes?.length ?? 0, style.id), seed: b.of(c)?.seed ?? 0 };
+}
+
+function makeContext(style: StyleSpec, slot: SlotCoord, env: VoxelizeEnv, metrics: LatticeMetrics): RecipeContext {
+  const { out, resolver } = env;
+  const owner = owningCell(slot, resolver);
+  const { palette, seed } = paletteOf(style, owner, env);
   const box = slotVoxelBox(slot, metrics);
   const inside = (x: number, y: number, z: number) =>
     x >= box.min[0] && x <= box.max[0] && y >= box.min[1] && y <= box.max[1] && z >= box.min[2] && z <= box.max[2];
@@ -48,13 +105,15 @@ function makeContext(style: StyleSpec, slot: SlotCoord, out: VoxelGridBuilderLik
     style,
     slot,
     box,
-    pick: (role) => pickMaterial(style, role, slot),
+    seed,
+    pick: (role) => pickMaterial(style, role, slot, palette),
     fill: (role) => out.fill(box.min[0], box.min[1], box.min[2], box.max[0], box.max[1], box.max[2], ctx.pick(role)),
     set: (x, y, z, block, props) => {
       if (inside(x, y, z)) out.set(x, y, z, block, props);
     },
     faceLocal: (u, v) => (slotAxis(slot) === 0 ? [box.min[0], box.min[1] + v, box.min[2] + u] : [box.min[0] + u, box.min[1] + v, box.min[2]]),
     wallRole: () => (slot.ly <= 1 ? "wall" : "wall_upper"),
+    storey: () => storeyBand(owner, resolver),
     surfaceRole: (fallback) => {
       for (const f of facesAround(slot)) {
         if (slotAxis(f) !== 1) continue;
@@ -144,7 +203,7 @@ export const RENDERED_FORMS = {
 
 export function voxelizeSlot(
   r: SlotResolution,
-  env: { out: VoxelGridBuilderLike; resolver: SpatialResolver },
+  env: VoxelizeEnv,
   rules: RuleSet,
   defaultStyle: string,
   metrics: LatticeMetrics
@@ -153,7 +212,7 @@ export function voxelizeSlot(
   const style = rules.styles[r.style ?? defaultStyle] ?? rules.styles[defaultStyle];
   if (!style || isMassingRenderer(style.render)) return; // massing styles draw whole cells instead
   const render = style.render;
-  const ctx = makeContext(style, r.slot, env.out, env.resolver, metrics);
+  const ctx = makeContext(style, r.slot, env, metrics);
   if (r.kind === "face") render.face[r.form](ctx, r);
   else if (r.kind === "edge") render.edge[r.form](ctx, r);
   else render.corner[r.form](ctx, r);
@@ -166,11 +225,72 @@ export function voxelizeSpatial(
   opts: { defaultStyle: string; metrics?: LatticeMetrics }
 ): void {
   const metrics = opts.metrics ?? DEFAULT_METRICS;
-  voxelizeMassing(resolver, rules, out, opts.defaultStyle, metrics);
-  for (const r of resolver.all()) voxelizeSlot(r, { out, resolver }, rules, opts.defaultStyle, metrics);
+  const env: VoxelizeEnv = { out, resolver };
+  voxelizeMassing(resolver, rules, out, opts.defaultStyle, metrics, env);
+  for (const r of resolver.all()) voxelizeSlot(r, env, rules, opts.defaultStyle, metrics);
+  voxelizeExtras(env, rules, opts.defaultStyle, metrics);
   // Roof volumes occupy the air above roof faces, after all slots are written.
   const regions = solveRoofs(resolver, rules, { defaultStyle: opts.defaultStyle, metrics, isSolidAt: (c) => resolver.isSolidCell(c) });
-  voxelizeRoofs(regions, rules, out, (styleId, role, x, y, z) => pickMaterial(rules.styles[styleId], role, { lx: x, ly: y, lz: z }));
+  voxelizeRoofs(regions, rules, out, (region, role, x, y, z) => {
+    const style = rules.styles[region.styleId];
+    const { palette } = paletteOf(style, region.cells[0], env);
+    return pickMaterial(style, role, { lx: x, ly: y, lz: z }, palette);
+  });
+}
+
+/** Context for a whole-cell recipe (massing shapes, per-form extras, junction extras). */
+function cellContext(style: StyleSpec, cell: CellCoord, env: VoxelizeEnv, metrics: LatticeMetrics, paletteCell: CellCoord | undefined): CellRecipeContext {
+  const { out, resolver } = env;
+  const q = resolver.formQuery;
+  const { palette, seed } = paletteOf(style, paletteCell, env);
+  const sx = metrics.strideXZ;
+  const sy = metrics.strideY;
+  const min: [number, number, number] = [cell.cx * sx, cell.cy * sy, cell.cz * sx];
+  const at = { lx: 2 * cell.cx + 1, ly: 2 * cell.cy + 1, lz: 2 * cell.cz + 1 };
+  return {
+    style,
+    cell,
+    box: { min, max: [min[0] + sx, min[1] + sy, min[2] + sx] },
+    stride: { xz: sx, y: sy },
+    seed,
+    pick: (role) => pickMaterial(style, role, at, palette),
+    fill: (x0, y0, z0, x1, y1, z1, role) => out.fill(x0, y0, z0, x1, y1, z1, pickMaterial(style, role, at, palette)),
+    set: (x, y, z, block, props) => out.set(x, y, z, block, props),
+    has: (x, y, z) => out.has(x, y, z),
+    wallSides: wallSides(q, cell),
+    dropBelow: dropBelow(q, cell),
+    onMass: onMass(q, cell),
+    resolve: (s) => resolver.get(s),
+  };
+}
+
+/** Per-form and junction extras of detailed styles, drawn after all slots. */
+export function voxelizeExtras(env: VoxelizeEnv, rules: RuleSet, defaultStyle: string, metrics: LatticeMetrics = DEFAULT_METRICS): void {
+  const centers: CenterResolution[] = [];
+  const junctions: JunctionResolution[] = [];
+  for (const r of env.resolver.all()) {
+    if (r.kind === "center") centers.push(r);
+    else if (r.kind === "junction") junctions.push(r);
+  }
+  centers.sort((a, b) => FAMILY_ORDER[a.family] - FAMILY_ORDER[b.family]);
+  for (const r of centers) {
+    const style = rules.styles[r.style] ?? rules.styles[defaultStyle];
+    if (!style || isMassingRenderer(style.render)) continue;
+    const recipe = style.render.cell?.[r.form];
+    if (!recipe) continue;
+    const cell = cellOfCenter(r.slot);
+    recipe(cellContext(style, cell, env, metrics, cell), r);
+  }
+  const style = rules.styles[defaultStyle];
+  if (!style || isMassingRenderer(style.render) || !style.render.junction) return;
+  for (const r of junctions) {
+    const recipe = style.render.junction[r.form];
+    if (!recipe) continue;
+    const cell = cellOfCenter(r.slot);
+    // Junction extras take the palette of the first neighbouring structure.
+    const near = (["+x", "-x", "+z", "-z", "-y", "+y"] as const).map((d) => cellNeighbor(cell, d)).find((n) => env.resolver.formQuery.occupied(n));
+    recipe(cellContext(style, cell, env, metrics, near), r);
+  }
 }
 
 /** Lighter shapes first so rooms win the boundary planes they share with decks and covers. */
@@ -182,7 +302,8 @@ export function voxelizeMassing(
   rules: RuleSet,
   out: VoxelGridBuilderLike,
   defaultStyle: string,
-  metrics: LatticeMetrics = DEFAULT_METRICS
+  metrics: LatticeMetrics = DEFAULT_METRICS,
+  env: VoxelizeEnv = { out, resolver }
 ): void {
   const cells: Array<{ r: CenterResolution; style: StyleSpec }> = [];
   for (const r of resolver.all()) {
@@ -191,26 +312,10 @@ export function voxelizeMassing(
     if (style && isMassingRenderer(style.render)) cells.push({ r, style });
   }
   cells.sort((a, b) => FAMILY_ORDER[a.r.family] - FAMILY_ORDER[b.r.family]);
-  const q = resolver.formQuery;
   for (const { r, style } of cells) {
     if (!isMassingRenderer(style.render)) continue;
     const cell = cellOfCenter(r.slot);
-    const sx = metrics.strideXZ;
-    const sy = metrics.strideY;
-    const min: [number, number, number] = [cell.cx * sx, cell.cy * sy, cell.cz * sx];
-    const ctx: CellRecipeContext = {
-      style,
-      cell,
-      box: { min, max: [min[0] + sx, min[1] + sy, min[2] + sx] },
-      stride: { xz: sx, y: sy },
-      pick: (role) => pickMaterial(style, role, r.slot),
-      fill: (x0, y0, z0, x1, y1, z1, role) => out.fill(x0, y0, z0, x1, y1, z1, pickMaterial(style, role, r.slot)),
-      wallSides: wallSides(q, cell),
-      dropBelow: dropBelow(q, cell),
-      onMass: onMass(q, cell),
-      resolve: (s) => resolver.get(s),
-    };
-    style.render.cell[r.form](ctx, r);
+    style.render.cell[r.form](cellContext(style, cell, env, metrics, cell), r);
   }
 }
 
@@ -221,6 +326,11 @@ export function checkStyleCompleteness(style: StyleSpec, knownBlock?: (id: strin
     const list = style.materials[role];
     if (!list?.length) problems.push(`${style.id}: 缺少材質角色 ${role}`);
     else for (const w of list) if (knownBlock && !knownBlock(w.block)) problems.push(`${style.id}: ${role} 使用未知方塊 ${w.block}`);
+  }
+  for (const p of style.palettes ?? []) {
+    if (!p.id.startsWith(`${style.id}.`)) problems.push(`${style.id}: 子色盤 ${p.id} 的 id 必須以「${style.id}.」開頭`);
+    for (const [role, list] of Object.entries(p.materials))
+      for (const w of list ?? []) if (knownBlock && !knownBlock(w.block)) problems.push(`${p.id}: ${role} 使用未知方塊 ${w.block}`);
   }
   if (style.render && isMassingRenderer(style.render)) {
     for (const form of MASSING_FORMS)
