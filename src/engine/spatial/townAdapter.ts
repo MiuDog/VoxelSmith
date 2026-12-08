@@ -25,6 +25,15 @@ export const SPATIAL_BRUSHES: Array<{ id: string; label: string }> = Object.valu
   .filter((a) => !a.hidden)
   .map((a) => ({ id: a.id, label: a.label }));
 
+/**
+ * Styles a spatial document can use, for the project-level style setting. Store the id in
+ * `TownDocument.styleId`; "none" (and any unknown id) reads as the massing model.
+ */
+export const SPATIAL_STYLES: Array<{ id: string; label: string }> = Object.values(DRAFT_CATALOG.styles).map((s) => ({
+  id: s.id,
+  label: s.label,
+}));
+
 /** Archetype id for a stored type, following retired ids to their replacement. */
 export function archetypeIdOf(type: string, rules: RuleSet = SPATIAL_RULESET): string | undefined {
   if (rules.archetypes[type]) return type;
@@ -60,11 +69,8 @@ export function spatialModelFromDocument(doc: TownDocument, rules: RuleSet = SPA
   for (const cell of Object.values(doc.cells)) {
     const structure = archetypeIdOf(cell.type, rules);
     if (!structure) continue;
-    const style = cell.styleOverride?.styleId;
-    model.setCell(
-      { cx: cell.cx, cy: cell.cy, cz: cell.cz },
-      { structure, rotation: rotationOf(cell), variant: cell.variantSeed, ...(style && rules.styles[style] ? { style } : {}) }
-    );
+    // Style is a project setting (doc.styleId); per-cell style overrides are ignored.
+    model.setCell({ cx: cell.cx, cy: cell.cy, cz: cell.cz }, { structure, rotation: rotationOf(cell), variant: cell.variantSeed });
   }
   model.takeDirty();
   return model;

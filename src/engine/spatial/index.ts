@@ -21,6 +21,7 @@ export {
   SPATIAL_RULESET_ID,
   SPATIAL_DEFAULT_STYLE,
   SPATIAL_BRUSHES,
+  SPATIAL_STYLES,
   archetypeIdOf,
   isSpatialDocument,
   spatialModelFromDocument,

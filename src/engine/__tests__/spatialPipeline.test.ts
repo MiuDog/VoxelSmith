@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createEmptyTownDocument } from "@/engine/document/macroGrid";
 import { solveTown } from "@/engine/pipeline/solveTown";
 import { validatePlacement } from "@/engine/structures/constraintValidator";
-import { SPATIAL_BRUSHES, SPATIAL_RULESET_ID, isSpatialDocument } from "@/engine/spatial/townAdapter";
+import { SPATIAL_BRUSHES, SPATIAL_RULESET_ID, SPATIAL_STYLES, isSpatialDocument } from "@/engine/spatial/townAdapter";
 import type { TownDocument } from "@/engine/core/types";
 
 function spatialDoc(cells: Array<[number, number, number, string]>): TownDocument {
@@ -28,6 +28,14 @@ describe("spatial model in the generation pipeline", () => {
     expect(ids).toContain("minecraft:lime_concrete"); // canopy
     expect(ids).not.toContain("minecraft:glass_pane"); // no detail
     expect(grid.max[1]).toBe(6); // flat: no roof above the storey's top plane
+  });
+
+  it("takes the style from the project setting only, never from a cell", () => {
+    expect(SPATIAL_STYLES.map((s) => s.id)).toContain("neutral");
+    const doc = spatialDoc([[0, 0, 0, "building"]]);
+    doc.cells["0,0,0"].styleOverride = { styleId: "draft-detail" } as never;
+    const { grid } = solveTown(doc);
+    expect(new Set(grid.palette.map((b) => b.id))).not.toContain("minecraft:glass_pane");
   });
 
   it("solves a spatial document in the detailed draft style with a sloped roof", () => {
