@@ -3,8 +3,8 @@
  * sockets into a face form. These tables are the whole "structure-to-structure"
  * knowledge of the system: N archetypes × 4 sockets, never N×N.
  */
-import type { Dir } from "../lattice";
-import type { Archetype, FaceForm, QuarterTurn, Socket } from "../types";
+import type { Dir } from "@/engine/spatial/lattice";
+import type { Archetype, FaceForm, QuarterTurn, Socket } from "@/engine/spatial/types";
 
 /** Ring of horizontal directions; local [front, right, back, left] at rotation 0. */
 const RING: Dir[] = ["+z", "+x", "-z", "-x"];

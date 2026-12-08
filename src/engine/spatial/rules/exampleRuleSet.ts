@@ -3,7 +3,7 @@
  * styles are *not* the product catalogue; the final archetype and style list is chosen
  * by the project owner and will replace this file.
  */
-import type { RuleSet } from "../types";
+import type { RuleSet } from "@/engine/spatial/types";
 
 export const EXAMPLE_RULE_SET: RuleSet = {
   id: "example",

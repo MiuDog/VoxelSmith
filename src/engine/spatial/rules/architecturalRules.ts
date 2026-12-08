@@ -2,9 +2,9 @@
  * Strict architectural rules checked over authored cells. Each rule is a small pure
  * function, so the rule list can grow without touching the resolver.
  */
-import { CellCoord, DIRS, HORIZONTAL_DIRS, OPPOSITE, SlotKey, cellKeyOf, cellNeighbor, centerOf } from "../lattice";
-import type { SpatialModel } from "../spatialModel";
-import type { RuleSet, RuleViolation, Socket } from "../types";
+import { CellCoord, DIRS, HORIZONTAL_DIRS, OPPOSITE, SlotKey, cellKeyOf, cellNeighbor, centerOf } from "@/engine/spatial/lattice";
+import type { SpatialModel } from "@/engine/spatial/spatialModel";
+import type { RuleSet, RuleViolation, Socket } from "@/engine/spatial/types";
 import { worldSockets } from "./sockets";
 
 export interface RuleContext {
