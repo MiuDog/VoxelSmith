@@ -1,6 +1,8 @@
 # VoxelSmith
 
-**VoxelSmith** 是面向 Minecraft 創作者的**程序化建築筆刷設計工具**（以 VoxelDreamer 核心架構為藍本進行 1:1 技術蒸餾，全前端本地運算、免登入、無付費牆），並專為後續擴充自訂生成演算法、任意尺寸／形狀物件、Prompt 快速生成城鎮以及 Axiom 藍圖匯出而設計。
+**VoxelSmith** 是面向 Minecraft 創作者的**程序化建築筆刷設計工具**（全前端本地運算、免登入、無付費牆），並專為後續擴充自訂生成演算法、任意尺寸／形狀物件、Prompt 快速生成城鎮以及 Axiom 藍圖匯出而設計。
+
+- **線上體驗（GitHub Pages）**：[https://miudog.github.io/VoxelSmith/](https://miudog.github.io/VoxelSmith/)
 
 ---
 
