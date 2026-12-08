@@ -77,3 +77,6 @@ export type {
   ProjectFileErrorCode,
   SerializeProjectOptions,
 } from "./formats/project/projectFile";
+
+/** Spatial model v2 (cell slots, resolver, rules, white-box voxelizer). Not yet wired into solveTown. */
+export * as spatial from "./spatial";
