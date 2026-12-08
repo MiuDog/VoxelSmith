@@ -8,3 +8,4 @@ export { worldSockets, horizontalFaceForm, verticalFaceForm } from "./rules/sock
 export * from "./rules/architecturalRules";
 export { spatialFromLegacyCells } from "./legacyAdapter";
 export { EXAMPLE_RULE_SET } from "./rules/exampleRuleSet";
+export { DRAFT_CATALOG } from "./rules/draftCatalog";

@@ -214,3 +214,26 @@ describe("legacy adapter", () => {
     expect(unmapped).toEqual(["portal_ring"]);
   });
 });
+
+describe("draft catalogue", () => {
+  it("resolves every structure in every style without rule errors for a grounded scene", async () => {
+    const { DRAFT_CATALOG } = await import("@/engine/spatial");
+    for (const styleId of Object.keys(DRAFT_CATALOG.styles)) {
+      const m = new SpatialModel({ ruleSetId: DRAFT_CATALOG.id, defaultStyle: styleId });
+      m.setCell({ cx: 0, cy: 0, cz: 0 }, { structure: "building" });
+      m.setCell({ cx: 0, cy: 1, cz: 0 }, { structure: "building" });
+      m.setCell({ cx: 1, cy: 0, cz: 0 }, { structure: "tower" });
+      m.setCell({ cx: 0, cy: 0, cz: 1 }, { structure: "porch" });
+      m.setCell({ cx: 0, cy: 1, cz: 1 }, { structure: "walkway" });
+      m.setCell({ cx: -1, cy: 0, cz: 0 }, { structure: "canopy" });
+      m.setCell({ cx: 1, cy: 0, cz: 1 }, { structure: "stair" });
+      m.setCell({ cx: 2, cy: 0, cz: 0 }, { structure: "colonnade" });
+      m.setCell({ cx: 2, cy: 0, cz: 1 }, { structure: "courtyard" });
+      const r = new SpatialResolver(m, DRAFT_CATALOG);
+      r.resolveAll();
+      expect(validateSpatial(m, DRAFT_CATALOG)).toEqual([]);
+      expect(r.get(faceOf({ cx: 0, cy: 0, cz: 0 }, "+x"))).toMatchObject({ form: "partition" });
+      expect(r.get(faceOf({ cx: -1, cy: 0, cz: 0 }, "+y"))).toMatchObject({ form: "roof" });
+    }
+  });
+});
