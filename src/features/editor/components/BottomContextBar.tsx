@@ -105,7 +105,7 @@ export function BottomContextBar({
     return (
       <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center px-4">
         <div
-          className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-[#2f3542] bg-[#181a1f]/95 px-2.5 py-1.5 shadow-2xl backdrop-blur-md"
+          className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-black/10 bg-white/85 px-2.5 py-1.5 shadow-2xl backdrop-blur-md"
           onMouseLeave={() => setHoveredStructure(null)}
         >
           {CORE_BAR_STRUCTURES.map(({ id, label, Icon }) => {
@@ -118,7 +118,7 @@ export function BottomContextBar({
                 onMouseEnter={() => setHoveredStructure(id)}
               >
                 {isHovered && (
-                  <div className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#2f3542] bg-[#132018]/95 px-2.5 py-1 text-[11px] font-semibold text-white shadow-lg">
+                  <div className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-black/10 bg-white/85 px-2.5 py-1 text-[11px] font-semibold text-[#111827] shadow-lg">
                     {label}
                   </div>
                 )}
@@ -129,7 +129,7 @@ export function BottomContextBar({
                   className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors cursor-pointer ${
                     active
                       ? "bg-[#3b7a42] text-white shadow-sm"
-                      : "bg-[#232730] text-[#d1d5db] hover:bg-[#2d323d] hover:text-white"
+                      : "bg-black/[0.05] text-[#1f2937] hover:bg-black/[0.06] hover:text-[#111827]"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -148,7 +148,7 @@ export function BottomContextBar({
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center px-4">
       <div
-        className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-[#2f3542] bg-[#181a1f]/95 px-2.5 py-1.5 shadow-2xl backdrop-blur-md"
+        className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-black/10 bg-white/85 px-2.5 py-1.5 shadow-2xl backdrop-blur-md"
         onMouseLeave={() => setHoveredStyleGroup(null)}
       >
         {STYLE_GROUPS.map((grp) => {
@@ -168,16 +168,16 @@ export function BottomContextBar({
             >
               {isHovered && (
                 <div className="absolute bottom-full left-1/2 z-30 w-80 -translate-x-1/2 pb-2">
-                  <div className="max-h-80 overflow-y-auto rounded-xl border border-[#2f3542] bg-[#16181d]/98 p-2.5 shadow-2xl backdrop-blur-md">
-                    <div className="mb-2 flex items-center justify-between border-b border-[#2b303b] pb-1.5 text-[11px] font-bold text-white">
+                  <div className="max-h-80 overflow-y-auto rounded-xl border border-black/10 bg-white/85 p-2.5 shadow-2xl backdrop-blur-md">
+                    <div className="mb-2 flex items-center justify-between border-b border-black/10 pb-1.5 text-[11px] font-bold text-[#111827]">
                       <span>{grp.label}</span>
-                      <span className="text-[9px] font-normal text-[#9ca3af]">
+                      <span className="text-[9px] font-normal text-[#6b7280]">
                         選擇色板與編輯方式
                       </span>
                     </div>
 
-                    <div className="mb-2.5 space-y-1.5 rounded-lg border border-[#2b303b] bg-[#1f2229] p-2">
-                      <div className="text-[10px] font-bold text-[#9ca3af]">
+                    <div className="mb-2.5 space-y-1.5 rounded-lg border border-black/10 bg-white/80 p-2">
+                      <div className="text-[10px] font-bold text-[#6b7280]">
                         編輯方式 (快捷鍵 V 切換範圍)
                       </div>
                       <div className="grid grid-cols-3 gap-1">
@@ -187,7 +187,7 @@ export function BottomContextBar({
                           className={`rounded py-1 text-[10px] font-semibold cursor-pointer ${
                             styleBrush.scope === "surface"
                               ? "bg-[#3b7a42] text-white"
-                              : "bg-[#252932] text-[#d1d5db] hover:bg-[#2d323d]"
+                              : "bg-black/[0.05] text-[#1f2937] hover:bg-black/[0.06]"
                           }`}
                         >
                           表面粉刷
@@ -198,7 +198,7 @@ export function BottomContextBar({
                           className={`rounded py-1 text-[10px] font-semibold cursor-pointer ${
                             styleBrush.scope === "volume"
                               ? "bg-[#3b7a42] text-white"
-                              : "bg-[#252932] text-[#d1d5db] hover:bg-[#2d323d]"
+                              : "bg-black/[0.05] text-[#1f2937] hover:bg-black/[0.06]"
                           }`}
                         >
                           整塊粉刷
@@ -206,7 +206,7 @@ export function BottomContextBar({
                         <button
                           type="button"
                           onClick={onApplyStyleAll}
-                          className="flex items-center justify-center gap-0.5 rounded bg-[#0ea5e9]/20 py-1 text-[10px] font-bold text-[#7dd3fc] hover:bg-[#0ea5e9]/30 cursor-pointer"
+                          className="flex items-center justify-center gap-0.5 rounded bg-[#0ea5e9]/20 py-1 text-[10px] font-bold text-[#075985] hover:bg-[#0ea5e9]/30 cursor-pointer"
                         >
                           <Sparkles className="h-2.5 w-2.5" />
                           套用全部
@@ -224,7 +224,7 @@ export function BottomContextBar({
                         className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[11px] font-semibold cursor-pointer ${
                           styleBrush.styleId === "none"
                             ? "bg-[#e5e7eb] text-[#181a1f]"
-                            : "bg-[#1f2229] text-[#d1d5db] hover:bg-[#252932]"
+                            : "bg-white/80 text-[#1f2937] hover:bg-black/[0.06]"
                         }`}
                       >
                         <span>白模結構（純幾何無材質）</span>
@@ -238,13 +238,13 @@ export function BottomContextBar({
                           return (
                             <div
                               key={pack.id}
-                              className="rounded-lg border border-[#2b303b] bg-[#1f2229] p-2"
+                              className="rounded-lg border border-black/10 bg-white/80 p-2"
                             >
                               <div className="mb-1 flex items-center justify-between gap-1">
-                                <span className="text-[11px] font-bold text-white">
+                                <span className="text-[11px] font-bold text-[#111827]">
                                   {pack.displayName}
                                 </span>
-                                <span className="rounded bg-[#3b7a42]/20 px-1.5 py-0.5 text-[9px] font-semibold text-[#86efac]">
+                                <span className="rounded bg-[#3b7a42]/20 px-1.5 py-0.5 text-[9px] font-semibold text-[#2f6b36]">
                                   {profile.labelZh}
                                 </span>
                               </div>
@@ -268,7 +268,7 @@ export function BottomContextBar({
                                       className={`rounded px-2 py-1 text-[10px] font-semibold cursor-pointer ${
                                         active
                                           ? "bg-[#3b7a42] text-white"
-                                          : "bg-[#252932] text-[#d1d5db] hover:bg-[#2d323d]"
+                                          : "bg-black/[0.05] text-[#1f2937] hover:bg-black/[0.06]"
                                       }`}
                                     >
                                       {pal.name}
@@ -292,7 +292,7 @@ export function BottomContextBar({
                 className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors cursor-pointer ${
                   isHovered || hasActive
                     ? "bg-[#3b7a42] text-white"
-                    : "bg-[#232730] text-[#d1d5db] hover:bg-[#2d323d] hover:text-white"
+                    : "bg-black/[0.05] text-[#1f2937] hover:bg-black/[0.06] hover:text-[#111827]"
                 }`}
               >
                 <Icon className="h-4 w-4" />

@@ -3,7 +3,7 @@ import type { StateCreator } from "zustand";
 import type { cellKey } from "@/engine";
 import type { BakeResult, BakeStage, ClusterGeneratorOptions, CoreBrushType, Facing, HistoryEntry, LayerVisibility, MacroCell, MacroGridAnalysis, MeshData, MinecraftVersion, RoofStyle, SeasonMode, SemanticFace, StructurePackBundle, TownDocument, VoxelGrid } from "@/engine";
 import type { ControlsConfig } from "@/shared/settings/controlsConfig";
-import type { CameraNavMode, CameraProjection, EditorOperation, StyleBrushSettings, ViewportCursorInfo, ViewportShading } from "@/shared/types/editor";
+import type { CameraProjection, EditorOperation, StyleBrushSettings, ViewportCursorInfo, ViewportShading } from "@/shared/types/editor";
 
 export type SaveStatus = "idle" | "updating" | "refining" | "saved";
 
@@ -64,6 +64,21 @@ export interface ToolsSlice {
   clipboardCells: MacroCell[];
   ignoreConstraints: boolean;
   constraintToast: string | null;
+  /** Size of the rectangle being dragged with Place / Erase, for the on-screen hint. */
+  rectPreview: { op: "place" | "erase_block" | "select" | "move"; w: number; d: number; count: number; skipped: number } | null;
+  /** Selects every cell standing in the given columns (any height); `additive` keeps the current selection. */
+  selectColumns: (columns: Array<{ cx: number; cz: number }>, additive: boolean) => void;
+  setRectPreview: (preview: ToolsSlice["rectPreview"]) => void;
+  /**
+   * Places (selected structure) or erases every cell of a dragged rectangle as
+   * one undo step. Occupied / empty cells and cells against the structure rules
+   * are skipped; a toast says how many.
+   */
+  applyRectOperation: (
+    op: "place" | "erase_block",
+    cells: Array<{ cx: number; cy: number; cz: number }>,
+    ignoreConstraints?: boolean
+  ) => { applied: number; skipped: number };
   setActiveOperation: (op: EditorOperation) => void;
   setSelectedStructure: (structure: CoreBrushType | string) => void;
   cancelMove: () => void;
@@ -84,6 +99,7 @@ export interface ToolsSlice {
     facing?: Facing;
     shiftKey?: boolean;
     ctrlKey?: boolean;
+    altKey?: boolean;
   }) => void;
   handleEraseFace: (target: { cx: number; cy: number; cz: number; face: SemanticFace }) => void;
 }
@@ -105,25 +121,24 @@ export interface StyleSlice {
 }
 
 export interface ViewSlice {
-  cameraNavMode: CameraNavMode;
   cameraProjection: CameraProjection;
   viewportShading: ViewportShading;
   showGrid: boolean;
   layers: LayerVisibility;
   cursorInfo: ViewportCursorInfo | null;
-  rightPanelOpen: boolean;
+  /** Open tab of the project overlay, or null when it is closed. */
+  projectOverlay: ProjectOverlayTab | null;
   controlsConfig: ControlsConfig;
   resourcePackStatus: ResourcePackStatus;
   setControlsConfig: (patch: Partial<ControlsConfig>) => void;
   resetControlsConfig: () => void;
   setResourcePackStatus: (status: ResourcePackStatus) => void;
-  setCameraNavMode: (mode: CameraNavMode) => void;
   setCameraProjection: (proj: CameraProjection) => void;
   setViewportShading: (shading: ViewportShading) => void;
   setShowGrid: (show: boolean) => void;
   toggleLayer: (layer: keyof LayerVisibility) => void;
   setCursorInfo: (info: ViewportCursorInfo | null) => void;
-  setRightPanelOpen: (open: boolean) => void;
+  setProjectOverlay: (tab: ProjectOverlayTab | null) => void;
 }
 
 export interface ExportSlice {
@@ -139,3 +154,5 @@ export type EditorState = DocumentSlice &
   ExportSlice;
 
 export type EditorSliceCreator<T> = StateCreator<EditorState, [], [], T>;
+
+export type ProjectOverlayTab = "new" | "open" | "recent" | "settings";

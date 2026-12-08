@@ -1,4 +1,4 @@
-/** Open / Save / Save As for the /build editor, on top of projectFileStore. */
+/** Open / Save / Save As for the editor, on top of projectFileStore. */
 import { saveProjectFile } from "@/platform/files/localProjectFiles";
 import type { TownDocument } from "@/engine";
 import { useEditorStore } from "@/features/editor/store/editorStore";
@@ -11,7 +11,7 @@ import {
   withBusy,
 } from "./projectFileStore";
 
-function showInEditor(doc: TownDocument): void {
+export function showInEditor(doc: TownDocument): void {
   useEditorStore.getState().openDocument(doc);
   // Keep the URL pointing at the opened project so a reload reopens it.
   const url = new URL(window.location.href);

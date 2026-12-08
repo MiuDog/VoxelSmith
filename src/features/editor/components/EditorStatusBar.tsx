@@ -2,12 +2,11 @@
 
 import React from "react";
 import { MinecraftVersion } from "@/engine";
-import { CameraNavMode, CameraProjection, EditorOperation, ViewportCursorInfo } from "@/shared/types/editor";
+import { CameraProjection, EditorOperation, ViewportCursorInfo } from "@/shared/types/editor";
 
 interface EditorStatusBarProps {
   operation: EditorOperation;
   mcVersion: MinecraftVersion;
-  navMode: CameraNavMode;
   projection: CameraProjection;
   cursorInfo: ViewportCursorInfo | null;
   cellCount: number;
@@ -17,69 +16,40 @@ interface EditorStatusBarProps {
 export function EditorStatusBar({
   operation,
   mcVersion,
-  navMode,
   projection,
   cursorInfo,
   cellCount,
   triangleCount,
 }: EditorStatusBarProps) {
+  const hint =
+    operation === "place"
+      ? "點一下放一格 · 拖曳放矩形 · Alt+點擊忽略規則"
+      : operation === "erase_block"
+      ? "點一下擦一格 · 拖曳擦矩形"
+      : operation === "paint_style"
+      ? "拖曳塗刷 · V 表面／實心"
+      : operation === "erase_face"
+      ? "點擊要擦除的面"
+      : operation === "generate_cluster"
+      ? "點一下以該處為中心生成"
+      : "點選或拖曳框選 · 拖曳已選範圍移動";
+
   return (
-    <footer className="z-30 flex h-7 shrink-0 items-center justify-between border-t border-[#2b303b] bg-[#14161a] px-3 text-[11px] text-[#9ca3af]">
-      {/* Left: Live Cursor Coordinates */}
-      <div className="flex items-center gap-3 font-mono">
+    <div className="vs-glass pointer-events-none absolute bottom-3 left-3 z-20 max-w-[30vw] space-y-0.5 !rounded-xl px-2.5 py-1.5 font-mono text-[10.5px] leading-tight text-[#374151]">
+      <div className="truncate font-sans">{hint}</div>
+      <div className="truncate font-sans text-[#6b7280]">右鍵拖曳轉視角 · WASD 移動 · 空白鍵／Shift 升降 · 滾輪縮放</div>
+      <div className="flex gap-2.5 truncate">
         {cursorInfo ? (
-          <>
-            <span>
-              XYZ:{" "}
-              <strong className="text-[#e5e7eb]">
-                {cursorInfo.wx}, {cursorInfo.wy}, {cursorInfo.wz}
-              </strong>
-            </span>
-            {cursorInfo.cx !== undefined && (
-              <span className="hidden sm:inline">
-                Block:{" "}
-                <strong className="text-[#e5e7eb]">
-                  ({cursorInfo.cx}, {cursorInfo.cy}, {cursorInfo.cz})
-                </strong>
-              </span>
-            )}
-            {cursorInfo.face && (
-              <span className="hidden md:inline">
-                Face: <strong className="text-[#fde047]">{cursorInfo.face}</strong>
-              </span>
-            )}
-          </>
-        ) : (
-          <span>Hover viewport for coordinates</span>
-        )}
+          <span>
+            XYZ {cursorInfo.wx}, {cursorInfo.wy}, {cursorInfo.wz}
+            {cursorInfo.cx !== undefined && ` · 格 ${cursorInfo.cx}, ${cursorInfo.cy}, ${cursorInfo.cz}`}
+          </span>
+        ) : null}
+        <span>{cellCount} 格</span>
+        <span className="hidden sm:inline">{triangleCount.toLocaleString()} tris</span>
+        <span className="hidden md:inline">MC {mcVersion}</span>
+        {projection === "orthographic" && <span>正交</span>}
       </div>
-
-      {/* Center: Navigation Hint */}
-      <div className="hidden truncate px-2 lg:block">
-        {navMode === "fly"
-          ? "Fly Mode: WASD Move · Q/E Down/Up · Shift Fast · Right-drag Look · Tab Orbit"
-          : operation === "paint_style"
-          ? "Left-drag Paint · V 表面/實心 · Right-drag Rotate · Shift+Right Pan"
-          : operation === "erase_face"
-          ? "Left-click Face to Erase · Right-drag Rotate · Shift+Right Pan"
-          : operation === "move"
-          ? "Click Source Block then Destination · Esc Cancel · Right-drag Rotate"
-          : "Left-click Place · Right-drag Rotate · Shift+Right Pan · Scroll Zoom"}
-      </div>
-
-      {/* Right: Scene Stats */}
-      <div className="flex items-center gap-3 font-mono">
-        <span>
-          Blocks: <strong className="text-[#e5e7eb]">{cellCount}</strong>
-        </span>
-        <span className="hidden sm:inline">
-          Tris: <strong className="text-[#e5e7eb]">{triangleCount.toLocaleString()}</strong>
-        </span>
-        <span className="hidden md:inline text-[#93c5fd]">MC {mcVersion}</span>
-        <span className="uppercase text-[#86efac]">
-          {projection === "orthographic" ? "ORTHO" : "PERSP"} · {navMode}
-        </span>
-      </div>
-    </footer>
+    </div>
   );
 }

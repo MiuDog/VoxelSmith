@@ -18,9 +18,9 @@ export function ProjectFileToast({ theme = "dark" }: { theme?: "dark" | "light" 
 
   const tone =
     notice.kind === "error"
-      ? "border-[#b91c1c] bg-[#3a1515] text-[#fecaca]"
+      ? "border-[#b91c1c] bg-[#fee2e2] text-[#b91c1c]"
       : theme === "dark"
-      ? "border-[#2f3542] bg-[#1f2229] text-[#e5e7eb]"
+      ? "border-black/10 bg-white/80 text-[#1f2937]"
       : "border-[#b8bbad] bg-[#fffaf0] text-[#17331f]";
 
   return (

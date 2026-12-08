@@ -141,3 +141,14 @@ h3 {
 .vs-confetti-piece {
   animation: vs-confetti-pop 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Floating white panels of the editor and the project overlay. */
+.vs-glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
+  border-radius: 14px;
+  color: #1f2937;
+}

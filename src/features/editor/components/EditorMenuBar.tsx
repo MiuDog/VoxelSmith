@@ -1,50 +1,38 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import Link from "next/link";
+import React, { useState } from "react";
 import {
-  ArrowLeft,
   Box,
   Compass,
   Download,
-  FileDown,
-  FolderArchive,
   FolderOpen,
   Grid3X3,
-  Navigation,
-  PanelRight,
+  LayoutGrid,
   Redo2,
   Undo2,
 } from "lucide-react";
-import { listExporters, MinecraftVersion, SUPPORTED_MC_VERSIONS } from "@/engine";
-import { CameraNavMode, CameraProjection, ViewportShading } from "@/shared/types/editor";
-import { ResourcePackStatus, SaveStatus } from "@/features/editor/store/editorStore";
+import { listExporters } from "@/engine";
+import { CameraProjection, ViewportShading } from "@/shared/types/editor";
+import { SaveStatus } from "@/features/editor/store/editorStore";
 import { ViewControlsModal } from "./ViewControlsModal";
 
 interface EditorMenuBarProps {
   projectName: string;
-  minecraftVersion: MinecraftVersion;
-  resourcePackStatus: ResourcePackStatus;
   saveStatus: SaveStatus;
   canUndo: boolean;
   canRedo: boolean;
   showGrid: boolean;
   shading: ViewportShading;
   projection: CameraProjection;
-  navMode: CameraNavMode;
-  rightPanelOpen: boolean;
   exportDisabled: boolean;
   exportingFormat: string | null;
   onRename: (name: string) => void;
-  onChangeMcVersion: (version: MinecraftVersion) => void;
-  onUploadResourcePack: (bytes: Uint8Array) => void;
+  onOpenProjects: () => void;
   onUndo: () => void;
   onRedo: () => void;
   onToggleGrid: () => void;
   onToggleShading: () => void;
   onToggleProjection: () => void;
-  onToggleNavMode: () => void;
-  onToggleRightPanel: () => void;
   /** Name of the linked local .voxelsmith file, if any. */
   fileName: string | null;
   /** True when the linked file is older than the editor state. */
@@ -58,28 +46,21 @@ interface EditorMenuBarProps {
 
 export function EditorMenuBar({
   projectName,
-  minecraftVersion,
-  resourcePackStatus,
   saveStatus,
   canUndo,
   canRedo,
   showGrid,
   shading,
   projection,
-  navMode,
-  rightPanelOpen,
   exportDisabled,
   exportingFormat,
   onRename,
-  onChangeMcVersion,
-  onUploadResourcePack,
+  onOpenProjects,
   onUndo,
   onRedo,
   onToggleGrid,
   onToggleShading,
   onToggleProjection,
-  onToggleNavMode,
-  onToggleRightPanel,
   fileName,
   fileBehind,
   fileBusy,
@@ -91,141 +72,76 @@ export function EditorMenuBar({
   const [exportOpen, setExportOpen] = useState(false);
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const fileMenuItems: Array<{ label: string; hint: string; onClick: () => void }> = [
-    { label: "Open project file…", hint: "Ctrl+O", onClick: onOpenFile },
-    { label: fileName ? `Save to ${fileName}` : "Save project file…", hint: "Ctrl+S", onClick: onSaveFile },
-    { label: "Save as…", hint: "Ctrl+Shift+S", onClick: onSaveFileAs },
+    { label: "開啟專案檔…", hint: "Ctrl+O", onClick: onOpenFile },
+    { label: fileName ? `儲存到 ${fileName}` : "儲存專案檔…", hint: "Ctrl+S", onClick: onSaveFile },
+    { label: "另存新檔…", hint: "Ctrl+Shift+S", onClick: onSaveFileAs },
   ];
-  const zipInputRef = useRef<HTMLInputElement>(null);
   const exporters = listExporters();
 
   const statusText =
     saveStatus === "updating"
-      ? "Solving..."
+      ? "計算中…"
       : saveStatus === "refining"
-      ? "Baking light..."
-      : "Saved";
-
-  const texLabel = resourcePackStatus.loading
-    ? "Loading textures..."
-    : resourcePackStatus.source === "zip"
-    ? `ZIP (${resourcePackStatus.loadedCount})`
-    : resourcePackStatus.source === "cdn"
-    ? `Vanilla (${resourcePackStatus.loadedCount})`
-    : "Built-in";
+      ? "烘焙光照…"
+      : fileName
+      ? fileBehind
+        ? `${fileName} · 未存檔`
+        : fileName
+      : "已自動保存";
 
   return (
-    <header className="z-40 flex h-11 shrink-0 items-center justify-between border-b border-[#2b303b] bg-[#181a1f] px-3 text-xs text-[#e5e7eb]">
-      {/* Left: Back + Project Name + Save Indicator */}
-      <div className="flex min-w-0 items-center gap-2.5">
-        <Link
-          href="/"
-          onClick={(e) => {
-            // beforeunload does not fire for in-app navigation.
-            if (
-              fileBehind &&
-              !window.confirm(
-                `Changes are not saved to ${fileName ?? "the project file"} yet (they are still kept in this browser). Leave the editor?`
-              )
-            ) {
-              e.preventDefault();
-            }
-          }}
-          title="Back to Projects"
-          className="flex h-7 items-center gap-1.5 rounded-md border border-[#2f3542] bg-[#1f2229] px-2.5 font-semibold text-[#d1d5db] hover:bg-[#2a2f3a] hover:text-white"
+    <div className="pointer-events-none absolute inset-x-3 top-3 z-40 flex items-start justify-between gap-3 text-xs text-[#1f2937]">
+      {/* Left: Projects + name + save state */}
+      <div className="vs-glass pointer-events-auto flex min-w-0 items-center gap-2 px-1.5 py-1.5">
+        <button
+          type="button"
+          onClick={onOpenProjects}
+          title="專案：新建、開啟、最近、設定"
+          className="flex h-7 items-center gap-1.5 rounded-lg bg-[#3b7a42] px-2.5 font-bold text-white hover:bg-[#316837] cursor-pointer"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Projects</span>
-        </Link>
+          <LayoutGrid className="h-3.5 w-3.5" />
+          <span>專案</span>
+        </button>
 
         <input
           type="text"
           value={projectName}
           onChange={(e) => onRename(e.target.value)}
           aria-label="Project name"
-          className="w-32 truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-xs font-bold text-white outline-none hover:border-[#2f3542] focus:border-[#4c8c53] focus:bg-[#1f2229] sm:w-44"
+          className="w-32 truncate rounded-md border border-transparent bg-transparent px-1.5 py-1 text-xs font-bold text-[#111827] outline-none hover:border-black/10 focus:border-[#4c8c53] focus:bg-white sm:w-44"
         />
 
-        <span className="hidden items-center gap-1.5 text-[11px] text-[#9ca3af] lg:flex">
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              saveStatus === "updating"
-                ? "animate-pulse bg-[#eab308]"
-                : saveStatus === "refining"
-                ? "animate-pulse bg-[#4ade80]"
-                : "bg-[#4c8c53]"
-            }`}
-          />
-          {statusText}
-        </span>
-
         <span
-          className="hidden items-center gap-1 truncate text-[11px] text-[#9ca3af] md:flex"
+          className="hidden items-center gap-1.5 pr-1.5 text-[11px] text-[#6b7280] md:flex"
           title={
             fileName
               ? fileBehind
-                ? `Changes not yet saved to ${fileName} (still kept in this browser)`
-                : `Saved to ${fileName}`
-              : "Kept in this browser only. Save a project file to keep a copy on your computer."
+                ? `尚未存到 ${fileName}（瀏覽器內已自動保存）`
+                : `已存到 ${fileName}`
+              : "只保存在這個瀏覽器。用「檔案 → 儲存」可在電腦上留一份。"
           }
         >
-          <FileDown className="h-3 w-3 shrink-0" />
-          <span className="max-w-40 truncate">{fileName ?? "Browser only"}</span>
-          {fileBehind && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#eab308]" />}
+          <span
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+              saveStatus === "updating" || saveStatus === "refining"
+                ? "animate-pulse bg-[#eab308]"
+                : fileBehind
+                ? "bg-[#eab308]"
+                : "bg-[#4c8c53]"
+            }`}
+          />
+          <span className="max-w-36 truncate">{statusText}</span>
         </span>
-      </div>
-
-      {/* Center: Minecraft Version + Resource Pack */}
-      <div className="flex items-center gap-1.5 rounded-lg border border-[#2f3542] bg-[#121418] px-2 py-1">
-        <span className="hidden text-[11px] font-semibold text-[#9ca3af] sm:inline">
-          MC
-        </span>
-        <select
-          aria-label="Minecraft Version"
-          value={minecraftVersion}
-          onChange={(e) => onChangeMcVersion(e.target.value as MinecraftVersion)}
-          className="rounded bg-[#1f2229] px-1.5 py-0.5 text-xs font-bold text-[#86efac] outline-none cursor-pointer"
-        >
-          {SUPPORTED_MC_VERSIONS.map((v) => (
-            <option key={v} value={v}>
-              {v}
-            </option>
-          ))}
-        </select>
-
-        <div className="h-3.5 w-px bg-[#2f3542]" />
-
-        <input
-          ref={zipInputRef}
-          type="file"
-          accept=".zip,.jar"
-          className="hidden"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const buf = await file.arrayBuffer();
-            onUploadResourcePack(new Uint8Array(buf));
-            e.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          title="Upload Vanilla Resource Pack (.zip)"
-          onClick={() => zipInputRef.current?.click()}
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#d1d5db] hover:bg-[#232730] hover:text-white cursor-pointer"
-        >
-          <FolderArchive className="h-3.5 w-3.5 text-[#93c5fd]" />
-          <span className="hidden md:inline">{texLabel}</span>
-        </button>
       </div>
 
       {/* Right: Quick Actions + Viewport Toggles + Export */}
-      <div className="flex items-center gap-1">
+      <div className="vs-glass pointer-events-auto flex items-center gap-1 px-1.5 py-1.5">
         <button
           type="button"
           disabled={!canUndo}
           onClick={onUndo}
           title="Undo (Ctrl+Z)"
-          className="flex h-7 w-7 items-center justify-center rounded-md text-[#d1d5db] hover:bg-[#2a2f3a] disabled:opacity-35 cursor-pointer"
+          className="flex h-7 w-7 items-center justify-center rounded-md text-[#1f2937] hover:bg-black/[0.06] disabled:opacity-35 cursor-pointer"
         >
           <Undo2 className="h-3.5 w-3.5" />
         </button>
@@ -234,12 +150,12 @@ export function EditorMenuBar({
           disabled={!canRedo}
           onClick={onRedo}
           title="Redo (Ctrl+Y)"
-          className="flex h-7 w-7 items-center justify-center rounded-md text-[#d1d5db] hover:bg-[#2a2f3a] disabled:opacity-35 cursor-pointer"
+          className="flex h-7 w-7 items-center justify-center rounded-md text-[#1f2937] hover:bg-black/[0.06] disabled:opacity-35 cursor-pointer"
         >
           <Redo2 className="h-3.5 w-3.5" />
         </button>
 
-        <div className="mx-1 h-4 w-px bg-[#2f3542]" />
+        <div className="mx-1 h-4 w-px bg-black/10" />
 
         <button
           type="button"
@@ -247,8 +163,8 @@ export function EditorMenuBar({
           title="Toggle World Grid (G)"
           className={`flex h-7 items-center gap-1 rounded-md px-2 font-semibold cursor-pointer ${
             showGrid
-              ? "bg-[#2a2f3a] text-[#86efac]"
-              : "text-[#9ca3af] hover:bg-[#232730]"
+              ? "bg-black/[0.05] text-[#2f6b36]"
+              : "text-[#6b7280] hover:bg-black/[0.06]"
           }`}
         >
           <Grid3X3 className="h-3.5 w-3.5" />
@@ -261,8 +177,8 @@ export function EditorMenuBar({
           title="Toggle Wireframe (Z)"
           className={`flex h-7 items-center gap-1 rounded-md px-2 font-semibold cursor-pointer ${
             shading === "wireframe"
-              ? "bg-[#2a2f3a] text-[#93c5fd]"
-              : "text-[#9ca3af] hover:bg-[#232730]"
+              ? "bg-black/[0.05] text-[#1d4ed8]"
+              : "text-[#6b7280] hover:bg-black/[0.06]"
           }`}
         >
           <Box className="h-3.5 w-3.5" />
@@ -277,8 +193,8 @@ export function EditorMenuBar({
           title="Toggle Perspective / Orthographic (O)"
           className={`hidden h-7 items-center gap-1 rounded-md px-2 font-semibold sm:flex cursor-pointer ${
             projection === "orthographic"
-              ? "bg-[#2a2f3a] text-[#fde047]"
-              : "text-[#9ca3af] hover:bg-[#232730]"
+              ? "bg-black/[0.05] text-[#a16207]"
+              : "text-[#6b7280] hover:bg-black/[0.06]"
           }`}
         >
           <Compass className="h-3.5 w-3.5" />
@@ -287,23 +203,7 @@ export function EditorMenuBar({
           </span>
         </button>
 
-        <button
-          type="button"
-          onClick={onToggleNavMode}
-          title="Toggle Orbit / Fly Camera (Tab)"
-          className={`hidden h-7 items-center gap-1 rounded-md px-2 font-semibold sm:flex cursor-pointer ${
-            navMode === "fly"
-              ? "bg-[#3b7a42] text-white"
-              : "text-[#9ca3af] hover:bg-[#232730]"
-          }`}
-        >
-          <Navigation className="h-3.5 w-3.5" />
-          <span className="hidden xl:inline">
-            {navMode === "fly" ? "Fly" : "Orbit"}
-          </span>
-        </button>
-
-        <div className="mx-1 h-4 w-px bg-[#2f3542]" />
+        <div className="mx-1 h-4 w-px bg-black/10" />
 
         <ViewControlsModal />
 
@@ -313,14 +213,14 @@ export function EditorMenuBar({
             disabled={fileBusy}
             onClick={() => setFileMenuOpen((o) => !o)}
             title="Open or save a local .voxelsmith project file"
-            className="flex h-7 items-center gap-1 rounded-md border border-[#2f3542] bg-[#1f2229] px-2 font-semibold text-[#d1d5db] hover:bg-[#2a2f3a] disabled:opacity-50 cursor-pointer"
+            className="flex h-7 items-center gap-1 rounded-md border border-black/10 bg-white/80 px-2 font-semibold text-[#1f2937] hover:bg-black/[0.06] disabled:opacity-50 cursor-pointer"
           >
             <FolderOpen className="h-3.5 w-3.5" />
-            <span className="hidden lg:inline">{fileBusy ? "Working…" : "File"}</span>
+            <span className="hidden lg:inline">{fileBusy ? "處理中…" : "檔案"}</span>
           </button>
 
           {fileMenuOpen && (
-            <div className="absolute right-0 top-9 z-50 w-64 rounded-xl border border-[#2f3542] bg-[#1f2229] p-1.5 shadow-2xl">
+            <div className="absolute right-0 top-10 z-50 w-64 vs-glass !bg-white/90 p-1.5">
               {fileMenuItems.map((item) => (
                 <button
                   key={item.hint}
@@ -329,14 +229,14 @@ export function EditorMenuBar({
                     setFileMenuOpen(false);
                     item.onClick();
                   }}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[#2a2f3a] cursor-pointer"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-black/[0.06] cursor-pointer"
                 >
-                  <span className="truncate text-xs font-bold text-white">{item.label}</span>
-                  <span className="shrink-0 font-mono text-[10px] text-[#9ca3af]">{item.hint}</span>
+                  <span className="truncate text-xs font-bold text-[#111827]">{item.label}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-[#6b7280]">{item.hint}</span>
                 </button>
               ))}
-              <p className="px-2.5 pb-1 pt-1.5 text-[10px] leading-snug text-[#9ca3af]">
-                Edits are autosaved in this browser. A .voxelsmith file keeps a copy on your computer that you can reopen anywhere.
+              <p className="px-2.5 pb-1 pt-1.5 text-[10px] leading-snug text-[#6b7280]">
+                編輯內容會自動保存在瀏覽器；.voxelsmith 檔可以在電腦上留一份，隨時再開。
               </p>
             </div>
           )}
@@ -350,11 +250,11 @@ export function EditorMenuBar({
             className="flex h-7 items-center gap-1.5 rounded-md bg-[#3b7a42] px-2.5 font-bold text-white hover:bg-[#316837] disabled:opacity-40 cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>{exportingFormat ? "Exporting..." : "Export"}</span>
+            <span>{exportingFormat ? "匯出中…" : "匯出"}</span>
           </button>
 
           {exportOpen && !exportDisabled && (
-            <div className="absolute right-0 top-9 z-50 w-56 rounded-xl border border-[#2f3542] bg-[#1f2229] p-1.5 shadow-2xl">
+            <div className="absolute right-0 top-10 z-50 w-56 vs-glass !bg-white/90 p-1.5">
               {exporters.map((exp) => (
                 <button
                   key={exp.id}
@@ -363,31 +263,19 @@ export function EditorMenuBar({
                     setExportOpen(false);
                     onExport(exp.id);
                   }}
-                  className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-[#2a2f3a] cursor-pointer"
+                  className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-black/[0.06] cursor-pointer"
                 >
-                  <span className="text-xs font-bold text-white">
+                  <span className="text-xs font-bold text-[#111827]">
                     {exp.label} ({exp.extension})
                   </span>
-                  <span className="text-[10px] text-[#9ca3af]">{exp.subtitle}</span>
+                  <span className="text-[10px] text-[#6b7280]">{exp.subtitle}</span>
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleRightPanel}
-          title="Toggle Inspector (\)"
-          className={`flex h-7 w-7 items-center justify-center rounded-md cursor-pointer ${
-            rightPanelOpen
-              ? "bg-[#2a2f3a] text-white"
-              : "text-[#9ca3af] hover:bg-[#232730]"
-          }`}
-        >
-          <PanelRight className="h-3.5 w-3.5" />
-        </button>
       </div>
-    </header>
+    </div>
   );
 }

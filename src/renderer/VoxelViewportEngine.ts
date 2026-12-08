@@ -5,8 +5,10 @@ import {
   ControlsConfig,
   DEFAULT_CONTROLS_CONFIG,
 } from "@/shared/settings/controlsConfig";
-import { CameraNavMode, CameraProjection, CameraViewPreset, EditorOperation, StyleBrushSettings, ToolType, ViewportCursorInfo, ViewportShading } from "@/shared/types/editor";
+import { CameraProjection, CameraViewPreset, EditorOperation, StyleBrushSettings, ToolType, ViewportCursorInfo, ViewportShading } from "@/shared/types/editor";
 import { GridCursorOverlay, HoverTarget, StyleHoverTarget } from "./GridCursorOverlay";
+import { horizontalMove, moveSpeedForHeight, orbitAroundPivot } from "./interaction/cameraMath";
+import { CellCoord, cellOnLayer, cellsInRect, rectDims } from "./interaction/rectSelection";
 import { MeadowGroundSystem } from "./MeadowGroundSystem";
 import { createVoxelMaterial } from "./shaders/voxelShader";
 
@@ -17,7 +19,38 @@ export interface ViewportCallbacks {
   onStrokeStart?: () => void;
   onStrokeEnd?: () => void;
   onCursorMove?: (info: ViewportCursorInfo | null) => void;
+  /** Live rectangle size while dragging with Place / Erase; null when it ends. */
+  onRectPreview?: (info: RectPreviewInfo | null) => void;
+  /** A dragged rectangle was released: apply `op` to every cell as one undo step. */
+  onRectCommit?: (op: RectOperation, cells: CellCoord[], ignoreConstraints: boolean) => void;
+  /** Select tool: a box was dragged; select every cell in these columns (all heights). */
+  onRectSelect?: (columns: CellCoord[], additive: boolean) => void;
+  /** Select tool: the selection was dragged by (dx, dz) cells. */
+  onMoveSelection?: (dx: number, dz: number) => void;
 }
+
+export type RectOperation = "place" | "erase_block";
+
+export type DragOperation = RectOperation | "select" | "move";
+
+export interface RectPreviewInfo {
+  op: DragOperation;
+  w: number;
+  d: number;
+  count: number;
+  /** Cells the operation will skip (occupied, empty or against the rules). */
+  skipped: number;
+}
+
+const MOVE_KEYS = new Set(["w", "a", "s", "d", " "]);
+
+/** Radians of view turn per pixel of right-drag. */
+const LOOK_SENSITIVITY = 0.0045;
+const LOOK_LIMITS = {
+  minPitch: THREE.MathUtils.degToRad(-88),
+  maxPitch: THREE.MathUtils.degToRad(88),
+  minY: -Infinity,
+};
 
 /**
  * Full Three.js WebGL2 viewport matching VoxelDreamer's camera, OrbitControls,
@@ -31,7 +64,6 @@ export class VoxelViewportEngine {
   private orthoCamera: THREE.OrthographicCamera;
   private camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   private projection: CameraProjection = "perspective";
-  private cameraNavMode: CameraNavMode = "orbit";
   private controls: OrbitControls;
 
   private meadow: MeadowGroundSystem;
@@ -48,8 +80,32 @@ export class VoxelViewportEngine {
   private lastFrameTime = performance.now();
   private transitionStart = 0;
   private isTransitioning = false;
-  private rightButtonDown = false;
   private pressedKeys = new Set<string>();
+  private buttonsDown = 0;
+  /** Pointer whose rectangle was cancelled: its release must not act as a click. */
+  private suppressClickPointerId: number | null = null;
+  private altHeld = false;
+  private orbit: {
+    pointerId: number;
+    button: number;
+    pivot: THREE.Vector3;
+    lastX: number;
+    lastY: number;
+    /** Distance kept between the camera and the OrbitControls target, so zoom keeps working. */
+    targetDist: number;
+  } | null = null;
+  private rectDrag: {
+    op: DragOperation;
+    anchor: HoverTarget;
+    planeY: number;
+    cells: CellCoord[];
+    active: boolean;
+    pointerId: number;
+    ignoreConstraints: boolean;
+    additive: boolean;
+    /** Move drag: current offset of the selection in cells. */
+    offset?: { dx: number; dz: number };
+  } | null = null;
 
   private currentDpr = 1.5;
   private frameCounter = 0;
@@ -145,7 +201,9 @@ export class VoxelViewportEngine {
     this.controls.screenSpacePanning = false;
     this.controls.minDistance = 8;
     this.controls.maxDistance = 1200;
-    this.controls.maxPolarAngle = 0.485 * Math.PI;
+    // In the editor the view is turned by moveOrbit; keep OrbitControls from clamping it.
+    this.controls.minPolarAngle = this.interactive ? 0.01 : 0;
+    this.controls.maxPolarAngle = this.interactive ? Math.PI - 0.01 : 0.485 * Math.PI;
     this.controls.mouseButtons = {
       LEFT: null as unknown as THREE.MOUSE,
       MIDDLE: THREE.MOUSE.PAN,
@@ -206,30 +264,74 @@ export class VoxelViewportEngine {
     dom.addEventListener("pointermove", this.handlePointerMove);
     dom.addEventListener("pointerdown", this.handlePointerDown);
     dom.addEventListener("pointerup", this.handlePointerUp);
+    dom.addEventListener("pointercancel", this.handlePointerCancel);
     dom.addEventListener("pointerleave", this.handlePointerLeave);
     dom.addEventListener("contextmenu", this.handleContextMenu);
     window.addEventListener("resize", this.handleResize);
     window.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
+    window.addEventListener("blur", this.handleWindowBlur);
   }
 
   private handleContextMenu = (e: MouseEvent): void => {
     e.preventDefault();
   };
 
+  private static isEditableTarget(target: EventTarget | null): boolean {
+    return (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      (target instanceof HTMLElement && target.isContentEditable)
+    );
+  }
+
   private handleKeyDown = (e: KeyboardEvent): void => {
-    if (
-      e.target instanceof HTMLInputElement ||
-      e.target instanceof HTMLTextAreaElement
-    ) {
-      return;
+    if (!this.interactive || VoxelViewportEngine.isEditableTarget(e.target)) return;
+    const key = e.key.toLowerCase();
+    const mod = e.ctrlKey || e.metaKey || e.altKey;
+    if (!mod && MOVE_KEYS.has(key)) {
+      // Keep space from scrolling the page or pressing a focused toolbar button.
+      e.preventDefault();
     }
-    this.pressedKeys.add(e.key.toLowerCase());
+    if (key === "escape" && this.rectDrag) {
+      this.cancelRectDrag();
+    }
+    this.pressedKeys.add(key);
+    if (key === "shift") this.updateShiftPan(true);
   };
 
   private handleKeyUp = (e: KeyboardEvent): void => {
-    this.pressedKeys.delete(e.key.toLowerCase());
+    const key = e.key.toLowerCase();
+    if (key === " " && !VoxelViewportEngine.isEditableTarget(e.target)) e.preventDefault();
+    this.pressedKeys.delete(key);
+    if (key === "shift") this.updateShiftPan(false);
   };
+
+  private handleWindowBlur = (): void => {
+    this.pressedKeys.clear();
+    this.buttonsDown = 0;
+    this.updateShiftPan(false);
+  };
+
+  /** Shift + right-drag pans when the right button rotates (VoxelSmith preset). */
+  private updateShiftPan(shift: boolean): void {
+    if (!this.interactive) return;
+    if (
+      this.controlsConfig.rotateButton === "right" &&
+      this.controlsConfig.panBinding === "middle_or_shift_right" &&
+      !this.orbit
+    ) {
+      this.controls.mouseButtons.RIGHT = shift
+        ? THREE.MOUSE.PAN
+        : (null as unknown as THREE.MOUSE);
+    }
+  }
+
+  private rotateButtonIndex(): number {
+    const b = this.controlsConfig.rotateButton;
+    return b === "left" ? 0 : b === "middle" ? 1 : 2;
+  }
 
   private updateNdc(e: PointerEvent): void {
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -243,10 +345,174 @@ export class VoxelViewportEngine {
       : t.cellKey;
   }
 
+  private strides(): { xz: number; y: number } {
+    const overlap = this.gridConfig.overlap ?? 1;
+    return {
+      xz: this.gridConfig.cellSizeXZ - overlap,
+      y: this.gridConfig.storyHeight - overlap,
+    };
+  }
+
+  private resolveHover(ignoreConstraints = this.ignoreConstraints || this.altHeld): HoverTarget | null {
+    return this.cursor.resolveOperationHover(
+      this.pointerNdc,
+      this.camera,
+      this.activeOperation,
+      this.selectedStructure,
+      this.activeCells,
+      this.moveSourceKey,
+      {
+        boxAnchor: this.boxSelectAnchor,
+        ignoreConstraints,
+        customStructures: this.customStructures,
+        gridConfig: this.gridConfig,
+      }
+    );
+  }
+
+  // ---------------------------------------------------------------- orbit
+
+  /**
+   * Right-drag turns the view in place around the camera itself (like looking
+   * around in Minecraft): the same sensitivity at any distance, independent of
+   * what is under the mouse.
+   */
+  private startOrbit(e: PointerEvent): void {
+    this.orbit = {
+      pointerId: e.pointerId,
+      button: e.button,
+      pivot: this.camera.position.clone(),
+      lastX: e.clientX,
+      lastY: e.clientY,
+      targetDist: this.camera.position.distanceTo(this.controls.target),
+    };
+    this.reframeAnim = null;
+    this.renderer.domElement.setPointerCapture?.(e.pointerId);
+  }
+
+  private moveOrbit(e: PointerEvent): void {
+    const o = this.orbit;
+    if (!o) return;
+    const dx = e.clientX - o.lastX;
+    const dy = e.clientY - o.lastY;
+    o.lastX = e.clientX;
+    o.lastY = e.clientY;
+    const yaw = -dx * LOOK_SENSITIVITY;
+    const pitch = -dy * LOOK_SENSITIVITY;
+    const pos = this.camera.position;
+    const quat = this.camera.quaternion;
+    const res =
+      orbitAroundPivot(pos, quat, pos, yaw, pitch, LOOK_LIMITS) ??
+      orbitAroundPivot(pos, quat, pos, yaw, 0, LOOK_LIMITS);
+    if (!res) return;
+    this.camera.quaternion.copy(res.quaternion);
+    this.syncTargetToView(o.targetDist);
+  }
+
+  /** Puts the OrbitControls target straight ahead so zoom and pan keep working without a jump. */
+  private syncTargetToView(distance: number): void {
+    const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion);
+    const dist = Math.max(this.controls.minDistance, distance);
+    this.controls.target.copy(this.camera.position).addScaledVector(forward, dist);
+  }
+
+  private endOrbit(): void {
+    if (!this.orbit) return;
+    this.renderer.domElement.releasePointerCapture?.(this.orbit.pointerId);
+    this.orbit = null;
+    this.updateShiftPan(this.pressedKeys.has("shift"));
+  }
+
+  // ------------------------------------------------------------ rect drag
+
+  private canRectDrag(): boolean {
+    return (
+      this.controlsConfig.rotateButton !== "left" &&
+      (this.activeOperation === "erase_block" ||
+        this.activeOperation === "select" ||
+        (this.activeOperation === "place" && this.selectedStructure !== "stair"))
+    );
+  }
+
+  /** The ground cell under the cursor, for drags that start on empty ground. */
+  private groundCellUnderCursor(): CellCoord | null {
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(this.pointerNdc, this.camera);
+    const col = cellOnLayer(raycaster.ray, 0, this.strides().xz);
+    return col ? { cx: col.cx, cy: 0, cz: col.cz } : null;
+  }
+
+  private selectedCoords(): CellCoord[] {
+    return this.selectedCellKeys.map((k) => {
+      const [cx, cy, cz] = k.split(",").map(Number);
+      return { cx, cy, cz };
+    });
+  }
+
+  private updateRectDrag(): void {
+    const r = this.rectDrag;
+    if (!r) return;
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(this.pointerNdc, this.camera);
+    const col = cellOnLayer(raycaster.ray, r.planeY, this.strides().xz);
+    if (!col) return;
+    if (r.op === "move") {
+      const dx = col.cx - r.anchor.cx;
+      const dz = col.cz - r.anchor.cz;
+      r.offset = { dx, dz };
+      const moved = this.selectedCoords().map((c) => ({ cx: c.cx + dx, cy: c.cy, cz: c.cz + dz }));
+      this.cursor.showRectPreview(moved, "select", this.selectedStructure, this.activeCells, {});
+      this.callbacks.onRectPreview?.({ op: "move", w: dx, d: dz, count: moved.length, skipped: 0 });
+      return;
+    }
+    r.cells = cellsInRect(r.anchor, col.cx, col.cz);
+    const dims = rectDims(r.anchor, col.cx, col.cz);
+    const skipped = this.cursor.showRectPreview(r.cells, r.op, this.selectedStructure, this.activeCells, {
+      ignoreConstraints: r.ignoreConstraints,
+      customStructures: this.customStructures,
+      gridConfig: this.gridConfig,
+    });
+    this.callbacks.onRectPreview?.({ op: r.op, w: dims.w, d: dims.d, count: r.cells.length, skipped });
+  }
+
+  private cancelRectDrag(): void {
+    if (!this.rectDrag) return;
+    this.suppressClickPointerId = this.rectDrag.pointerId;
+    this.renderer.domElement.releasePointerCapture?.(this.rectDrag.pointerId);
+    this.rectDrag = null;
+    this.cursor.hideRectPreview();
+    this.callbacks.onRectPreview?.(null);
+  }
+
+  // -------------------------------------------------------------- pointer
+
   private handlePointerMove = (e: PointerEvent): void => {
     if (!this.interactive) return;
+    this.buttonsDown = e.buttons;
+    this.altHeld = e.altKey;
     this.pointerInside = true;
     this.updateNdc(e);
+
+    if (this.orbit && e.pointerId === this.orbit.pointerId) {
+      this.moveOrbit(e);
+      return;
+    }
+
+    if (this.rectDrag) {
+      if (e.pointerId !== this.rectDrag.pointerId) return;
+      // A chorded press (e.g. right button while dragging) cancels the rectangle.
+      if ((e.buttons & ~1) !== 0) {
+        this.cancelRectDrag();
+        return;
+      }
+      const moved = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
+      if (!this.rectDrag.active && moved > 5) {
+        this.rectDrag.active = true;
+        this.cursor.hideCursor();
+      }
+      if (this.rectDrag.active) this.updateRectDrag();
+      return;
+    }
 
     if (this.activeOperation === "paint_style" || this.activeOperation === "erase_face") {
       this.cursor.hideTerrainCursor();
@@ -261,12 +527,11 @@ export class VoxelViewportEngine {
         highlight
       );
       if (target) {
-        const stride = this.gridConfig.cellSizeXZ - (this.gridConfig.overlap ?? 1);
-        const strideY = this.gridConfig.storyHeight - (this.gridConfig.overlap ?? 1);
+        const s = this.strides();
         this.callbacks.onCursorMove?.({
-          wx: target.cx * stride,
-          wy: target.cy * strideY,
-          wz: target.cz * stride,
+          wx: target.cx * s.xz,
+          wy: target.cy * s.y,
+          wz: target.cz * s.xz,
           cx: target.cx,
           cy: target.cy,
           cz: target.cz,
@@ -287,42 +552,18 @@ export class VoxelViewportEngine {
 
     this.cursor.hideTerrainCursor();
     this.cursor.hideStyleCursor();
-    this.lastHover = this.cursor.resolveOperationHover(
-      this.pointerNdc,
-      this.camera,
-      this.activeOperation,
-      this.selectedStructure,
-      this.activeCells,
-      this.moveSourceKey,
-      {
-        boxAnchor: this.boxSelectAnchor,
-        ignoreConstraints: this.ignoreConstraints,
-        customStructures: this.customStructures,
-        gridConfig: this.gridConfig,
-      }
-    );
+    this.lastHover = this.resolveHover();
     if (this.lastHover) {
-      const stride = this.gridConfig.cellSizeXZ - (this.gridConfig.overlap ?? 1);
-      const strideY = this.gridConfig.storyHeight - (this.gridConfig.overlap ?? 1);
+      const s = this.strides();
       this.callbacks.onCursorMove?.({
-        wx: this.lastHover.cx * stride,
-        wy: this.lastHover.cy * strideY,
-        wz: this.lastHover.cz * stride,
+        wx: this.lastHover.cx * s.xz,
+        wy: this.lastHover.cy * s.y,
+        wz: this.lastHover.cz * s.xz,
         cx: this.lastHover.cx,
         cy: this.lastHover.cy,
         cz: this.lastHover.cz,
         constraintError: this.lastHover.constraintError,
       });
-      if (
-        this.isToolDragging &&
-        (this.activeOperation === "place" || this.activeOperation === "erase_block")
-      ) {
-        const opKey = `${this.activeOperation}:${this.lastHover.cx},${this.lastHover.cy},${this.lastHover.cz}`;
-        if (opKey !== this.lastPaintedTargetKey) {
-          this.lastPaintedTargetKey = opKey;
-          this.callbacks.onOperationClick?.(this.lastHover);
-        }
-      }
     } else {
       this.callbacks.onCursorMove?.(null);
     }
@@ -330,75 +571,121 @@ export class VoxelViewportEngine {
 
   private handlePointerDown = (e: PointerEvent): void => {
     this.pointerDownPos.set(e.clientX, e.clientY);
+    this.buttonsDown = e.buttons;
+    if (!this.interactive) return;
 
-    if (e.button === 2) {
-      this.rightButtonDown = true;
-      if (e.shiftKey && this.controlsConfig.panBinding === "middle_or_shift_right") {
-        this.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
-      }
+    if (this.suppressClickPointerId !== null && e.buttons === 1) this.suppressClickPointerId = null;
+
+    // Any second button or second pointer cancels a rectangle in progress.
+    if (this.rectDrag && (e.button !== 0 || e.pointerId !== this.rectDrag.pointerId)) {
+      this.cancelRectDrag();
+      return;
     }
 
-    if (!this.interactive || e.button !== 0) return;
+    const shiftPan =
+      e.button === 2 &&
+      e.shiftKey &&
+      this.controlsConfig.panBinding === "middle_or_shift_right";
+    if (e.button === this.rotateButtonIndex() && !shiftPan) {
+      this.startOrbit(e);
+    }
 
+    if (e.button !== 0) return;
     this.updateNdc(e);
+    this.altHeld = e.altKey;
+
+    if (this.canRectDrag()) {
+      const hover = this.resolveHover(this.ignoreConstraints || e.altKey);
+      const isSelect = this.activeOperation === "select";
+      const onSelected =
+        isSelect && hover !== null && this.selectedCellKeys.includes(`${hover.cx},${hover.cy},${hover.cz}`);
+      const anchor: HoverTarget | null =
+        hover ?? (isSelect ? (() => {
+          const g = this.groundCellUnderCursor();
+          return g ? { ...g, baseY: 0 } : null;
+        })() : null);
+      if (anchor) {
+        const s = this.strides();
+        const op: DragOperation = onSelected ? "move" : (this.activeOperation as DragOperation);
+        this.rectDrag = {
+          op,
+          anchor,
+          planeY:
+            anchor.cy * s.y +
+            (op === "erase_block" || op === "select" ? this.gridConfig.storyHeight / 2 : 0),
+          cells: [{ cx: anchor.cx, cy: anchor.cy, cz: anchor.cz }],
+          active: false,
+          pointerId: e.pointerId,
+          ignoreConstraints: this.ignoreConstraints || e.altKey,
+          additive: e.ctrlKey || e.metaKey,
+        };
+        this.renderer.domElement.setPointerCapture?.(e.pointerId);
+      }
+      return;
+    }
 
     if (
+      this.activeOperation === "paint_style" &&
       this.controlsConfig.continuousDragPaint &&
       this.controlsConfig.rotateButton !== "left"
     ) {
-      if (this.activeOperation === "paint_style") {
-        this.isToolDragging = true;
-        this.lastPaintedTargetKey = null;
-        this.callbacks.onStrokeStart?.();
-        const target = this.cursor.resolveStyleHover(
-          this.pointerNdc,
-          this.camera,
-          this.activeCells,
-          this.buildingMesh,
-          this.styleBrush.scope,
-          0xe3b84f
-        );
-        if (target) {
-          this.lastPaintedTargetKey = this.styleTargetKey(target);
-          this.callbacks.onStylePaint?.(target);
-        }
-      } else if (
-        this.activeOperation === "place" ||
-        this.activeOperation === "erase_block"
-      ) {
-        this.isToolDragging = true;
-        this.lastPaintedTargetKey = null;
-        this.callbacks.onStrokeStart?.();
-        const target = this.cursor.resolveOperationHover(
-          this.pointerNdc,
-          this.camera,
-          this.activeOperation,
-          this.selectedStructure,
-          this.activeCells,
-          this.moveSourceKey,
-          {
-            boxAnchor: this.boxSelectAnchor,
-            ignoreConstraints: this.ignoreConstraints,
-            customStructures: this.customStructures,
-            gridConfig: this.gridConfig,
-          }
-        );
-        if (target) {
-          this.lastPaintedTargetKey = `${this.activeOperation}:${target.cx},${target.cy},${target.cz}`;
-          this.callbacks.onOperationClick?.({
-            ...target,
-            shiftKey: e.shiftKey,
-            ctrlKey: e.ctrlKey || e.metaKey,
-          });
-        }
+      this.isToolDragging = true;
+      this.lastPaintedTargetKey = null;
+      this.callbacks.onStrokeStart?.();
+      const target = this.cursor.resolveStyleHover(
+        this.pointerNdc,
+        this.camera,
+        this.activeCells,
+        this.buildingMesh,
+        this.styleBrush.scope,
+        0xe3b84f
+      );
+      if (target) {
+        this.lastPaintedTargetKey = this.styleTargetKey(target);
+        this.callbacks.onStylePaint?.(target);
       }
     }
   };
 
   private handlePointerUp = (e: PointerEvent): void => {
-    if (e.button === 2) {
-      this.rightButtonDown = false;
-      this.applyControlsConfig(this.controlsConfig);
+    this.buttonsDown = e.buttons;
+    if (this.orbit && e.button === this.orbit.button) {
+      this.endOrbit();
+    }
+
+    if (this.suppressClickPointerId === e.pointerId && e.button === 0) {
+      this.suppressClickPointerId = null;
+      return;
+    }
+
+    if (this.rectDrag && e.button === 0 && e.pointerId === this.rectDrag.pointerId) {
+      const r = this.rectDrag;
+      this.renderer.domElement.releasePointerCapture?.(r.pointerId);
+      this.rectDrag = null;
+      this.cursor.hideRectPreview();
+      this.callbacks.onRectPreview?.(null);
+      if (r.active) {
+        if (r.op === "select") {
+          this.callbacks.onRectSelect?.(r.cells, r.additive);
+        } else if (r.op === "move") {
+          if (r.offset && (r.offset.dx !== 0 || r.offset.dz !== 0)) {
+            this.callbacks.onMoveSelection?.(r.offset.dx, r.offset.dz);
+          }
+        } else {
+          this.callbacks.onRectCommit?.(r.op, r.cells, r.ignoreConstraints);
+        }
+      } else if (r.op === "select" && !this.activeCells[`${r.anchor.cx},${r.anchor.cy},${r.anchor.cz}`]) {
+        // Click on empty ground: clear the selection (Ctrl keeps it).
+        if (!r.additive) this.callbacks.onRectSelect?.([], false);
+      } else {
+        this.callbacks.onOperationClick?.({
+          ...r.anchor,
+          shiftKey: e.shiftKey,
+          ctrlKey: e.ctrlKey || e.metaKey,
+          altKey: e.altKey,
+        });
+      }
+      return;
     }
 
     if (this.isToolDragging && e.button === 0) {
@@ -448,32 +735,34 @@ export class VoxelViewportEngine {
       return;
     }
 
-    const target = this.cursor.resolveOperationHover(
-      this.pointerNdc,
-      this.camera,
-      this.activeOperation,
-      this.selectedStructure,
-      this.activeCells,
-      this.moveSourceKey,
-      {
-        boxAnchor: this.boxSelectAnchor,
-        ignoreConstraints: this.ignoreConstraints,
-        customStructures: this.customStructures,
-        gridConfig: this.gridConfig,
-      }
-    );
+    const target = this.resolveHover(this.ignoreConstraints || e.altKey);
     if (target) {
       this.callbacks.onOperationClick?.({
         ...target,
         shiftKey: e.shiftKey,
         ctrlKey: e.ctrlKey || e.metaKey,
+        altKey: e.altKey,
       });
+    }
+  };
+
+  private handlePointerCancel = (): void => {
+    this.buttonsDown = 0;
+    this.endOrbit();
+    this.cancelRectDrag();
+    if (this.isToolDragging) {
+      this.isToolDragging = false;
+      this.lastPaintedTargetKey = null;
+      this.callbacks.onStrokeEnd?.();
     }
   };
 
   private handlePointerLeave = (): void => {
     this.pointerInside = false;
-    this.rightButtonDown = false;
+    // Captured drags (orbit, rectangle) keep receiving events outside the canvas.
+    if (this.orbit || this.rectDrag) return;
+    // A release outside the canvas never reaches us; don't let it block WASD.
+    this.buttonsDown = 0;
     this.cursor.hideCursor();
     this.callbacks.onCursorMove?.(null);
   };
@@ -513,10 +802,6 @@ export class VoxelViewportEngine {
     this.controls.object = this.camera;
     this.handleResize();
     this.controls.update();
-  }
-
-  setCameraNavMode(mode: CameraNavMode): void {
-    this.cameraNavMode = mode;
   }
 
   setShowGrid(visible: boolean): void {
@@ -601,11 +886,16 @@ export class VoxelViewportEngine {
         ? THREE.MOUSE.PAN
         : (null as unknown as THREE.MOUSE);
 
+    // In the editor the rotate button orbits around the point under the cursor
+    // (handled in startOrbit), so OrbitControls only keeps pan and zoom.
+    const noRotate = (a: THREE.MOUSE): THREE.MOUSE =>
+      this.interactive && a === THREE.MOUSE.ROTATE ? (null as unknown as THREE.MOUSE) : a;
     this.controls.mouseButtons = {
-      LEFT: leftAction,
-      MIDDLE: middleAction,
-      RIGHT: rightAction,
+      LEFT: noRotate(leftAction),
+      MIDDLE: noRotate(middleAction),
+      RIGHT: noRotate(rightAction),
     };
+    this.updateShiftPan(this.pressedKeys.has("shift"));
     this.controls.zoomSpeed = cfg.invertZoom ? -1.0 : 1.0;
   }
 
@@ -670,6 +960,8 @@ export class VoxelViewportEngine {
     styleBrush?: StyleBrushSettings;
   }): void {
     this.activeOperation = state.operation;
+    // Switching structure mid-drag would commit a different one than previewed.
+    if (this.rectDrag && state.selectedStructure !== this.selectedStructure) this.cancelRectDrag();
     this.selectedStructure = state.selectedStructure;
     this.moveSourceKey = state.moveSourceKey;
     this.selectedCellKeys = state.selectedCellKeys ?? [];
@@ -885,34 +1177,26 @@ export class VoxelViewportEngine {
     this.lastFrameTime = now;
     const elapsedSec = (now - this.startTime) / 1000;
 
-    // WASD / QE Fly navigation (active in Fly mode or while holding Right Mouse)
-    if (this.interactive && (this.cameraNavMode === "fly" || this.rightButtonDown)) {
+    // WASD moves level at the current height; space / shift go up / down.
+    // Ignored while a modifier (shortcut) or a mouse button is held.
+    if (
+      this.interactive &&
+      this.pressedKeys.size > 0 &&
+      this.buttonsDown === 0 &&
+      !this.pressedKeys.has("control") &&
+      !this.pressedKeys.has("meta") &&
+      !this.pressedKeys.has("alt")
+    ) {
       const forward = new THREE.Vector3();
       this.camera.getWorldDirection(forward);
-      if (this.cameraNavMode !== "fly") {
-        forward.y = 0;
-      }
-      if (forward.lengthSq() > 1e-6) forward.normalize();
-      const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-      const move = new THREE.Vector3();
-
-      if (this.pressedKeys.has("w")) move.add(forward);
-      if (this.pressedKeys.has("s")) move.sub(forward);
-      if (this.pressedKeys.has("d")) move.add(right);
-      if (this.pressedKeys.has("a")) move.sub(right);
-      if (this.pressedKeys.has("e")) move.y += 1;
-      if (this.pressedKeys.has("q")) move.y -= 1;
-
+      const move = horizontalMove(forward, this.pressedKeys);
       if (move.lengthSq() > 0) {
-        move.normalize();
-        const baseSpeed = this.controlsConfig.flySpeed || 18;
-        const speed = (this.pressedKeys.has("shift") ? baseSpeed * 2.2 : baseSpeed) * dt;
-        move.multiplyScalar(speed);
+        const speed = moveSpeedForHeight(this.camera.position.y, this.controlsConfig.flySpeed || 18);
+        move.multiplyScalar(speed * dt);
+        if (this.camera.position.y + move.y < 1) move.y = 1 - this.camera.position.y;
         this.camera.position.add(move);
         this.controls.target.add(move);
-        if (this.controls.target.y < 0) {
-          this.controls.target.y = 0;
-        }
+        this.reframeAnim = null;
       }
     }
 
@@ -946,6 +1230,12 @@ export class VoxelViewportEngine {
     this.meadow.setCenter(this.controls.target.x, this.controls.target.z);
     this.meadow.updateGrassMatrices(elapsedSec);
     this.controls.update();
+    if (this.interactive && this.camera.position.y < 1) {
+      // Zooming or panning never takes the camera under the ground.
+      const lift = 1 - this.camera.position.y;
+      this.camera.position.y += lift;
+      this.controls.target.y += lift;
+    }
     this.renderer.render(this.scene, this.camera);
 
     // Adaptive DPR downscaling if steady FPS dips low
@@ -968,6 +1258,8 @@ export class VoxelViewportEngine {
     dom.removeEventListener("pointerdown", this.handlePointerDown);
     dom.removeEventListener("pointerup", this.handlePointerUp);
     dom.removeEventListener("pointerleave", this.handlePointerLeave);
+    dom.removeEventListener("pointercancel", this.handlePointerCancel);
+    window.removeEventListener("blur", this.handleWindowBlur);
     dom.removeEventListener("contextmenu", this.handleContextMenu);
     window.removeEventListener("resize", this.handleResize);
     window.removeEventListener("keydown", this.handleKeyDown);

@@ -22,6 +22,85 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
 
     constraintToast: null,
 
+    rectPreview: null,
+
+    setRectPreview: (preview) => set({ rectPreview: preview }),
+
+    selectColumns: (columns, additive) => {
+      const cols = new Set(columns.map((c) => `${c.cx},${c.cz}`));
+      const inside = Object.values(get().doc.cells)
+        .filter((c) => cols.has(`${c.cx},${c.cz}`))
+        .map((c) => cellKey(c.cx, c.cy, c.cz));
+      set({
+        selectedCellKeys: additive
+          ? Array.from(new Set([...get().selectedCellKeys, ...inside]))
+          : inside,
+      });
+    },
+
+    applyRectOperation: (op, cells, ignore = false) => {
+      const bus = runtime.commandBus;
+      if (!bus || cells.length === 0) return { applied: 0, skipped: 0 };
+      const { selectedStructure, ignoreConstraints } = get();
+      const customDef = getStructureDefinition(selectedStructure, get().doc.customStructures);
+      let doc = get().doc;
+      let applied = 0;
+      let failure: unknown = null;
+      bus.beginBatch();
+      try {
+        for (const c of cells) {
+          const exists = Boolean(doc.cells[cellKey(c.cx, c.cy, c.cz)]);
+          if (op === "erase_block") {
+            if (!exists) continue;
+            const res = bus.eraseCell(c.cx, c.cy, c.cz);
+            if (res.changed) {
+              doc = res.doc;
+              applied++;
+            }
+            continue;
+          }
+          if (exists) continue;
+          const check = validatePlacement(doc, c.cx, c.cy, c.cz, selectedStructure, {
+            ignoreConstraints: ignoreConstraints || ignore,
+          });
+          if (!check.valid) continue;
+          const res = bus.placeCell({
+            cx: c.cx,
+            cy: c.cy,
+            cz: c.cz,
+            type: selectedStructure,
+            customStructure: customDef?.generatorMode === "nbt_template" ? customDef : undefined,
+          });
+          if (res.changed) {
+            doc = res.doc;
+            applied++;
+          }
+        }
+      } catch (err) {
+        failure = err;
+      } finally {
+        bus.endBatch();
+      }
+      if (failure) {
+        // Keep the store in step with the cells already committed to the bus.
+        if (applied > 0) dispatchSolve(doc);
+        throw failure;
+      }
+      const skipped = cells.length - applied;
+      const removed = new Set(op === "erase_block" ? cells.map((c) => cellKey(c.cx, c.cy, c.cz)) : []);
+      set({
+        constraintToast:
+          skipped > 0
+            ? op === "place"
+              ? `已略過 ${skipped} 格（已有結構或不符合放置規則）`
+              : `已略過 ${skipped} 個空格`
+            : null,
+        selectedCellKeys: get().selectedCellKeys.filter((k) => !removed.has(k)),
+      });
+      if (applied > 0) dispatchSolve(doc);
+      return { applied, skipped };
+    },
+
     setActiveOperation: (op) =>
       set({
         activeOperation: op,
@@ -237,7 +316,7 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
           target.cy,
           target.cz,
           selectedStructure,
-          { ignoreConstraints }
+          { ignoreConstraints: ignoreConstraints || target.altKey }
         );
         if (!check.valid) {
           set({ constraintToast: check.reasons[0] ?? "此結構不符合放置限制" });

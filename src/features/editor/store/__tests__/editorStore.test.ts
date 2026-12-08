@@ -71,4 +71,74 @@ describe("editor store", () => {
     expect(after.layers.terrain).toBe(true);
     expect(after.doc).toBe(before);
   });
+
+  it("places a dragged rectangle as one undo step", () => {
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    const res = s.applyRectOperation("place", [
+      { cx: 0, cy: 0, cz: 0 },
+      { cx: 1, cy: 0, cz: 0 },
+      { cx: 2, cy: 0, cz: 0 },
+    ]);
+    expect(res).toEqual({ applied: 3, skipped: 0 });
+    expect(cellCount()).toBe(3);
+    useEditorStore.getState().undo();
+    expect(cellCount()).toBe(0);
+  });
+
+  it("skips occupied cells and cells against the rules", () => {
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    s.handleBlockClick({ cx: 1, cy: 0, cz: 0 });
+    const rect = [0, 1, 2].map((cx) => ({ cx, cy: 0, cz: 0 }));
+    expect(useEditorStore.getState().applyRectOperation("place", rect)).toEqual({ applied: 2, skipped: 1 });
+    expect(useEditorStore.getState().constraintToast).toContain("1");
+
+    // A ground-only structure on layer 1 is skipped everywhere, unless rules are ignored.
+    useEditorStore.getState().setSelectedStructure("market_stall");
+    const upper = [0, 1].map((cx) => ({ cx, cy: 1, cz: 0 }));
+    expect(useEditorStore.getState().applyRectOperation("place", upper)).toEqual({ applied: 0, skipped: 2 });
+    expect(useEditorStore.getState().applyRectOperation("place", upper, true)).toEqual({ applied: 2, skipped: 0 });
+  });
+
+  it("erases a dragged rectangle as one undo step", () => {
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    s.applyRectOperation("place", [0, 1, 2].map((cx) => ({ cx, cy: 0, cz: 0 })));
+    const res = useEditorStore.getState().applyRectOperation(
+      "erase_block",
+      [0, 1, 2, 3].map((cx) => ({ cx, cy: 0, cz: 0 }))
+    );
+    expect(res).toEqual({ applied: 3, skipped: 1 });
+    expect(cellCount()).toBe(0);
+    useEditorStore.getState().undo();
+    expect(cellCount()).toBe(3);
+  });
+
+  it("places through the rules on Alt+click", () => {
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("market_stall");
+    s.handleBlockClick({ cx: 0, cy: 1, cz: 0 });
+    expect(cellCount()).toBe(0);
+    useEditorStore.getState().handleBlockClick({ cx: 0, cy: 1, cz: 0, altKey: true });
+    expect(cellCount()).toBe(1);
+  });
+
+  it("box-selects every height in the dragged columns and moves the selection", () => {
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    s.handleBlockClick({ cx: 0, cy: 0, cz: 0 });
+    s.handleBlockClick({ cx: 0, cy: 1, cz: 0 });
+    s.handleBlockClick({ cx: 3, cy: 0, cz: 0 });
+    useEditorStore.getState().selectColumns([{ cx: 0, cz: 0 }, { cx: 1, cz: 0 }], false);
+    expect(useEditorStore.getState().selectedCellKeys.sort()).toEqual(["0,0,0", "0,1,0"]);
+    useEditorStore.getState().selectColumns([{ cx: 3, cz: 0 }], true);
+    expect(useEditorStore.getState().selectedCellKeys).toHaveLength(3);
+    useEditorStore.getState().selectColumns([], false);
+    expect(useEditorStore.getState().selectedCellKeys).toHaveLength(0);
+
+    useEditorStore.getState().selectColumns([{ cx: 0, cz: 0 }], false);
+    useEditorStore.getState().nudgeSelectedCells(0, 0, 2);
+    expect(Object.keys(useEditorStore.getState().doc.cells).sort()).toEqual(["0,0,2", "0,1,2", "3,0,0"]);
+  });
 });

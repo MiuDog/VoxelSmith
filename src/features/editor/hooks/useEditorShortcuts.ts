@@ -127,13 +127,10 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
 
       const kb = useEditorStore.getState().controlsConfig.keyBindings;
       const matchKey = (bound: string) =>
-        bound.length === 1 ? key === bound.toLowerCase() : e.key === bound;
+        bound !== "" && (bound.length === 1 ? key === bound.toLowerCase() : e.key === bound);
 
       if (matchKey(kb.op_select)) useEditorStore.getState().setActiveOperation("select");
-      else if (matchKey(kb.op_box_select)) useEditorStore.getState().setActiveOperation("box_select");
       else if (matchKey(kb.op_place)) useEditorStore.getState().setActiveOperation("place");
-      else if (matchKey(kb.op_move)) useEditorStore.getState().setActiveOperation("move");
-      else if (matchKey(kb.op_rotate)) useEditorStore.getState().setActiveOperation("rotate");
       else if (matchKey(kb.op_erase_block)) useEditorStore.getState().setActiveOperation("erase_block");
       else if (matchKey(kb.op_erase_face)) useEditorStore.getState().setActiveOperation("erase_face");
       else if (matchKey(kb.op_paint_style)) useEditorStore.getState().setActiveOperation("paint_style");
@@ -153,10 +150,6 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
       } else if (matchKey(kb.delete_selected) && selCount > 0) {
         e.preventDefault();
         useEditorStore.getState().deleteSelectedCells();
-      } else if (matchKey(kb.toggle_fly)) {
-        e.preventDefault();
-        const cur = useEditorStore.getState().cameraNavMode;
-        useEditorStore.getState().setCameraNavMode(cur === "orbit" ? "fly" : "orbit");
       } else if (matchKey(kb.toggle_ortho)) {
         const cur = useEditorStore.getState().cameraProjection;
         useEditorStore.getState().setCameraProjection(cur === "perspective" ? "orthographic" : "perspective");
@@ -165,8 +158,6 @@ export function useEditorShortcuts(engineRef: RefObject<VoxelViewportEngine | nu
       } else if (matchKey(kb.toggle_wireframe)) {
         const cur = useEditorStore.getState().viewportShading;
         useEditorStore.getState().setViewportShading(cur === "lit" ? "wireframe" : "lit");
-      } else if (matchKey(kb.toggle_inspector)) {
-        useEditorStore.getState().setRightPanelOpen(!useEditorStore.getState().rightPanelOpen);
       } else if (matchKey(kb.toggle_scope)) {
         const cur = useEditorStore.getState().styleBrush.scope;
         useEditorStore.getState().setStyleBrush({ scope: cur === "surface" ? "volume" : "surface" });

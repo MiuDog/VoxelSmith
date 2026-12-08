@@ -11,7 +11,15 @@ export interface HoverTarget {
   constraintError?: string;
   shiftKey?: boolean;
   ctrlKey?: boolean;
+  /** Alt held on click: place even when the structure rules say no. */
+  altKey?: boolean;
 }
+
+const RECT_PREVIEW_CAPACITY = 32 * 32;
+const RECT_OK_PLACE = new THREE.Color(0xffffff);
+const RECT_OK_ERASE = new THREE.Color(0xd86b56);
+const RECT_SKIP = new THREE.Color(0xef4444);
+const RECT_SELECT = new THREE.Color(0x38bdf8);
 
 export interface StyleHoverTarget {
   cx: number;
@@ -55,6 +63,8 @@ export class GridCursorOverlay {
   private styleHighlightMat: THREE.MeshBasicMaterial;
   private selectionGroup = new THREE.Group();
   private boxPreviewMesh: THREE.Mesh;
+  private rectPreviewMesh: THREE.InstancedMesh;
+  private rectDummy = new THREE.Object3D();
 
   constructor() {
     this.ghostMat = new THREE.MeshBasicMaterial({
@@ -132,6 +142,91 @@ export class GridCursorOverlay {
     );
     this.boxPreviewMesh.visible = false;
     this.group.add(this.boxPreviewMesh);
+
+    this.rectPreviewMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.34, depthWrite: false }),
+      RECT_PREVIEW_CAPACITY
+    );
+    this.rectPreviewMesh.count = 0;
+    this.rectPreviewMesh.visible = false;
+    this.rectPreviewMesh.frustumCulled = false;
+    this.group.add(this.rectPreviewMesh);
+  }
+
+  /**
+   * Shows one tile per cell of a dragged rectangle: white (place) or red-orange
+   * (erase) where the operation applies, bright red where it will be skipped.
+   * Returns how many cells will be skipped.
+   */
+  showRectPreview(
+    coords: Array<{ cx: number; cy: number; cz: number }>,
+    op: "place" | "erase_block" | "select",
+    structure: CoreBrushType | string,
+    cells: Record<string, MacroCell>,
+    options: {
+      ignoreConstraints?: boolean;
+      customStructures?: Record<string, StructureDefinition>;
+      gridConfig?: GridConfig;
+    }
+  ): number {
+    const doc: TownDocument = {
+      id: "rect",
+      name: "rect",
+      styleId: "none",
+      seed: 1,
+      gridConfig: options.gridConfig ?? {
+        cellSizeXZ: this.cellSizeXZ,
+        storyHeight: this.storyHeight,
+        overlap: 1,
+      },
+      cells,
+      elements: [],
+      customStructures: options.customStructures,
+      season: "summer",
+      createdAt: 0,
+      updatedAt: 0,
+    };
+    let skipped = 0;
+    const n = Math.min(coords.length, RECT_PREVIEW_CAPACITY);
+    for (let i = 0; i < n; i++) {
+      const c = coords[i];
+      const exists = Boolean(cells[cellKey(c.cx, c.cy, c.cz)]);
+      const ok =
+        op === "select"
+          ? true
+          : op === "erase_block"
+          ? exists
+          : !exists &&
+            validatePlacement(doc, c.cx, c.cy, c.cz, structure, {
+              ignoreConstraints: options.ignoreConstraints,
+            }).valid;
+      if (!ok) skipped++;
+      const tall = (op === "erase_block" || op === "select") && exists;
+      const h = tall ? this.storyHeight : 0.5;
+      this.rectDummy.position.set(
+        c.cx * this.strideXZ + this.cellSizeXZ / 2,
+        c.cy * this.strideY + h / 2,
+        c.cz * this.strideXZ + this.cellSizeXZ / 2
+      );
+      this.rectDummy.scale.set(this.cellSizeXZ - 0.3, h, this.cellSizeXZ - 0.3);
+      this.rectDummy.updateMatrix();
+      this.rectPreviewMesh.setMatrixAt(i, this.rectDummy.matrix);
+      this.rectPreviewMesh.setColorAt(
+        i,
+        ok ? (op === "erase_block" ? RECT_OK_ERASE : op === "select" ? RECT_SELECT : RECT_OK_PLACE) : RECT_SKIP
+      );
+    }
+    this.rectPreviewMesh.count = n;
+    this.rectPreviewMesh.instanceMatrix.needsUpdate = true;
+    if (this.rectPreviewMesh.instanceColor) this.rectPreviewMesh.instanceColor.needsUpdate = true;
+    this.rectPreviewMesh.visible = n > 0;
+    return skipped;
+  }
+
+  hideRectPreview(): void {
+    this.rectPreviewMesh.visible = false;
+    this.rectPreviewMesh.count = 0;
   }
 
   updateSelectionVisuals(
@@ -747,5 +842,7 @@ export class GridCursorOverlay {
     this.terrainRingMat.dispose();
     this.styleHighlightMesh.geometry.dispose();
     this.styleHighlightMat.dispose();
+    this.rectPreviewMesh.geometry.dispose();
+    (this.rectPreviewMesh.material as THREE.Material).dispose();
   }
 }
