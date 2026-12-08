@@ -8,7 +8,8 @@ import { EditorStatusBar } from "@/features/editor/components/EditorStatusBar";
 import { LeftToolRail } from "@/features/editor/components/LeftToolRail";
 import { SelectionCard, ToolOptionsCard } from "@/features/editor/components/FloatingToolCards";
 import { ViewportGizmo } from "@/features/editor/components/ViewportGizmo";
-import type { MinecraftVersion } from "@/engine";
+import { isSpatialDocument, type MinecraftVersion } from "@/engine";
+import { barStructuresFor } from "@/features/editor/components/BottomContextBar";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
 import { useEditorShortcuts } from "@/features/editor/hooks/useEditorShortcuts";
 import { useResourcePack } from "@/features/editor/hooks/useResourcePack";
@@ -102,6 +103,15 @@ function BuildWorkspaceInner() {
   useViewportSync(engineRef);
 
   useEditorShortcuts(engineRef);
+
+  const spatial = isSpatialDocument(doc);
+  // Keep the active tool and structure valid for the document type.
+  useEffect(() => {
+    if (!spatial) return;
+    const st = useEditorStore.getState();
+    if (st.activeOperation === "erase_face") st.setActiveOperation("select");
+    if (!barStructuresFor(true).some((b) => b.id === st.selectedStructure)) st.setSelectedStructure("building");
+  }, [spatial, doc.id]);
 
   const hasContent =
     Object.keys(doc.cells).length > 0 || doc.elements.length > 0;
@@ -200,6 +210,7 @@ function BuildWorkspaceInner() {
       <LeftToolRail
         activeOperation={activeOperation}
         selectedCount={selectedCellKeys.length}
+        hiddenTools={spatial ? ["erase_face"] : []}
         onSelectOperation={setActiveOperation}
         onFrameCamera={() => engineRef.current?.reframeCurrent()}
       />
@@ -266,6 +277,7 @@ function BuildWorkspaceInner() {
       <BottomContextBar
         activeOperation={activeOperation}
         selectedStructure={selectedStructure}
+        spatial={spatial}
         styleBrush={styleBrush}
         onSelectStructure={setSelectedStructure}
         onChangeStyleBrush={setStyleBrush}
