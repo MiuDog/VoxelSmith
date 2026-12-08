@@ -95,7 +95,7 @@ describe("VoxelSmith project file (.voxelsmith)", () => {
     expect(parsed.document.styleId).toBe("none");
     expect(parsed.document.cells).toEqual({
       "0,0,0": { cx: 0, cy: 0, cz: 0, type: "building", variantSeed: 3, facing: "east" },
-      "1,0,0": { cx: 1, cy: 0, cz: 0, type: "walkway", variantSeed: 1 },
+      "1,0,0": { cx: 1, cy: 0, cz: 0, type: "porch", variantSeed: 1 },
     });
     expect(parsed.warnings).toHaveLength(3);
     expect(parsed.warnings.join("\n")).toContain("floating_island ×1");

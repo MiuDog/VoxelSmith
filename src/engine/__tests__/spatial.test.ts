@@ -32,7 +32,7 @@ function build(cells: Array<[number, number, number, string]>, style = "plain") 
 function countForms(r: SpatialResolver) {
   const out: Record<string, number> = {};
   for (const s of r.all()) {
-    const key = `${s.kind}:${"form" in s ? s.form : s.structure}`;
+    const key = `${s.kind}:${s.kind === "center" ? s.structure : s.form}`;
     out[key] = (out[key] ?? 0) + 1;
   }
   return out;
@@ -213,17 +213,17 @@ describe("draft catalogue", () => {
       const m = new SpatialModel({ ruleSetId: DRAFT_CATALOG.id, defaultStyle: styleId });
       m.setCell({ cx: 0, cy: 0, cz: 0 }, { structure: "building" });
       m.setCell({ cx: 0, cy: 1, cz: 0 }, { structure: "building" });
-      m.setCell({ cx: 1, cy: 0, cz: 0 }, { structure: "tower" });
+      m.setCell({ cx: 1, cy: 0, cz: 0 }, { structure: "building" });
       m.setCell({ cx: 0, cy: 0, cz: 1 }, { structure: "porch" });
-      m.setCell({ cx: 0, cy: 1, cz: 1 }, { structure: "walkway" });
+      m.setCell({ cx: 0, cy: 1, cz: 1 }, { structure: "porch" });
       m.setCell({ cx: -1, cy: 0, cz: 0 }, { structure: "canopy" });
       m.setCell({ cx: 1, cy: 0, cz: 1 }, { structure: "stair" });
-      m.setCell({ cx: 2, cy: 0, cz: 0 }, { structure: "colonnade" });
-      m.setCell({ cx: 2, cy: 0, cz: 1 }, { structure: "courtyard" });
+      m.setCell({ cx: 2, cy: 0, cz: 0 }, { structure: "canopy" });
+      m.setCell({ cx: 2, cy: 0, cz: 1 }, { structure: "porch" });
       const r = new SpatialResolver(m, DRAFT_CATALOG);
       r.resolveAll();
       expect(validateSpatial(m, DRAFT_CATALOG)).toEqual([]);
-      expect(r.get(faceOf({ cx: 0, cy: 0, cz: 0 }, "+x"))).toMatchObject({ form: "partition" });
+      expect(r.get(faceOf({ cx: 0, cy: 0, cz: 0 }, "+x"))).toMatchObject({ form: "passage" });
       expect(r.get(faceOf({ cx: -1, cy: 0, cz: 0 }, "+y"))).toMatchObject({ form: "roof" });
     }
   });
@@ -255,12 +255,12 @@ describe("voxelize (white box)", () => {
 
   async function render(cells: Array<[number, number, number, string]>) {
     const { DRAFT_CATALOG, voxelizeSpatial } = await import("@/engine/spatial");
-    const m = new SpatialModel({ ruleSetId: DRAFT_CATALOG.id, defaultStyle: "neutral" });
+    const m = new SpatialModel({ ruleSetId: DRAFT_CATALOG.id, defaultStyle: "draft-detail" });
     for (const [cx, cy, cz, structure] of cells) m.setCell({ cx, cy, cz }, { structure });
     const r = new SpatialResolver(m, DRAFT_CATALOG);
     r.resolveAll();
     const rec = new Recorder();
-    voxelizeSpatial(r, DRAFT_CATALOG, rec, { defaultStyle: "neutral" });
+    voxelizeSpatial(r, DRAFT_CATALOG, rec, { defaultStyle: "draft-detail" });
     return { r, rec };
   }
 
@@ -300,12 +300,12 @@ describe("voxelize (white box)", () => {
   it("each slot writes only inside its own voxel box", async () => {
     const { DRAFT_CATALOG, voxelizeSlot } = await import("@/engine/spatial");
     const { r } = await render([
-      [0, 0, 0, "building"], [0, 1, 0, "building"], [1, 0, 0, "tower"], [0, 0, 1, "porch"],
-      [-1, 0, 0, "canopy"], [1, 0, 1, "stair"], [2, 0, 0, "colonnade"], [2, 0, 1, "courtyard"], [0, 1, 1, "walkway"],
+      [0, 0, 0, "building"], [0, 1, 0, "building"], [1, 0, 0, "building"], [0, 0, 1, "porch"],
+      [-1, 0, 0, "canopy"], [1, 0, 1, "stair"], [2, 0, 0, "canopy"], [2, 0, 1, "porch"], [0, 1, 1, "porch"],
     ]);
     for (const s of r.all()) {
       const rec = new Recorder();
-      voxelizeSlot(s, { out: rec, resolver: r }, DRAFT_CATALOG, "neutral", { strideXZ: 6, strideY: 6 });
+      voxelizeSlot(s, { out: rec, resolver: r }, DRAFT_CATALOG, "draft-detail", { strideXZ: 6, strideY: 6 });
       for (const w of rec.writes) expect(slotOfVoxel(w.x, w.y, w.z)).toEqual(s.slot);
     }
   });
@@ -319,12 +319,12 @@ describe("voxelize (white box)", () => {
 describe("roofs", () => {
   async function regions(cells: Array<[number, number, number, string]>, roof: "gable" | "hip" | "mansard" | "flat") {
     const { DRAFT_CATALOG, solveRoofs } = await import("@/engine/spatial");
-    const RS = { ...DRAFT_CATALOG, styles: { neutral: { ...DRAFT_CATALOG.styles.neutral, grammar: { ...DRAFT_CATALOG.styles.neutral.grammar, roof } } } };
-    const m = new SpatialModel({ ruleSetId: RS.id, defaultStyle: "neutral" });
+    const RS = { ...DRAFT_CATALOG, styles: { "draft-detail": { ...DRAFT_CATALOG.styles["draft-detail"], grammar: { ...DRAFT_CATALOG.styles["draft-detail"].grammar, roof } } } };
+    const m = new SpatialModel({ ruleSetId: RS.id, defaultStyle: "draft-detail" });
     for (const [cx, cy, cz, structure] of cells) m.setCell({ cx, cy, cz }, { structure });
     const r = new SpatialResolver(m, RS);
     r.resolveAll();
-    return solveRoofs(r, RS, { defaultStyle: "neutral", isSolidAt: (c) => r.isSolidCell(c) });
+    return solveRoofs(r, RS, { defaultStyle: "draft-detail", isSolidAt: (c) => r.isSolidCell(c) });
   }
   const peak = (h: Map<string, number>) => Math.max(...h.values());
 
@@ -361,7 +361,7 @@ describe("roofs", () => {
 describe("style-specific presentation", () => {
   it("lets each cell's style present the same form differently", async () => {
     const { DRAFT_CATALOG, NEUTRAL_RENDERER, voxelizeSpatial, checkStyleCompleteness } = await import("@/engine/spatial");
-    const neutral = DRAFT_CATALOG.styles.neutral;
+    const neutral = DRAFT_CATALOG.styles["draft-detail"];
     // A style that presents windows as a full-height glass curtain and corners as nothing.
     const curtain = {
       ...neutral,
@@ -373,8 +373,8 @@ describe("style-specific presentation", () => {
       },
     };
     expect(checkStyleCompleteness(curtain)).toEqual([]);
-    const RS = { ...DRAFT_CATALOG, styles: { neutral, curtain } };
-    const m = new SpatialModel({ ruleSetId: RS.id, defaultStyle: "neutral" });
+    const RS = { ...DRAFT_CATALOG, styles: { "draft-detail": neutral, curtain } };
+    const m = new SpatialModel({ ruleSetId: RS.id, defaultStyle: "draft-detail" });
     m.setCell({ cx: 0, cy: 0, cz: 0 }, { structure: "building" });
     m.setCell({ cx: 3, cy: 0, cz: 0 }, { structure: "building", style: "curtain" });
     const r = new SpatialResolver(m, RS);
@@ -389,7 +389,7 @@ describe("style-specific presentation", () => {
       has: (x: number, y: number, z: number) => vox.has(`${x},${y},${z}`),
       remove: () => {},
     };
-    voxelizeSpatial(r, RS, out, { defaultStyle: "neutral" });
+    voxelizeSpatial(r, RS, out, { defaultStyle: "draft-detail" });
     // South wall (z = 6) of each building, ground storey, a non-window corner of the face.
     const southFace = (x0: number) => [1, 2, 3, 4, 5].map((v) => vox.get(`${x0 + 1},${v},6`));
     const neutralFace = r.get(faceOf({ cx: 0, cy: 0, cz: 0 }, "+z")) as { form: string };
@@ -403,7 +403,106 @@ describe("style-specific presentation", () => {
     const { DRAFT_CATALOG, NEUTRAL_RENDERER, checkStyleCompleteness } = await import("@/engine/spatial");
     const face = { ...NEUTRAL_RENDERER.face } as Record<string, unknown>;
     delete face.railing;
-    const broken = { ...DRAFT_CATALOG.styles.neutral, id: "broken", render: { ...NEUTRAL_RENDERER, face } } as unknown as typeof DRAFT_CATALOG.styles.neutral;
+    const broken = { ...DRAFT_CATALOG.styles["draft-detail"], id: "broken", render: { ...NEUTRAL_RENDERER, face } } as unknown as typeof DRAFT_CATALOG.styles["draft-detail"];
     expect(checkStyleCompleteness(broken)).toEqual(["broken: 沒有定義 face:railing 的呈現方式"]);
+  });
+});
+
+describe("cell forms (one brush, several results)", () => {
+  async function formsOf(cells: Array<[number, number, number, string]>) {
+    const { DRAFT_CATALOG } = await import("@/engine/spatial");
+    const m = new SpatialModel({ ruleSetId: DRAFT_CATALOG.id, defaultStyle: "neutral" });
+    for (const [cx, cy, cz, structure] of cells) m.setCell({ cx, cy, cz }, { structure });
+    const r = new SpatialResolver(m, DRAFT_CATALOG);
+    r.resolveAll();
+    const form = (cx: number, cy: number, cz: number) => (r.get(centerOf({ cx, cy, cz })) as { form?: string } | undefined)?.form;
+    return { m, r, form, rules: DRAFT_CATALOG };
+  }
+
+  it("turns a porch into porch, platform, terrace, balcony, bridge or deck on posts", async () => {
+    const { form } = await formsOf([
+      [0, 0, 0, "building"], [0, 1, 0, "building"], [3, 0, 0, "building"], [3, 1, 0, "building"],
+      [0, 0, 1, "porch"], // ground, beside a wall
+      [6, 0, 0, "porch"], // ground, alone
+      [0, 2, 0, "porch"], // on a roof
+      [0, 1, -1, "porch"], // in the air beside a wall
+      [1, 1, 0, "porch"], [2, 1, 0, "porch"], // a run between two rooms
+      [0, 1, -2, "porch"], // in the air, away from walls
+    ]);
+    expect(form(0, 0, 1)).toBe("porch");
+    expect(form(6, 0, 0)).toBe("platform");
+    expect(form(0, 2, 0)).toBe("terrace");
+    expect(form(0, 1, -1)).toBe("balcony");
+    expect(form(1, 1, 0)).toBe("bridge");
+    expect(form(2, 1, 0)).toBe("bridge");
+    expect(form(0, 1, -2)).toBe("stilted_deck");
+  });
+
+  it("turns a canopy into an awning, a covered walk or a stall", async () => {
+    const { form } = await formsOf([
+      [0, 0, 0, "building"], [2, 0, 0, "building"],
+      [1, 0, 0, "canopy"], // between two walls
+      [0, 0, 1, "canopy"], // against one wall
+      [5, 0, 5, "canopy"], // free standing
+    ]);
+    expect(form(1, 0, 0)).toBe("covered_walk");
+    expect(form(0, 0, 1)).toBe("awning");
+    expect(form(5, 0, 5)).toBe("stall");
+  });
+
+  it("hangs a room off its neighbour, or puts it on posts", async () => {
+    const { form, m, rules } = await formsOf([
+      [0, 0, 0, "building"], [0, 1, 0, "building"],
+      [1, 1, 0, "building"], // over air, beside a room
+      [0, 1, 2, "building"], [0, 1, 1, "porch"], // over air, beside only a deck
+    ]);
+    expect(form(0, 0, 0)).toBe("room");
+    expect(form(1, 1, 0)).toBe("jetty");
+    expect(form(0, 1, 2)).toBe("stilted_room");
+    expect(validateSpatial(m, rules).filter((v) => v.severity === "error")).toEqual([]);
+  });
+
+  it("updates a bridge when the room at the far end of the run is added or removed", async () => {
+    const { m, r, form } = await formsOf([[0, 0, 0, "building"], [0, 1, 0, "building"], [1, 1, 0, "porch"], [2, 1, 0, "porch"], [3, 1, 0, "porch"]]);
+    expect(form(1, 1, 0)).toBe("balcony");
+    m.setCell({ cx: 4, cy: 0, cz: 0 }, { structure: "building" });
+    m.setCell({ cx: 4, cy: 1, cz: 0 }, { structure: "building" });
+    r.update();
+    expect(form(1, 1, 0)).toBe("bridge");
+    expect(form(3, 1, 0)).toBe("bridge");
+    m.setCell({ cx: 4, cy: 1, cz: 0 }, null);
+    r.update();
+    expect(form(1, 1, 0)).toBe("balcony");
+  });
+
+  it("draws the massing model: solid room, slab on posts, canopy on four posts", async () => {
+    const { DRAFT_CATALOG, voxelizeSpatial } = await import("@/engine/spatial");
+    const { r } = await formsOf([[0, 0, 0, "building"], [0, 1, 0, "building"], [0, 1, 1, "porch"], [0, 1, 2, "porch"], [3, 0, 0, "canopy"]]);
+    const vox = new Map<string, string>();
+    const out = {
+      set: (x: number, y: number, z: number, id: string) => void vox.set(`${x},${y},${z}`, id),
+      fill(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, id: string) {
+        for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) this.set(x, y, z, id);
+      },
+      get: () => undefined,
+      has: (x: number, y: number, z: number) => vox.has(`${x},${y},${z}`),
+      remove: () => {},
+    };
+    voxelizeSpatial(r, DRAFT_CATALOG, out, { defaultStyle: "neutral" });
+    const at = (x: number, y: number, z: number) => vox.get(`${x},${y},${z}`);
+    // The room is solid all the way through.
+    expect(at(3, 3, 3)).toBe("minecraft:white_terracotta");
+    expect(at(3, 9, 3)).toBe("minecraft:white_terracotta");
+    // The deck two cells out has nothing below: a slab at y = 6 on posts down to the ground.
+    expect(at(3, 6, 15)).toBe("minecraft:light_gray_concrete");
+    expect(at(0, 2, 18)).toBe("minecraft:smooth_stone");
+    expect(at(3, 2, 15)).toBeUndefined();
+    // Canopy: top slab and corner posts, open underneath.
+    expect(at(21, 5, 3)).toBe("minecraft:lime_concrete");
+    expect(at(18, 1, 0)).toBe("minecraft:lime_concrete");
+    expect(at(21, 2, 3)).toBeUndefined();
+    // No slot detail, no roof.
+    expect([...vox.values()]).not.toContain("minecraft:glass_pane");
+    expect(Math.max(...[...vox.keys()].map((k) => Number(k.split(",")[1])))).toBe(12);
   });
 });

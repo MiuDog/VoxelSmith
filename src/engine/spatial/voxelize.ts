@@ -8,11 +8,23 @@
  * for new styles.
  */
 import type { VoxelGridBuilderLike } from "@/engine/core/types";
-import { DEFAULT_METRICS, LatticeMetrics, SlotCoord, facesAround, slotAxis, slotVoxelBox } from "@/engine/spatial/lattice";
+import { DEFAULT_METRICS, LatticeMetrics, SlotCoord, cellOfCenter, facesAround, slotAxis, slotVoxelBox } from "@/engine/spatial/lattice";
 import { hashSlot } from "@/engine/spatial/hash";
 import { solveRoofs, voxelizeRoofs } from "@/engine/spatial/roofs";
 import type { SpatialResolver } from "@/engine/spatial/resolver";
-import type { MaterialRole, RecipeContext, RuleSet, SlotResolution, StyleRenderer, StyleSpec } from "@/engine/spatial/types";
+import { dropBelow, onMass, wallSides } from "@/engine/spatial/cellForms";
+import { MASSING_FORMS } from "@/engine/spatial/massing";
+import { isMassingRenderer } from "@/engine/spatial/types";
+import type {
+  CellRecipeContext,
+  CenterResolution,
+  MaterialRole,
+  RecipeContext,
+  RuleSet,
+  SlotResolution,
+  StyleRenderer,
+  StyleSpec,
+} from "@/engine/spatial/types";
 
 export const MATERIAL_ROLES: MaterialRole[] = ["structure", "wall", "wall_upper", "roof", "floor", "trim", "opening", "glass", "railing", "base"];
 
@@ -139,11 +151,12 @@ export function voxelizeSlot(
 ): void {
   if (r.kind === "center" || r.kind === "junction") return; // centers are interior space; junctions are hints for now
   const style = rules.styles[r.style ?? defaultStyle] ?? rules.styles[defaultStyle];
-  if (!style) return;
+  if (!style || isMassingRenderer(style.render)) return; // massing styles draw whole cells instead
+  const render = style.render;
   const ctx = makeContext(style, r.slot, env.out, env.resolver, metrics);
-  if (r.kind === "face") style.render.face[r.form](ctx, r);
-  else if (r.kind === "edge") style.render.edge[r.form](ctx, r);
-  else style.render.corner[r.form](ctx, r);
+  if (r.kind === "face") render.face[r.form](ctx, r);
+  else if (r.kind === "edge") render.edge[r.form](ctx, r);
+  else render.corner[r.form](ctx, r);
 }
 
 export function voxelizeSpatial(
@@ -153,10 +166,52 @@ export function voxelizeSpatial(
   opts: { defaultStyle: string; metrics?: LatticeMetrics }
 ): void {
   const metrics = opts.metrics ?? DEFAULT_METRICS;
+  voxelizeMassing(resolver, rules, out, opts.defaultStyle, metrics);
   for (const r of resolver.all()) voxelizeSlot(r, { out, resolver }, rules, opts.defaultStyle, metrics);
   // Roof volumes occupy the air above roof faces, after all slots are written.
   const regions = solveRoofs(resolver, rules, { defaultStyle: opts.defaultStyle, metrics, isSolidAt: (c) => resolver.isSolidCell(c) });
   voxelizeRoofs(regions, rules, out, (styleId, role, x, y, z) => pickMaterial(rules.styles[styleId], role, { lx: x, ly: y, lz: z }));
+}
+
+/** Lighter shapes first so rooms win the boundary planes they share with decks and covers. */
+const FAMILY_ORDER = { cover: 0, deck: 1, stair: 2, volume: 3 } as const;
+
+/** Draws every cell whose style is a massing style (one shape per cell form). */
+export function voxelizeMassing(
+  resolver: SpatialResolver,
+  rules: RuleSet,
+  out: VoxelGridBuilderLike,
+  defaultStyle: string,
+  metrics: LatticeMetrics = DEFAULT_METRICS
+): void {
+  const cells: Array<{ r: CenterResolution; style: StyleSpec }> = [];
+  for (const r of resolver.all()) {
+    if (r.kind !== "center") continue;
+    const style = rules.styles[r.style] ?? rules.styles[defaultStyle];
+    if (style && isMassingRenderer(style.render)) cells.push({ r, style });
+  }
+  cells.sort((a, b) => FAMILY_ORDER[a.r.family] - FAMILY_ORDER[b.r.family]);
+  const q = resolver.formQuery;
+  for (const { r, style } of cells) {
+    if (!isMassingRenderer(style.render)) continue;
+    const cell = cellOfCenter(r.slot);
+    const sx = metrics.strideXZ;
+    const sy = metrics.strideY;
+    const min: [number, number, number] = [cell.cx * sx, cell.cy * sy, cell.cz * sx];
+    const ctx: CellRecipeContext = {
+      style,
+      cell,
+      box: { min, max: [min[0] + sx, min[1] + sy, min[2] + sx] },
+      stride: { xz: sx, y: sy },
+      pick: (role) => pickMaterial(style, role, r.slot),
+      fill: (x0, y0, z0, x1, y1, z1, role) => out.fill(x0, y0, z0, x1, y1, z1, pickMaterial(style, role, r.slot)),
+      wallSides: wallSides(q, cell),
+      dropBelow: dropBelow(q, cell),
+      onMass: onMass(q, cell),
+      resolve: (s) => resolver.get(s),
+    };
+    style.render.cell[r.form](ctx, r);
+  }
 }
 
 /** Problems that would stop a style from presenting every structural state. */
@@ -167,9 +222,14 @@ export function checkStyleCompleteness(style: StyleSpec, knownBlock?: (id: strin
     if (!list?.length) problems.push(`${style.id}: 缺少材質角色 ${role}`);
     else for (const w of list) if (knownBlock && !knownBlock(w.block)) problems.push(`${style.id}: ${role} 使用未知方塊 ${w.block}`);
   }
+  if (style.render && isMassingRenderer(style.render)) {
+    for (const form of MASSING_FORMS)
+      if (typeof (style.render.cell as Record<string, unknown>)[form] !== "function") problems.push(`${style.id}: 沒有定義 cell:${form} 的呈現方式`);
+    return problems;
+  }
   for (const kind of ["face", "edge", "corner"] as const)
     for (const form of RENDERED_FORMS[kind])
-      if (typeof (style.render?.[kind] as Record<string, unknown> | undefined)?.[form] !== "function")
+      if (typeof ((style.render as StyleRenderer | undefined)?.[kind] as Record<string, unknown> | undefined)?.[form] !== "function")
         problems.push(`${style.id}: 沒有定義 ${kind}:${form} 的呈現方式`);
   return problems;
 }

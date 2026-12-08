@@ -265,6 +265,7 @@ export function buildProceduralAtlas(): ProceduralAtlasData {
     ["white_concrete_powder", (x, y) => jitter([232, 227, 216], 10, x, y, 14)],
     ["light_gray_concrete", (x, y) => jitter([186, 188, 186], 52, x, y, 6)],
     ["gray_concrete", (x, y) => jitter([116, 120, 122], 53, x, y, 6)],
+    ["lime_concrete", (x, y) => jitter([118, 180, 46], 156, x, y, 6)],
     ["smooth_stone", (x, y) => (y === 0 || x === 0 ? jitter([140, 142, 142], 54, x, y, 6) : jitter([168, 170, 168], 55, x, y, 10))],
     ["calcite", (x, y) => jitter([226, 224, 218], 11, x, y, 12)],
 
