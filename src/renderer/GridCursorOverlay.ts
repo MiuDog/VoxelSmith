@@ -19,6 +19,7 @@ const RECT_PREVIEW_CAPACITY = 32 * 32;
 const RECT_OK_PLACE = new THREE.Color(0xffffff);
 const RECT_OK_ERASE = new THREE.Color(0xd86b56);
 const RECT_SKIP = new THREE.Color(0xef4444);
+const RECT_SELECT = new THREE.Color(0x38bdf8);
 
 export interface StyleHoverTarget {
   cx: number;
@@ -160,7 +161,7 @@ export class GridCursorOverlay {
    */
   showRectPreview(
     coords: Array<{ cx: number; cy: number; cz: number }>,
-    op: "place" | "erase_block",
+    op: "place" | "erase_block" | "select",
     structure: CoreBrushType | string,
     cells: Record<string, MacroCell>,
     options: {
@@ -192,14 +193,16 @@ export class GridCursorOverlay {
       const c = coords[i];
       const exists = Boolean(cells[cellKey(c.cx, c.cy, c.cz)]);
       const ok =
-        op === "erase_block"
+        op === "select"
+          ? true
+          : op === "erase_block"
           ? exists
           : !exists &&
             validatePlacement(doc, c.cx, c.cy, c.cz, structure, {
               ignoreConstraints: options.ignoreConstraints,
             }).valid;
       if (!ok) skipped++;
-      const tall = op === "erase_block" && exists;
+      const tall = (op === "erase_block" || op === "select") && exists;
       const h = tall ? this.storyHeight : 0.5;
       this.rectDummy.position.set(
         c.cx * this.strideXZ + this.cellSizeXZ / 2,
@@ -211,7 +214,7 @@ export class GridCursorOverlay {
       this.rectPreviewMesh.setMatrixAt(i, this.rectDummy.matrix);
       this.rectPreviewMesh.setColorAt(
         i,
-        ok ? (op === "erase_block" ? RECT_OK_ERASE : RECT_OK_PLACE) : RECT_SKIP
+        ok ? (op === "erase_block" ? RECT_OK_ERASE : op === "select" ? RECT_SELECT : RECT_OK_PLACE) : RECT_SKIP
       );
     }
     this.rectPreviewMesh.count = n;

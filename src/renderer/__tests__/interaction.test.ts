@@ -31,6 +31,16 @@ describe("orbitAroundPivot", () => {
     expect(after.distanceTo(before)).toBeLessThan(1e-6);
   });
 
+  it("turns the view in place when the pivot is the camera itself", () => {
+    const pos = new THREE.Vector3(3, 10, 20);
+    const quat = lookingAt(pos, new THREE.Vector3(0, 0, 0));
+    const limits = { minPitch: -1.5, maxPitch: 1.5, minY: -Infinity };
+    const res = orbitAroundPivot(pos, quat, pos, 0.3, 0.1, limits);
+    expect(res).not.toBeNull();
+    expect(res!.position.distanceTo(pos)).toBeLessThan(1e-9);
+    expect(res!.quaternion.angleTo(quat)).toBeGreaterThan(0.2);
+  });
+
   it("refuses a pitch past the limit", () => {
     const pos = new THREE.Vector3(0, 10, 20);
     const quat = lookingAt(pos, new THREE.Vector3(0, 0, 0));

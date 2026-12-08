@@ -26,6 +26,18 @@ export const createToolsSlice: EditorSliceCreator<ToolsSlice> = (set, get) => {
 
     setRectPreview: (preview) => set({ rectPreview: preview }),
 
+    selectColumns: (columns, additive) => {
+      const cols = new Set(columns.map((c) => `${c.cx},${c.cz}`));
+      const inside = Object.values(get().doc.cells)
+        .filter((c) => cols.has(`${c.cx},${c.cz}`))
+        .map((c) => cellKey(c.cx, c.cy, c.cz));
+      set({
+        selectedCellKeys: additive
+          ? Array.from(new Set([...get().selectedCellKeys, ...inside]))
+          : inside,
+      });
+    },
+
     applyRectOperation: (op, cells, ignore = false) => {
       const bus = runtime.commandBus;
       if (!bus || cells.length === 0) return { applied: 0, skipped: 0 };

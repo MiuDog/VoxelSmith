@@ -109,7 +109,7 @@ export function EditorMenuBar({
     : "Built-in";
 
   return (
-    <header className="z-40 flex h-11 shrink-0 items-center justify-between border-b border-[#2b303b] bg-[#181a1f] px-3 text-xs text-[#e5e7eb]">
+    <header className="z-40 flex h-11 shrink-0 items-center justify-between border-b border-black/10 bg-white/70 px-3 text-xs text-[#1f2937]">
       {/* Left: Back + Project Name + Save Indicator */}
       <div className="flex min-w-0 items-center gap-2.5">
         <Link
@@ -126,7 +126,7 @@ export function EditorMenuBar({
             }
           }}
           title="Back to Projects"
-          className="flex h-7 items-center gap-1.5 rounded-md border border-[#2f3542] bg-[#1f2229] px-2.5 font-semibold text-[#d1d5db] hover:bg-[#2a2f3a] hover:text-white"
+          className="flex h-7 items-center gap-1.5 rounded-md border border-black/10 bg-white/80 px-2.5 font-semibold text-[#1f2937] hover:bg-black/[0.06] hover:text-[#111827]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span className="hidden md:inline">Projects</span>
@@ -137,10 +137,10 @@ export function EditorMenuBar({
           value={projectName}
           onChange={(e) => onRename(e.target.value)}
           aria-label="Project name"
-          className="w-32 truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-xs font-bold text-white outline-none hover:border-[#2f3542] focus:border-[#4c8c53] focus:bg-[#1f2229] sm:w-44"
+          className="w-32 truncate rounded-md border border-transparent bg-transparent px-2 py-1 text-xs font-bold text-[#111827] outline-none hover:border-black/10 focus:border-[#4c8c53] focus:bg-white sm:w-44"
         />
 
-        <span className="hidden items-center gap-1.5 text-[11px] text-[#9ca3af] lg:flex">
+        <span className="hidden items-center gap-1.5 text-[11px] text-[#6b7280] lg:flex">
           <span
             className={`h-1.5 w-1.5 rounded-full ${
               saveStatus === "updating"
@@ -154,7 +154,7 @@ export function EditorMenuBar({
         </span>
 
         <span
-          className="hidden items-center gap-1 truncate text-[11px] text-[#9ca3af] md:flex"
+          className="hidden items-center gap-1 truncate text-[11px] text-[#6b7280] md:flex"
           title={
             fileName
               ? fileBehind
@@ -170,15 +170,15 @@ export function EditorMenuBar({
       </div>
 
       {/* Center: Minecraft Version + Resource Pack */}
-      <div className="flex items-center gap-1.5 rounded-lg border border-[#2f3542] bg-[#121418] px-2 py-1">
-        <span className="hidden text-[11px] font-semibold text-[#9ca3af] sm:inline">
+      <div className="flex items-center gap-1.5 rounded-lg border border-black/10 bg-white/50 px-2 py-1">
+        <span className="hidden text-[11px] font-semibold text-[#6b7280] sm:inline">
           MC
         </span>
         <select
           aria-label="Minecraft Version"
           value={minecraftVersion}
           onChange={(e) => onChangeMcVersion(e.target.value as MinecraftVersion)}
-          className="rounded bg-[#1f2229] px-1.5 py-0.5 text-xs font-bold text-[#86efac] outline-none cursor-pointer"
+          className="rounded bg-white/80 px-1.5 py-0.5 text-xs font-bold text-[#2f6b36] outline-none cursor-pointer"
         >
           {SUPPORTED_MC_VERSIONS.map((v) => (
             <option key={v} value={v}>
@@ -187,7 +187,7 @@ export function EditorMenuBar({
           ))}
         </select>
 
-        <div className="h-3.5 w-px bg-[#2f3542]" />
+        <div className="h-3.5 w-px bg-black/10" />
 
         <input
           ref={zipInputRef}
@@ -206,9 +206,9 @@ export function EditorMenuBar({
           type="button"
           title="Upload Vanilla Resource Pack (.zip)"
           onClick={() => zipInputRef.current?.click()}
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#d1d5db] hover:bg-[#232730] hover:text-white cursor-pointer"
+          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#1f2937] hover:bg-black/[0.06] hover:text-[#111827] cursor-pointer"
         >
-          <FolderArchive className="h-3.5 w-3.5 text-[#93c5fd]" />
+          <FolderArchive className="h-3.5 w-3.5 text-[#1d4ed8]" />
           <span className="hidden md:inline">{texLabel}</span>
         </button>
       </div>
@@ -220,7 +220,7 @@ export function EditorMenuBar({
           disabled={!canUndo}
           onClick={onUndo}
           title="Undo (Ctrl+Z)"
-          className="flex h-7 w-7 items-center justify-center rounded-md text-[#d1d5db] hover:bg-[#2a2f3a] disabled:opacity-35 cursor-pointer"
+          className="flex h-7 w-7 items-center justify-center rounded-md text-[#1f2937] hover:bg-black/[0.06] disabled:opacity-35 cursor-pointer"
         >
           <Undo2 className="h-3.5 w-3.5" />
         </button>
@@ -229,12 +229,12 @@ export function EditorMenuBar({
           disabled={!canRedo}
           onClick={onRedo}
           title="Redo (Ctrl+Y)"
-          className="flex h-7 w-7 items-center justify-center rounded-md text-[#d1d5db] hover:bg-[#2a2f3a] disabled:opacity-35 cursor-pointer"
+          className="flex h-7 w-7 items-center justify-center rounded-md text-[#1f2937] hover:bg-black/[0.06] disabled:opacity-35 cursor-pointer"
         >
           <Redo2 className="h-3.5 w-3.5" />
         </button>
 
-        <div className="mx-1 h-4 w-px bg-[#2f3542]" />
+        <div className="mx-1 h-4 w-px bg-black/10" />
 
         <button
           type="button"
@@ -242,8 +242,8 @@ export function EditorMenuBar({
           title="Toggle World Grid (G)"
           className={`flex h-7 items-center gap-1 rounded-md px-2 font-semibold cursor-pointer ${
             showGrid
-              ? "bg-[#2a2f3a] text-[#86efac]"
-              : "text-[#9ca3af] hover:bg-[#232730]"
+              ? "bg-black/[0.05] text-[#2f6b36]"
+              : "text-[#6b7280] hover:bg-black/[0.06]"
           }`}
         >
           <Grid3X3 className="h-3.5 w-3.5" />
@@ -256,8 +256,8 @@ export function EditorMenuBar({
           title="Toggle Wireframe (Z)"
           className={`flex h-7 items-center gap-1 rounded-md px-2 font-semibold cursor-pointer ${
             shading === "wireframe"
-              ? "bg-[#2a2f3a] text-[#93c5fd]"
-              : "text-[#9ca3af] hover:bg-[#232730]"
+              ? "bg-black/[0.05] text-[#1d4ed8]"
+              : "text-[#6b7280] hover:bg-black/[0.06]"
           }`}
         >
           <Box className="h-3.5 w-3.5" />
@@ -272,8 +272,8 @@ export function EditorMenuBar({
           title="Toggle Perspective / Orthographic (O)"
           className={`hidden h-7 items-center gap-1 rounded-md px-2 font-semibold sm:flex cursor-pointer ${
             projection === "orthographic"
-              ? "bg-[#2a2f3a] text-[#fde047]"
-              : "text-[#9ca3af] hover:bg-[#232730]"
+              ? "bg-black/[0.05] text-[#a16207]"
+              : "text-[#6b7280] hover:bg-black/[0.06]"
           }`}
         >
           <Compass className="h-3.5 w-3.5" />
@@ -282,7 +282,7 @@ export function EditorMenuBar({
           </span>
         </button>
 
-        <div className="mx-1 h-4 w-px bg-[#2f3542]" />
+        <div className="mx-1 h-4 w-px bg-black/10" />
 
         <ViewControlsModal />
 
@@ -292,14 +292,14 @@ export function EditorMenuBar({
             disabled={fileBusy}
             onClick={() => setFileMenuOpen((o) => !o)}
             title="Open or save a local .voxelsmith project file"
-            className="flex h-7 items-center gap-1 rounded-md border border-[#2f3542] bg-[#1f2229] px-2 font-semibold text-[#d1d5db] hover:bg-[#2a2f3a] disabled:opacity-50 cursor-pointer"
+            className="flex h-7 items-center gap-1 rounded-md border border-black/10 bg-white/80 px-2 font-semibold text-[#1f2937] hover:bg-black/[0.06] disabled:opacity-50 cursor-pointer"
           >
             <FolderOpen className="h-3.5 w-3.5" />
             <span className="hidden lg:inline">{fileBusy ? "Working…" : "File"}</span>
           </button>
 
           {fileMenuOpen && (
-            <div className="absolute right-0 top-9 z-50 w-64 rounded-xl border border-[#2f3542] bg-[#1f2229] p-1.5 shadow-2xl">
+            <div className="absolute right-0 top-9 z-50 w-64 rounded-xl border border-black/10 bg-white/80 p-1.5 shadow-2xl">
               {fileMenuItems.map((item) => (
                 <button
                   key={item.hint}
@@ -308,13 +308,13 @@ export function EditorMenuBar({
                     setFileMenuOpen(false);
                     item.onClick();
                   }}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-[#2a2f3a] cursor-pointer"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-black/[0.06] cursor-pointer"
                 >
-                  <span className="truncate text-xs font-bold text-white">{item.label}</span>
-                  <span className="shrink-0 font-mono text-[10px] text-[#9ca3af]">{item.hint}</span>
+                  <span className="truncate text-xs font-bold text-[#111827]">{item.label}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-[#6b7280]">{item.hint}</span>
                 </button>
               ))}
-              <p className="px-2.5 pb-1 pt-1.5 text-[10px] leading-snug text-[#9ca3af]">
+              <p className="px-2.5 pb-1 pt-1.5 text-[10px] leading-snug text-[#6b7280]">
                 Edits are autosaved in this browser. A .voxelsmith file keeps a copy on your computer that you can reopen anywhere.
               </p>
             </div>
@@ -333,7 +333,7 @@ export function EditorMenuBar({
           </button>
 
           {exportOpen && !exportDisabled && (
-            <div className="absolute right-0 top-9 z-50 w-56 rounded-xl border border-[#2f3542] bg-[#1f2229] p-1.5 shadow-2xl">
+            <div className="absolute right-0 top-9 z-50 w-56 rounded-xl border border-black/10 bg-white/80 p-1.5 shadow-2xl">
               {exporters.map((exp) => (
                 <button
                   key={exp.id}
@@ -342,12 +342,12 @@ export function EditorMenuBar({
                     setExportOpen(false);
                     onExport(exp.id);
                   }}
-                  className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-[#2a2f3a] cursor-pointer"
+                  className="flex w-full flex-col rounded-lg px-2.5 py-1.5 text-left hover:bg-black/[0.06] cursor-pointer"
                 >
-                  <span className="text-xs font-bold text-white">
+                  <span className="text-xs font-bold text-[#111827]">
                     {exp.label} ({exp.extension})
                   </span>
-                  <span className="text-[10px] text-[#9ca3af]">{exp.subtitle}</span>
+                  <span className="text-[10px] text-[#6b7280]">{exp.subtitle}</span>
                 </button>
               ))}
             </div>
@@ -360,8 +360,8 @@ export function EditorMenuBar({
           title="Toggle Inspector (\)"
           className={`flex h-7 w-7 items-center justify-center rounded-md cursor-pointer ${
             rightPanelOpen
-              ? "bg-[#2a2f3a] text-white"
-              : "text-[#9ca3af] hover:bg-[#232730]"
+              ? "bg-black/[0.05] text-[#111827]"
+              : "text-[#6b7280] hover:bg-black/[0.06]"
           }`}
         >
           <PanelRight className="h-3.5 w-3.5" />
