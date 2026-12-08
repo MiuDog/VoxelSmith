@@ -8,3 +8,4 @@ next-env.d.ts
 .env*.local
 coverage/
 *.log
+scene-shots/

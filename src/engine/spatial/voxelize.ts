@@ -24,7 +24,7 @@ import { buildBuildings, type BuildingMap } from "@/engine/spatial/buildings";
 import { hashSlot } from "@/engine/spatial/hash";
 import { solveRoofs, voxelizeRoofs } from "@/engine/spatial/roofs";
 import type { SpatialResolver } from "@/engine/spatial/resolver";
-import { dropBelow, familyOf, onMass, wallSides } from "@/engine/spatial/cellForms";
+import { dropBelow, familyOf, leanSides, onMass, wallSides } from "@/engine/spatial/cellForms";
 import { MASSING_FORMS } from "@/engine/spatial/massing";
 import { isMassingRenderer } from "@/engine/spatial/types";
 import type {
@@ -258,6 +258,7 @@ function cellContext(style: StyleSpec, cell: CellCoord, env: VoxelizeEnv, metric
     set: (x, y, z, block, props) => out.set(x, y, z, block, props),
     has: (x, y, z) => out.has(x, y, z),
     wallSides: wallSides(q, cell),
+    leanSides: leanSides(q, cell),
     dropBelow: dropBelow(q, cell),
     onMass: onMass(q, cell),
     resolve: (s) => resolver.get(s),

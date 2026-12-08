@@ -30,7 +30,7 @@ import {
 import { cornerFormOf, cornerMask, edgeClassOf, edgeFormOf, edgeMask, junctionClassOf, junctionFormOf } from "./classify";
 import { SOCKET_PRIORITY, horizontalFaceForm, verticalFaceForm, worldSockets } from "./rules/sockets";
 import { hashSlot } from "./hash";
-import { CellFormQuery, cellFormOf, deckRunsThrough } from "./cellForms";
+import { CellFormQuery, cellFormOf, familyOf } from "./cellForms";
 import type { SpatialModel } from "./spatialModel";
 import type {
   CenterResolution,
@@ -89,10 +89,14 @@ export class SpatialResolver {
   update(): SlotCoord[] {
     const dirty = this.model.takeDirty();
     const region = new Map<SlotKey, SlotCoord>();
-    for (const c of dirty.cells) {
-      for (const n of neighbourhood(c)) addSlots(region, n);
-      // A deck's bridge status depends on whole straight runs, not only on its neighbours.
-      for (const d of deckRunsThrough(this.formQuery, c)) region.set(slotKey(centerOf(d)), centerOf(d));
+    for (const c of dirty.cells) for (const n of neighbourhood(c)) addSlots(region, n);
+    // A deck's bridge status depends on its whole run and on which houses the rooms at its
+    // ends belong to, which a far edit can change: re-resolve every deck (they are few).
+    if (dirty.cells.length) {
+      for (const [c, spec] of this.model.eachCell()) {
+        const a = this.rules.archetypes[spec.structure];
+        if (a && familyOf(this.socketsOf(c)) === "deck") region.set(slotKey(centerOf(c)), centerOf(c));
+      }
     }
     for (const k of region.keys()) this.slots.delete(k);
     this.resolveRegion(region);

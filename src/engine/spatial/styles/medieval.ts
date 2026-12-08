@@ -5,6 +5,7 @@
  * roofs with an overhang and a chimney. Three sub-palettes, one per building.
  */
 import { NEUTRAL_RENDERER } from "@/engine/spatial/voxelize";
+import { jettyStruts } from "@/engine/spatial/massing";
 import { HORIZONTAL_DIRS, OPPOSITE, centerOf, cellNeighbor, incidentCells, slotAxis, type Dir } from "@/engine/spatial/lattice";
 import type {
   CellRecipe,
@@ -142,8 +143,26 @@ const roofFace: FaceRecipe = (ctx) => {
 // Edges and corners: posts and beams
 // ---------------------------------------------------------------------------
 
+/** True when every structure touching this slot is a deck (porch family). */
+function deckOnly(ctx: RecipeContext): boolean {
+  let any = false;
+  for (const c of incidentCells(ctx.slot)) {
+    const r = ctx.resolve(centerOf(c));
+    if (r?.kind !== "center") continue;
+    if (r.family !== "deck" && r.family !== "stair") return false;
+    any = true;
+  }
+  return any;
+}
+
 const post: EdgeRecipe = (ctx) => {
   if (coverOnly(ctx)) return;
+  if (deckOnly(ctx) && slotAxis(ctx.slot) === 1) {
+    // Outer corner of a terrace / balcony / bridge: a railing post closing the railing
+    // ring, not a storey-high column (porch roofs and bridges add their own posts).
+    ctx.set(ctx.box.min[0], ctx.box.min[1], ctx.box.min[2], ctx.pick("railing"));
+    return;
+  }
   fillAxis(ctx, ctx.storey() === "base" ? "base" : "structure", "y");
 };
 const beam: EdgeRecipe = (ctx) => fillAxis(ctx, "trim", edgeAxis(ctx));
@@ -189,7 +208,7 @@ function posts(ctx: CellRecipeContext, y0: number, y1: number, skipWalls = true)
   if (y1 < y0) return;
   const log = ctx.pick("structure");
   for (const c of corners(ctx)) {
-    if (skipWalls && c.sides.some((s) => ctx.wallSides.includes(s))) continue;
+    if (skipWalls && c.sides.some((s) => ctx.leanSides.includes(s))) continue;
     for (let y = y0; y <= y1; y++) if (!ctx.has(c.x, y, c.z)) ctx.set(c.x, y, c.z, log, logProps(log, "y"));
   }
 }
@@ -215,16 +234,31 @@ function braces(ctx: CellRecipeContext, sides: readonly Dir[]) {
   }
 }
 
-/** Single-slope roof leaning on the wall at side `wall`: high at the wall, dropping outward. */
-function leanTo(ctx: CellRecipeContext, wall: Dir, top: number, drop: number, block = roofStairs(ctx)) {
+/**
+ * Lean-to roof on the given sides: high along each of them, dropping away. One side is a
+ * single slope; two perpendicular sides (an inner corner) make two slopes that meet on the
+ * diagonal, each voxel taking the slope of the nearer side.
+ */
+function leanTo(ctx: CellRecipeContext, sides: Dir | readonly Dir[], top: number, drop: number, block = roofStairs(ctx)) {
+  const walls = (typeof sides === "string" ? [sides] : sides).slice(0, 2);
+  if (!walls.length) return;
   const S = ctx.stride.xz;
-  for (let t = 0; t <= S; t++) {
-    const y = top - Math.floor((t * (drop + 1)) / (S + 1));
-    for (let u = 0; u <= S; u++) {
-      const [x, z] = onSide(ctx, wall, t, u);
+  const { min, max } = ctx.box;
+  const dist = (d: Dir, x: number, z: number) => (d === "+x" ? max[0] - x : d === "-x" ? x - min[0] : d === "+z" ? max[2] - z : z - min[2]);
+  for (let x = min[0]; x <= max[0]; x++)
+    for (let z = min[2]; z <= max[2]; z++) {
+      let wall = walls[0];
+      for (const d of walls) if (dist(d, x, z) < dist(wall, x, z)) wall = d;
+      const t = dist(wall, x, z);
+      const y = top - Math.floor((t * (drop + 1)) / (S + 1));
       if (!ctx.has(x, y, z)) ctx.set(x, y, z, block, { facing: FACING[wall], half: "bottom", shape: "straight" });
     }
-  }
+}
+
+/** True when a deck stands on this cell (an upper gallery): the porch roof is its floor. */
+function deckAbove(ctx: CellRecipeContext): boolean {
+  const r = ctx.resolve(centerOf(cellNeighbor(ctx.cell, "+y")));
+  return r?.kind === "center" && r.family === "deck";
 }
 
 /** Axis a run of decks follows: the horizontal axis with a deck or room on either side. */
@@ -237,7 +271,12 @@ function runAxis(ctx: CellRecipeContext): "x" | "z" {
 }
 
 const jetty: CellRecipe = (ctx) => {
-  // Knee braces where the overhang leaves the wall below the neighbouring room.
+  // Diagonal timber struts from the wall below up to the overhang, plus knee braces
+  // along its outer edge.
+  const log = ctx.pick("structure");
+  jettyStruts(ctx, (x, y, z) => {
+    if (!ctx.has(x, y, z)) ctx.set(x, y, z, log, logProps(log, "y"));
+  });
   braces(ctx, HORIZONTAL_DIRS.filter((d) => !ctx.wallSides.includes(d)));
 };
 
@@ -245,9 +284,17 @@ const stiltedRoom: CellRecipe = (ctx) => stilts(ctx);
 
 const porch: CellRecipe = (ctx) => {
   const top = ctx.box.max[1] - 1;
+  if (deckAbove(ctx)) {
+    // A gallery stands on this porch: posts up to its floor, no roof of its own.
+    posts(ctx, ctx.box.min[1] + 1, ctx.box.max[1] - 1);
+    return;
+  }
   posts(ctx, ctx.box.min[1] + 1, top - 2);
-  leanTo(ctx, ctx.wallSides[0], top, 2);
+  leanTo(ctx, ctx.leanSides, top, 2);
 };
+
+/** Upper gallery on a porch: the face slots already draw its floor and railing. */
+const gallery: CellRecipe = () => {};
 
 const balcony: CellRecipe = (ctx) => braces(ctx, HORIZONTAL_DIRS.filter((d) => !ctx.wallSides.includes(d)));
 
@@ -281,6 +328,7 @@ const bridge: CellRecipe = (ctx) => {
 const stiltedDeck: CellRecipe = (ctx) => stilts(ctx);
 
 const awning: CellRecipe = (ctx) => leanTo(ctx, ctx.wallSides[0], ctx.box.min[1] + 4, 1);
+const cornerAwning: CellRecipe = (ctx) => leanTo(ctx, ctx.wallSides, ctx.box.min[1] + 4, 1);
 
 const coveredWalk: CellRecipe = (ctx) => {
   const y = ctx.box.max[1] - 1;
@@ -314,6 +362,9 @@ const stall: CellRecipe = (ctx) => {
 const alley: JunctionRecipe = (ctx, r) => {
   // A timber beam across the gap at eave height, with a lantern hanging from its middle.
   const across = r.bounded.includes("+x") && r.bounded.includes("-x") ? "x" : "z";
+  // Only between two walls: a deck or canopy on one side has nothing to carry the beam.
+  const ends: Dir[] = across === "x" ? ["+x", "-x"] : ["+z", "-z"];
+  if (!ends.every((d) => ctx.wallSides.includes(d))) return;
   const y = ctx.box.max[1] - 1;
   const beamBlock = ctx.pick("structure");
   const { min } = ctx.box;
@@ -419,8 +470,10 @@ const render: StyleRenderer = {
     porch,
     balcony,
     bridge,
+    gallery,
     stilted_deck: stiltedDeck,
     awning,
+    corner_awning: cornerAwning,
     covered_walk: coveredWalk,
     stall,
   },
