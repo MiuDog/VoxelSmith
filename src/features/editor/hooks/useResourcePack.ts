@@ -25,10 +25,17 @@ export function useResourcePack(
   const setResourcePackStatus = useEditorStore((s) => s.setResourcePackStatus);
   const mcVersionRef = useRef(mcVersion);
   mcVersionRef.current = mcVersion;
+  // The newest ticket this editor issued, so unmounting only drops its own work.
+  const ownRequestRef = useRef(0);
+  const takeTicket = useCallback(() => {
+    const request = ++latestResourcePackRequest;
+    ownRequestRef.current = request;
+    return request;
+  }, []);
 
   const loadFromCdn = useCallback(
     (version: MinecraftVersion) => {
-      const request = ++latestResourcePackRequest;
+      const request = takeTicket();
       setResourcePackStatus({
         source: "procedural",
         loadedCount: 0,
@@ -48,7 +55,7 @@ export function useResourcePack(
         });
       });
     },
-    [engineRef, setResourcePackStatus]
+    [engineRef, setResourcePackStatus, takeTicket]
   );
 
   // Auto-load vanilla resource pack textures from CDN when Minecraft version changes
@@ -56,17 +63,18 @@ export function useResourcePack(
     loadFromCdn(mcVersion);
   }, [mcVersion, loadFromCdn]);
 
-  // Results that arrive after unmount are dropped.
+  // Results that arrive after unmount are dropped, unless a newer editor has
+  // already taken over the ticket.
   useEffect(() => {
     return () => {
-      latestResourcePackRequest++;
+      if (latestResourcePackRequest === ownRequestRef.current) latestResourcePackRequest++;
     };
   }, []);
 
   const handleUploadResourcePack = useCallback(
     async (bytes: Uint8Array) => {
       const previous = useEditorStore.getState().resourcePackStatus;
-      const request = ++latestResourcePackRequest;
+      const request = takeTicket();
       setResourcePackStatus({
         source: "zip",
         loadedCount: 0,
@@ -76,6 +84,8 @@ export function useResourcePack(
       let res: Awaited<ReturnType<typeof loadVanillaAtlasFromZip>>;
       try {
         res = await loadVanillaAtlasFromZip(bytes);
+        // A zip with no usable textures would only swap in the procedural atlas.
+        if (res.loadedCount === 0) throw new Error("No usable block textures in the resource pack.");
       } catch (err) {
         if (request === latestResourcePackRequest) {
           if (previous.loading) {
@@ -100,7 +110,7 @@ export function useResourcePack(
         loading: false,
       });
     },
-    [engineRef, loadFromCdn, setResourcePackStatus]
+    [engineRef, loadFromCdn, setResourcePackStatus, takeTicket]
   );
 
   return handleUploadResourcePack;

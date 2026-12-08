@@ -126,9 +126,13 @@ describe("document switch races", () => {
 
   it("dispose stops a pending initEditor from replacing the document", async () => {
     vi.spyOn(defaultTownRepository, "listTowns").mockResolvedValue([]);
-    vi.spyOn(defaultTownRepository, "loadTown").mockImplementation((id: string) => delayed(town(id), 30));
+    const loadTown = vi
+      .spyOn(defaultTownRepository, "loadTown")
+      .mockImplementation((id: string) => delayed(town(id), 100));
     const before = useEditorStore.getState().doc.id;
     const pending = useEditorStore.getState().initEditor({ townId: "abandoned" });
+    // Dispose while the town load itself is in flight, not before it starts.
+    await vi.waitFor(() => expect(loadTown).toHaveBeenCalled(), { interval: 1 });
     useEditorStore.getState().dispose();
     await pending;
     expect(useEditorStore.getState().doc.id).toBe(before);
