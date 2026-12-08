@@ -22,7 +22,6 @@ import {
   isSpatialDocument,
   SPATIAL_STYLES,
   MinecraftVersion,
-  RoofStyle,
   SeasonMode,
   SUPPORTED_MC_VERSIONS,
   TownDocument,
@@ -40,17 +39,6 @@ const TABS: Array<{ id: ProjectOverlayTab; label: string }> = [
   { id: "open", label: "開啟" },
   { id: "recent", label: "最近" },
   { id: "settings", label: "專案設定" },
-];
-
-const ROOF_STYLES: Array<{ id: RoofStyle | "auto"; label: string }> = [
-  { id: "auto", label: "自動" },
-  { id: "gable", label: "雙坡" },
-  { id: "hipped", label: "廡殿" },
-  { id: "stepped_gable", label: "階梯" },
-  { id: "spire", label: "尖頂" },
-  { id: "flat_parapet", label: "平頂" },
-  { id: "east_asian_upturned", label: "飛簷" },
-  { id: "dome", label: "穹頂" },
 ];
 
 const SEASONS: Array<{ id: SeasonMode; label: string }> = [
@@ -419,7 +407,7 @@ function SettingsTab({ onUploadResourcePack }: { onUploadResourcePack: (bytes: U
   const doc = useEditorStore((s) => s.doc);
   const layers = useEditorStore((s) => s.layers);
   const resourcePackStatus = useEditorStore((s) => s.resourcePackStatus);
-  const { setMinecraftVersion, setRoofStyle, setSeason, rerollSeed, toggleLayer, renameTown, setProjectStyle } =
+  const { setMinecraftVersion, setSeason, rerollSeed, toggleLayer, renameTown, setProjectStyle } =
     useEditorStore.getState();
   const zipRef = useRef<HTMLInputElement>(null);
   const mc = doc.minecraftVersion ?? "1.21.4";
@@ -504,21 +492,6 @@ function SettingsTab({ onUploadResourcePack }: { onUploadResourcePack: (bytes: U
               className={chip(currentStyle === st.id)}
             >
               {st.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className={row}>
-        <span className={label}>屋頂</span>
-        <div className="flex flex-wrap gap-1.5">
-          {ROOF_STYLES.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => setRoofStyle(r.id as RoofStyle)}
-              className={chip((doc.roofStyle ?? "auto") === r.id)}
-            >
-              {r.label}
             </button>
           ))}
         </div>
