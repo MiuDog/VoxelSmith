@@ -276,6 +276,7 @@ export const createDocumentSlice: EditorSliceCreator<DocumentSlice> = (set, get)
     },
 
     openDocument: (doc) => {
+      beginDocumentSwitch();
       runtime.commandBus = new TownCommandBus(doc);
       set({
         activeOperation: "place",

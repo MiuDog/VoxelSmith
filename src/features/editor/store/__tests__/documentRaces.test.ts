@@ -57,6 +57,16 @@ describe("document switch races", () => {
     expect(useEditorStore.getState().doc.id).toBe(freshId);
   });
 
+  it("openDocument (local .voxelsmith file) wins over a still-pending initEditor load", async () => {
+    vi.spyOn(defaultTownRepository, "listTowns").mockResolvedValue([]);
+    vi.spyOn(defaultTownRepository, "loadTown").mockImplementation((id: string) => delayed(town(id), 30));
+    const pending = useEditorStore.getState().initEditor({ townId: "old" });
+    useEditorStore.getState().openDocument(town("from-file"));
+    await pending;
+    await sleep(50);
+    expect(useEditorStore.getState().doc.id).toBe("from-file");
+  });
+
   it("createNewTown drops the in-flight solve of the previous town", async () => {
     vi.spyOn(defaultTownRepository, "listTowns").mockResolvedValue([]);
     await useEditorStore.getState().initEditor({ mcVersion: "1.21.4" });
