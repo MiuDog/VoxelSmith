@@ -4,8 +4,8 @@ import {
   StylePaletteVariant,
   TownDocument,
   VoxelGridBuilderLike,
-} from "../../types";
-import { medievalStylePack } from "../medieval/medievalStyle";
+} from "@/engine/types";
+import { medievalStylePack } from "@/engine/styles/medieval/medievalStyle";
 
 export const OVERGROWN_RUINS_PALETTES: StylePaletteVariant[] = [
   {

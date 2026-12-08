@@ -1,5 +1,5 @@
-import { cellKey } from "../macro/macroGrid";
-import { MacroCell, StructureCategory, TownDocument } from "../types";
+import { cellKey } from "@/engine/macro/macroGrid";
+import { MacroCell, StructureCategory, TownDocument } from "@/engine/types";
 import { getStructureDefinition } from "./structureRegistry";
 
 export interface ValidationResult {

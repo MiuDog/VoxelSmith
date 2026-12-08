@@ -1,4 +1,4 @@
-import { BlockState, MinecraftVersion } from "../types";
+import { BlockState, MinecraftVersion } from "@/engine/types";
 
 export type BlockShape =
   | "air"

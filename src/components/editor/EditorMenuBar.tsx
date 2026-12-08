@@ -15,15 +15,15 @@ import {
   Redo2,
   Undo2,
 } from "lucide-react";
-import { listExporters } from "../../engine/exporters/exporterRegistry";
+import { listExporters } from "@/engine/exporters/exporterRegistry";
 import {
   CameraNavMode,
   CameraProjection,
   MinecraftVersion,
   SUPPORTED_MC_VERSIONS,
   ViewportShading,
-} from "../../engine/types";
-import { ResourcePackStatus, SaveStatus } from "../../store/editorStore";
+} from "@/engine/types";
+import { ResourcePackStatus, SaveStatus } from "@/store/editorStore";
 import { ViewControlsModal } from "./ViewControlsModal";
 
 interface EditorMenuBarProps {

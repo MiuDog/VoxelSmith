@@ -1,5 +1,5 @@
 import { gunzipSync } from "fflate";
-import { BlockState } from "../types";
+import { BlockState } from "@/engine/types";
 
 export interface ParsedStructureNbt {
   size: [number, number, number];

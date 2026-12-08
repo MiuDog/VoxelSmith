@@ -4,7 +4,7 @@ import {
   cellKey,
   createEmptyTownDocument,
   TownCommandBus,
-} from "../macro/macroGrid";
+} from "@/engine/macro/macroGrid";
 
 describe("MacroGrid & TownCommandBus", () => {
   it("maps connected building components, porch roles (ground, balcony, skybridge), and valid stair nodes", () => {

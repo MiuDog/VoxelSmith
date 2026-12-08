@@ -1,5 +1,5 @@
-import { getBlockDef } from "../blocks/blockRegistry";
-import { ExporterContext, ExporterPlugin } from "../types";
+import { getBlockDef } from "@/engine/blocks/blockRegistry";
+import { ExporterContext, ExporterPlugin } from "@/engine/types";
 import { NbtTagType, nbt, NbtValue, writeNbt } from "./nbtWriter";
 
 const BEDROCK_BLOCK_VERSION = 18163713; // MC 1.21.x Bedrock block state version

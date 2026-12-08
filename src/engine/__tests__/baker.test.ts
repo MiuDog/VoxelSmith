@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { bakeVoxelLighting } from "../baker/voxelRaytraceBaker";
-import { buildProceduralAtlas } from "../blocks/proceduralAtlas";
-import { meshVoxelGrid } from "../mesher/voxelMesher";
-import { getExamplePreset } from "../presets/exampleTowns";
-import { solveTown } from "../solver/solveTown";
+import { bakeVoxelLighting } from "@/engine/baker/voxelRaytraceBaker";
+import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
+import { meshVoxelGrid } from "@/engine/mesher/voxelMesher";
+import { getExamplePreset } from "@/engine/presets/exampleTowns";
+import { solveTown } from "@/engine/solver/solveTown";
 
 describe("VoxelRaytraceBaker", () => {
   it("computes sunlit and shadowed texels in both presentationLight and groundLight", () => {

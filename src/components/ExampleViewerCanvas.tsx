@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { buildProceduralAtlas } from "../engine/blocks/proceduralAtlas";
-import { bakeVoxelLighting } from "../engine/baker/voxelRaytraceBaker";
-import { meshVoxelGrid } from "../engine/mesher/voxelMesher";
-import { solveTown } from "../engine/solver/solveTown";
-import { TownDocument } from "../engine/types";
-import { VoxelViewportEngine } from "../renderer/VoxelViewportEngine";
+import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
+import { bakeVoxelLighting } from "@/engine/baker/voxelRaytraceBaker";
+import { meshVoxelGrid } from "@/engine/mesher/voxelMesher";
+import { solveTown } from "@/engine/solver/solveTown";
+import { TownDocument } from "@/engine/types";
+import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
 
 interface ExampleViewerCanvasProps {
   doc: TownDocument;

@@ -36,7 +36,7 @@ pnpm start
 ```bash
 pnpm typecheck   # TypeScript 嚴格型別檢查 (tsc --noEmit)
 pnpm lint        # ESLint 程式碼品質檢查
-pnpm test        # Vitest 單元與五大匯出格式往返二進位驗證 (8 個測試檔 / 34 個測試)
+pnpm test        # Vitest 單元與五大匯出格式往返二進位驗證 (9 個測試檔，含引擎輸出快照測試)
 ```
 
 ---

@@ -1,5 +1,5 @@
-import { cellKey } from "../../macro/macroGrid";
-import { SeededRng } from "../../rng";
+import { cellKey } from "@/engine/macro/macroGrid";
+import { SeededRng } from "@/engine/rng";
 import {
   Facing,
   MacroGridAnalysis,
@@ -7,13 +7,13 @@ import {
   StylePaletteVariant,
   TownDocument,
   VoxelGridBuilderLike,
-} from "../../types";
-import { facingDelta } from "../../voxelGridBuilder";
+} from "@/engine/types";
+import { facingDelta } from "@/engine/voxelGridBuilder";
 import {
   buildExteriorStaircase,
   buildFramedDoor,
   placeDeckProps,
-} from "../../solver/detailPrimitives";
+} from "@/engine/solver/detailPrimitives";
 
 export const DESERT_PALETTES: StylePaletteVariant[] = [
   {

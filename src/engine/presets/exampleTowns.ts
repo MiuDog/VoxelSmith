@@ -1,6 +1,6 @@
-import { cellKey } from "../macro/macroGrid";
-import { hashCoords } from "../rng";
-import { MacroCell, TownDocument } from "../types";
+import { cellKey } from "@/engine/macro/macroGrid";
+import { hashCoords } from "@/engine/rng";
+import { MacroCell, TownDocument } from "@/engine/types";
 
 export interface ExamplePresetMeta {
   slug: string;

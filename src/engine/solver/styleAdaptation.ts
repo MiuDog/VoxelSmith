@@ -1,4 +1,4 @@
-import { RoofStyle, TownDocument } from "../types";
+import { RoofStyle, TownDocument } from "@/engine/types";
 
 export type TowerCrownKind = "spire" | "pagoda_eaves" | "cupola_dome" | "crenellated_flat";
 export type SupportColumnStyle =

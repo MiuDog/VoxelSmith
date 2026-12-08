@@ -1,5 +1,5 @@
 import { gzipSync } from "fflate";
-import { ExporterContext, ExporterPlugin } from "../types";
+import { ExporterContext, ExporterPlugin } from "@/engine/types";
 import { NbtTagType, nbt, NbtValue, writeNbt } from "./nbtWriter";
 
 const MC_1_21_4_DATA_VERSION = 4189;

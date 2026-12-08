@@ -2,20 +2,20 @@
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BottomContextBar, CORE_BAR_STRUCTURES } from "../../components/editor/BottomContextBar";
-import { EditorMenuBar } from "../../components/editor/EditorMenuBar";
-import { EditorStatusBar } from "../../components/editor/EditorStatusBar";
-import { LeftToolRail } from "../../components/editor/LeftToolRail";
-import { RightInspectorPanel } from "../../components/editor/RightInspectorPanel";
-import { ViewportGizmo } from "../../components/editor/ViewportGizmo";
+import { BottomContextBar, CORE_BAR_STRUCTURES } from "@/components/editor/BottomContextBar";
+import { EditorMenuBar } from "@/components/editor/EditorMenuBar";
+import { EditorStatusBar } from "@/components/editor/EditorStatusBar";
+import { LeftToolRail } from "@/components/editor/LeftToolRail";
+import { RightInspectorPanel } from "@/components/editor/RightInspectorPanel";
+import { ViewportGizmo } from "@/components/editor/ViewportGizmo";
 import {
   loadVanillaAtlasFromCdn,
   loadVanillaAtlasFromZip,
-} from "../../engine/blocks/vanillaResourcePack";
-import { cellKey } from "../../engine/macro/macroGrid";
-import { MinecraftVersion } from "../../engine/types";
-import { VoxelViewportEngine } from "../../renderer/VoxelViewportEngine";
-import { useEditorStore } from "../../store/editorStore";
+} from "@/engine/blocks/vanillaResourcePack";
+import { cellKey } from "@/engine/macro/macroGrid";
+import { MinecraftVersion } from "@/engine/types";
+import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
+import { useEditorStore } from "@/store/editorStore";
 
 function BuildWorkspaceInner() {
   const searchParams = useSearchParams();

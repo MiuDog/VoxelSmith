@@ -1,4 +1,4 @@
-import { CellRotation, MacroCell, SemanticFace, SemanticRole } from "../types";
+import { CellRotation, MacroCell, SemanticFace, SemanticRole } from "@/engine/types";
 
 export interface BlueprintWriter {
   set(

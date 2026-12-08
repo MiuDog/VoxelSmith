@@ -1,7 +1,7 @@
-import { isBlockOpaque } from "../blocks/blockRegistry";
-import { hashCoords } from "../rng";
-import { BakeResult, BakeStage, MeshData, VoxelGrid } from "../types";
-import { getVoxelAt } from "../voxelGridBuilder";
+import { isBlockOpaque } from "@/engine/blocks/blockRegistry";
+import { hashCoords } from "@/engine/rng";
+import { BakeResult, BakeStage, MeshData, VoxelGrid } from "@/engine/types";
+import { getVoxelAt } from "@/engine/voxelGridBuilder";
 
 // Matches VoxelDreamer's warm afternoon sun direction
 const SUN_DIR: [number, number, number] = [

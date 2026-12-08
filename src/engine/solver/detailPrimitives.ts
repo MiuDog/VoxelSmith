@@ -1,6 +1,6 @@
-import { SeededRng } from "../rng";
-import { Facing, StylePaletteVariant, VoxelGridBuilderLike } from "../types";
-import { facingDelta, oppositeFacing } from "../voxelGridBuilder";
+import { SeededRng } from "@/engine/rng";
+import { Facing, StylePaletteVariant, VoxelGridBuilderLike } from "@/engine/types";
+import { facingDelta, oppositeFacing } from "@/engine/voxelGridBuilder";
 
 /**
  * Places a recessed window with wooden trapdoor shutters and optional flower pot sill.

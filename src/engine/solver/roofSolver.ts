@@ -1,6 +1,6 @@
-import { SeededRng } from "../rng";
-import { MacroCell, StylePaletteVariant, VoxelGridBuilderLike } from "../types";
-import { cellKey } from "../macro/macroGrid";
+import { SeededRng } from "@/engine/rng";
+import { MacroCell, StylePaletteVariant, VoxelGridBuilderLike } from "@/engine/types";
+import { cellKey } from "@/engine/macro/macroGrid";
 
 interface WingRect {
   minCx: number;

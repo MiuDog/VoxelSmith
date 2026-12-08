@@ -1,29 +1,29 @@
 import { create } from "zustand";
-import { defaultTownRepository } from "../adapters/townRepository";
-import { runExporter } from "../engine/exporters/exporterRegistry";
+import { defaultTownRepository } from "@/adapters/townRepository";
+import { runExporter } from "@/engine/exporters/exporterRegistry";
 import {
   ClusterGeneratorOptions,
   DEFAULT_CLUSTER_OPTIONS,
   generateBuildingCluster,
-} from "../engine/generator/clusterGenerator";
-import { exportTownProjectJson } from "../engine/importers/fileImporter";
-import { cellKey, createEmptyTownDocument, parseCellKey, TownCommandBus } from "../engine/macro/macroGrid";
-import { getExamplePreset } from "../engine/presets/exampleTowns";
+} from "@/engine/generator/clusterGenerator";
+import { exportTownProjectJson } from "@/engine/importers/fileImporter";
+import { cellKey, createEmptyTownDocument, parseCellKey, TownCommandBus } from "@/engine/macro/macroGrid";
+import { getExamplePreset } from "@/engine/presets/exampleTowns";
 import {
   ControlsConfig,
   DEFAULT_CONTROLS_CONFIG,
   loadControlsConfig,
   saveControlsConfig,
-} from "../engine/settings/controlsConfig";
-import { solveTown } from "../engine/solver/solveTown";
-import { validatePlacement } from "../engine/structures/constraintValidator";
+} from "@/engine/settings/controlsConfig";
+import { solveTown } from "@/engine/solver/solveTown";
+import { validatePlacement } from "@/engine/structures/constraintValidator";
 import {
   exportStructureAsPackBundle,
   exportStructurePackZip,
   getStructureDefinition,
   importStructurePackFile,
-} from "../engine/structures/structureRegistry";
-import { getStylePack } from "../engine/styles/styleRegistry";
+} from "@/engine/structures/structureRegistry";
+import { getStylePack } from "@/engine/styles/styleRegistry";
 import {
   BakeResult,
   BakeStage,
@@ -47,8 +47,8 @@ import {
   ViewportCursorInfo,
   ViewportShading,
   VoxelGrid,
-} from "../engine/types";
-import { EngineWorkerClient } from "../workers/workerClient";
+} from "@/engine/types";
+import { EngineWorkerClient } from "@/workers/workerClient";
 
 export type SaveStatus = "idle" | "updating" | "refining" | "saved";
 

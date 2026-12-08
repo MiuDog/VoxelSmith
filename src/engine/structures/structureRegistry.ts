@@ -1,15 +1,15 @@
 import { unzipSync, zipSync } from "fflate";
-import builtinPackJson from "../../data/structurePacks/builtinStructures.json";
-import worldHeritagePackJson from "../../data/structurePacks/worldHeritageStructures.json";
-import { base64ToBytes, bytesToBase64, parseStructureNbt } from "../exporters/nbtReader";
-import { exportStructureNbt } from "../exporters/structureNbtExporter";
+import builtinPackJson from "@/data/structurePacks/builtinStructures.json";
+import worldHeritagePackJson from "@/data/structurePacks/worldHeritageStructures.json";
+import { base64ToBytes, bytesToBase64, parseStructureNbt } from "@/engine/exporters/nbtReader";
+import { exportStructureNbt } from "@/engine/exporters/structureNbtExporter";
 import {
   MinecraftVersion,
   StructureCategory,
   StructureDefinition,
   StructurePackBundle,
   VoxelGrid,
-} from "../types";
+} from "@/engine/types";
 
 export interface StructureCategoryMeta {
   id: StructureCategory;

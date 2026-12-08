@@ -4,8 +4,8 @@ import {
   StylePaletteVariant,
   TownDocument,
   VoxelGridBuilderLike,
-} from "../../types";
-import { medievalStylePack } from "../medieval/medievalStyle";
+} from "@/engine/types";
+import { medievalStylePack } from "@/engine/styles/medieval/medievalStyle";
 
 export const ARCANE_SAKURA_PALETTES: StylePaletteVariant[] = [
   {

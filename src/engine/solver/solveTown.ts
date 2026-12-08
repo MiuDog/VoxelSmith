@@ -1,10 +1,10 @@
-import { base64ToBytes, parseStructureNbt } from "../exporters/nbtReader";
-import { analyzeMacroGrid } from "../macro/macroGrid";
-import { SeededRng } from "../rng";
-import { getStructureDefinition } from "../structures/structureRegistry";
-import { getPaletteForStyle } from "../styles/styleRegistry";
-import { ArchitectureSolver, LayerVisibility, MacroGridAnalysis, TownDocument, VoxelGrid } from "../types";
-import { VoxelGridBuilder } from "../voxelGridBuilder";
+import { base64ToBytes, parseStructureNbt } from "@/engine/exporters/nbtReader";
+import { analyzeMacroGrid } from "@/engine/macro/macroGrid";
+import { SeededRng } from "@/engine/rng";
+import { getStructureDefinition } from "@/engine/structures/structureRegistry";
+import { getPaletteForStyle } from "@/engine/styles/styleRegistry";
+import { ArchitectureSolver, LayerVisibility, MacroGridAnalysis, TownDocument, VoxelGrid } from "@/engine/types";
+import { VoxelGridBuilder } from "@/engine/voxelGridBuilder";
 import { synthesizeSceneElements } from "./elementSynthesizers";
 import { rotateLocalXZ } from "./extendedStructures";
 import { getGridStrides } from "./faceResolver";

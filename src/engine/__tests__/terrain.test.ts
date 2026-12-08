@@ -6,8 +6,8 @@ import {
   getCellGroundY,
   sampleTerrainHeight,
   voxelizeTerrain,
-} from "../terrain/terrainEngine";
-import { VoxelGridBuilder } from "../voxelGridBuilder";
+} from "@/engine/terrain/terrainEngine";
+import { VoxelGridBuilder } from "@/engine/voxelGridBuilder";
 
 describe("Procedural Terrain Engine & Sculpting Brushes", () => {
   it("generates deterministic terrain heights and surfaces for a given seed", () => {

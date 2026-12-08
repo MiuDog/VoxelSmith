@@ -1,6 +1,6 @@
-import { cellKey } from "../macro/macroGrid";
-import { SeededRng } from "../rng";
-import { MacroCell, MacroGridAnalysis, TownDocument } from "../types";
+import { cellKey } from "@/engine/macro/macroGrid";
+import { SeededRng } from "@/engine/rng";
+import { MacroCell, MacroGridAnalysis, TownDocument } from "@/engine/types";
 import { BlueprintWriter } from "./extendedStructures";
 
 const WALL_STRUCTURE_TYPES = new Set<string>([

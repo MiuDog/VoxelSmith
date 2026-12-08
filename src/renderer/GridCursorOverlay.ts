@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { cellKey } from "../engine/macro/macroGrid";
-import { getGridStrides } from "../engine/solver/faceResolver";
-import { validatePlacement } from "../engine/structures/constraintValidator";
+import { cellKey } from "@/engine/macro/macroGrid";
+import { getGridStrides } from "@/engine/solver/faceResolver";
+import { validatePlacement } from "@/engine/structures/constraintValidator";
 import {
   CoreBrushType,
   EditorOperation,
@@ -14,7 +14,7 @@ import {
   StylePaintScope,
   ToolType,
   TownDocument,
-} from "../engine/types";
+} from "@/engine/types";
 
 export interface HoverTarget {
   cx: number;

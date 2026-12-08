@@ -1,0 +1,99 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`golden engine output > every registered structure type as a single cell 1`] = `
+{
+  "ancient_gate": "7x7x5@0,0,1 palette=61beb3df0aa034a8 data=8604d723fdffcd5b",
+  "atelier_loft": "7x7x7@0,0,0 palette=1e17d68ca623e0db data=29f5648090b8f68d",
+  "baroque_cupola": "5x8x5@1,0,1 palette=f901324ecdba3b35 data=edff9abfdcac0e5e",
+  "bridge": "7x3x7@0,0,0 palette=4c714ff366e993cf data=a3c2fbabc207398c",
+  "building": "9x14x9@-1,0,-1 palette=92efaf2a902802a3 data=39ff578c98f76d77",
+  "canopy": "7x6x7@0,0,0 palette=a4dba6bc482f122b data=9d58a94b189587f8",
+  "cantilever_spire": "5x8x4@1,0,2 palette=973944da1461e220 data=5287c573db945fda",
+  "celestial_astrolabe": "5x6x5@1,0,1 palette=f26401f6930d90a1 data=d7ab04f978820e55",
+  "chinese_dougong_hall": "7x7x7@0,0,0 palette=ebcf23473b8cc635 data=21c3fe43b8198ebb",
+  "chinese_pagoda_tier": "7x6x7@0,0,0 palette=26dbbed0926a681e data=2b4c54dc2523cce4",
+  "chinese_paifang_gate": "7x7x3@0,0,2 palette=c5b13886e3c01ef3 data=f84d4977ce4b2961",
+  "cliff_house": "7x7x7@0,0,0 palette=a3363be6f42a8069 data=8f8eb223c0df8cda",
+  "courtyard": "7x2x7@0,0,0 palette=e835d3a79fcac68d data=d031416f78e14d39",
+  "courtyard_pavilion": "7x8x7@0,0,0 palette=889f047627fdcef9 data=720a64af2c07c5c0",
+  "crane_frame": "7x7x3@0,0,2 palette=2bfaaf1bcec6c957 data=c7c528f7560b14e5",
+  "floating_island": "7x5x7@0,0,0 palette=3053959dc2b873f1 data=663f6627aa0789ab",
+  "gazebo": "7x7x7@0,0,0 palette=a401ad71dd4f120b data=216136a9971690e9",
+  "gothic_flying_buttress": "7x7x3@0,0,2 palette=d14148d4deea3a3e data=9e2e3c873abf51f7",
+  "gothic_rose_facade": "7x7x7@0,0,0 palette=eed02b785c8a3e3d data=a7069931fe18e18f",
+  "japanese_tenshu_roof": "7x7x7@0,0,0 palette=d2c740ec5a7f9c9c data=990f8fdbf5b62acf",
+  "japanese_torii_gate": "7x7x2@0,0,2 palette=ac65cdd27d909dde data=088ebdf8f43fa83f",
+  "japanese_zen_garden": "7x4x7@0,0,0 palette=7fb55a23f4462a38 data=a5a180b3bafcf281",
+  "market_stall": "7x5x7@0,0,0 palette=c691f2b1eb341cbc data=ca0a60b92de5988a",
+  "moorish_dome_court": "7x7x7@0,0,0 palette=bcc3c3e0382cbfb6 data=2909002f087c8d07",
+  "mosaic_fountain": "7x5x7@0,0,0 palette=33cf6f7b74050ce7 data=c0329264eaf98621",
+  "nordic_stave_spire": "7x8x7@0,0,0 palette=2968453df449ae05 data=5dc7a6995ce74e06",
+  "overgrown_shrine": "7x7x3@0,0,2 palette=f8dd2b30fb3106eb data=ee93d711ed33010f",
+  "porch": "7x6x7@0,0,0 palette=bc1848391301c2af data=52b8fe66cea5bdff",
+  "portal_ring": "5x6x5@1,0,1 palette=003a834f894eaf80 data=ce2200420ac4b9c2",
+  "rampart_wall": "7x6x5@0,0,1 palette=58d92b018d498e2c data=dedf85947a91befb",
+  "rib_vault_frame": "7x7x7@0,0,0 palette=9cba720290cbd2ea data=a92706b678f62a96",
+  "ruined_colonnade": "7x6x7@0,0,0 palette=c9064f0ae98e8084 data=d1dad11e86b91f49",
+  "scaffolding_rig": "7x7x7@0,0,0 palette=275759e64405aa97 data=967c68d4d64394aa",
+  "sky_lantern_balloon": "5x7x5@1,0,1 palette=466ba464044d50e6 data=1d01e00f5fb0bf0c",
+  "stair": "3x8x6@2,0,0 palette=7b78a8981350928d data=53d599fe41caa971",
+  "steampunk_windmill": "7x7x6@0,0,1 palette=7ca2f73933e230b6 data=785cc4830aabc47f",
+  "steel_truss": "7x7x7@0,0,0 palette=996cd833dce4b4d2 data=68728e2680e90b64",
+  "timber_frame": "7x7x7@0,0,0 palette=5b16268fa4ed93e5 data=e333915b841dc79d",
+  "tower": "9x17x9@-1,0,-1 palette=fe6b020747572be6 data=ecd8577ccf3d3d08",
+  "tudor_gabled_house": "7x9x7@0,0,0 palette=7e6bcd5c17925c74 data=cbe8ba71f9155b8a",
+  "viaduct_arch": "7x7x5@0,0,1 palette=220640ffaf941a61 data=bac6652cc115164c",
+  "watch_beacon": "5x7x5@1,0,1 palette=9e3f44009ee26c36 data=8bd0d4bdecda4e0d",
+  "wooden_walkway": "7x4x3@0,0,0 palette=4011feeabd8c9afe data=78dfc56cc4f8f5a1",
+}
+`;
+
+exports[`golden engine output > every style pack and palette on a sample layout 1`] = `
+{
+  "arcane_sakura/jelly-neon": "20x20x14@-6,0,-1 palette=844ba7760f70a698 data=302504dc3fe4c70e",
+  "arcane_sakura/obsidian-sakura": "20x20x14@-6,0,-1 palette=8ec2c7b93a536ef3 data=048dfe5aa6835fdf",
+  "baroque_med/santorini-villa": "20x20x14@-6,0,-1 palette=9e75758431c3cc8f data=33c2221e555fb6f9",
+  "baroque_med/versailles-baroque": "20x20x14@-6,0,-1 palette=4f24a81e61da556e data=79d6ef9cdbde6572",
+  "castle/mossy-fortress": "20x20x14@-6,0,-1 palette=d444091c53c0d747 data=6c98d98947dbdab0",
+  "castle/tuff-citadel": "20x20x14@-6,0,-1 palette=3cc81e31b6f7b5d0 data=a780aea375e8e403",
+  "chinese_imperial/jiangnan-watertown": "20x20x14@-6,0,-1 palette=afc7b7215a960446 data=5d6124a857b46f62",
+  "chinese_imperial/tang-imperial": "20x20x14@-6,0,-1 palette=f4f399e64a7e6c28 data=effdcbef81664f18",
+  "desert/mudbrick-oasis": "20x20x14@-6,0,-1 palette=5ae528f90ba9b88b data=12cd0c967626eb89",
+  "desert/sandstone-courtyard": "20x20x14@-6,0,-1 palette=b6a5391570c0b12a data=aa54d462807cf8ff",
+  "desert/terracotta-oasis": "20x20x14@-6,0,-1 palette=3cc59e7d1ed8f2ff data=fe41e31339e84418",
+  "gothic_euro/cathedral-deepslate": "20x20x14@-6,0,-1 palette=8d28d73c091749a4 data=0a144c129b400032",
+  "gothic_euro/tudor-timber": "20x20x14@-6,0,-1 palette=54e8c90837ae2fee data=678448bfbe13b6e5",
+  "islamic_moorish/alhambra-oasis": "20x20x14@-6,0,-1 palette=eccc6a17ec6028c1 data=8c5a07584c073c14",
+  "islamic_moorish/samarkand-azure": "20x20x14@-6,0,-1 palette=e34ed807eef7bbb5 data=bdfc4fd1e60f4f82",
+  "japanese_traditional/himeji-tenshu": "20x20x14@-6,0,-1 palette=116c1ac60d3d0d6f data=be8c8e234e25ec70",
+  "japanese_traditional/kyoto-machiya": "20x20x14@-6,0,-1 palette=262fa5253ca01b52 data=70875b7876a746e4",
+  "medieval/keep": "20x20x14@-6,0,-1 palette=a404a0bb72aebbfd data=b94f4f31edb1d27a",
+  "medieval/pale-timber": "20x20x14@-6,0,-1 palette=cc6a867fbf4089a2 data=d499ede0cea7e8bb",
+  "medieval/townhouse": "20x20x14@-6,0,-1 palette=cb4ab5d370e0593f data=bd8a59d757aad704",
+  "medieval/woodland": "20x20x14@-6,0,-1 palette=d8bb4970133e8391 data=41dce50812d9d700",
+  "nordic_viking/borgund-stave": "20x23x14@-6,0,-1 palette=321faae696b1bdee data=79594f6cdcd8cc3f",
+  "nordic_viking/fjord-longhouse": "20x23x14@-6,0,-1 palette=6899873c94779e03 data=f92eaba4f21a677a",
+  "overgrown_ruins/mossy-sanctuary": "20x20x14@-6,0,-1 palette=ce5667b12aff75c2 data=0202131b08c08a52",
+  "overgrown_ruins/terracotta-viaduct": "20x20x14@-6,0,-1 palette=396a3ceaa85e8ac7 data=d44f1614c586a813",
+  "rustic/autumn-cottage": "20x20x14@-6,0,-1 palette=6cac4a59e169ab34 data=f7b372e6f16d1345",
+  "rustic/slate-hearth": "20x20x14@-6,0,-1 palette=34b917dff3add31e data=bd8a59d757aad704",
+  "steampunk/brass-foundry": "20x20x14@-6,0,-1 palette=ca49e34f59f3ab8d data=998061898b9aaad0",
+  "steampunk/oxidized-copper": "20x20x14@-6,0,-1 palette=b8c494fa6a019fc9 data=ad3253549b3bb16e",
+}
+`;
+
+exports[`golden engine output > example presets 1`] = `
+{
+  "desert-courtyard": "25x16x21@-5,0,-1 palette=4a3187b0e42268a9 data=f7e2efab534cf208",
+  "tall-townhouse": "19x20x15@-5,0,-1 palette=b925f5ed1e41daa3 data=969ac5b4627618c5",
+  "woodland-house": "24x16x15@-6,0,-1 palette=2f791559e1a2c337 data=64e7e60726751bfe",
+}
+`;
+
+exports[`golden engine output > mesh and exporter bytes for the first preset 1`] = `
+{
+  "mcstructure": "74a875304402206c",
+  "meshQuads": "5876",
+  "nbt": "e8bf8d17255fbe4f",
+}
+`;

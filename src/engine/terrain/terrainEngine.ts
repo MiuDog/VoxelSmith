@@ -1,10 +1,10 @@
-import { hashCoords } from "../rng";
+import { hashCoords } from "@/engine/rng";
 import {
   TerrainBrushSettings,
   TerrainConfig,
   TerrainSurfaceType,
   VoxelGridBuilderLike,
-} from "../types";
+} from "@/engine/types";
 
 export const DEFAULT_TERRAIN_SIZE = 48;
 export type TerrainPresetId = "meadow" | "alpine" | "desert_dunes" | "flat";

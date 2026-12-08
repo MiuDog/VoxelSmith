@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { resolveBlockForVersion } from "../blocks/blockRegistry";
-import { createEmptyTownDocument, TownCommandBus } from "../macro/macroGrid";
-import { EXAMPLE_PRESETS } from "../presets/exampleTowns";
-import { CONTROL_PRESETS, DEFAULT_CONTROLS_CONFIG } from "../settings/controlsConfig";
-import { solveTown } from "../solver/solveTown";
-import { getVoxelAt } from "../voxelGridBuilder";
+import { resolveBlockForVersion } from "@/engine/blocks/blockRegistry";
+import { createEmptyTownDocument, TownCommandBus } from "@/engine/macro/macroGrid";
+import { EXAMPLE_PRESETS } from "@/engine/presets/exampleTowns";
+import { CONTROL_PRESETS, DEFAULT_CONTROLS_CONFIG } from "@/engine/settings/controlsConfig";
+import { solveTown } from "@/engine/solver/solveTown";
+import { getVoxelAt } from "@/engine/voxelGridBuilder";
 
 function countNonAir(grid: ReturnType<typeof solveTown>["grid"]): number {
   let count = 0;

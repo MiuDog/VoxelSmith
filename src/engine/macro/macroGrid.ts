@@ -1,5 +1,5 @@
-import { hashCoords } from "../rng";
-import { getGridStrides } from "../solver/faceResolver";
+import { hashCoords } from "@/engine/rng";
+import { getGridStrides } from "@/engine/solver/faceResolver";
 import {
   CellRotation,
   CoreBrushType,
@@ -18,7 +18,7 @@ import {
   StylePaintEntry,
   TerrainConfig,
   TownDocument,
-} from "../types";
+} from "@/engine/types";
 
 export function cellKey(cx: number, cy: number, cz: number): string {
   return `${cx},${cy},${cz}`;

@@ -5,7 +5,7 @@ import {
   CameraNavMode,
   CameraProjection,
   CameraViewPreset,
-} from "../../engine/types";
+} from "@/engine/types";
 
 interface ViewportGizmoProps {
   projection: CameraProjection;

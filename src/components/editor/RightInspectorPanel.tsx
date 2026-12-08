@@ -18,14 +18,14 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
-import { getBlocksForVersion } from "../../engine/blocks/blockRegistry";
+import { getBlocksForVersion } from "@/engine/blocks/blockRegistry";
 import {
   CLUSTER_PRESETS,
   ClusterGeneratorOptions,
   ClusterPresetId,
-} from "../../engine/generator/clusterGenerator";
-import { getGridStrides } from "../../engine/solver/faceResolver";
-import { getStructureDefinition } from "../../engine/structures/structureRegistry";
+} from "@/engine/generator/clusterGenerator";
+import { getGridStrides } from "@/engine/solver/faceResolver";
+import { getStructureDefinition } from "@/engine/structures/structureRegistry";
 import {
   CoreBrushType,
   EditorOperation,
@@ -35,8 +35,8 @@ import {
   RoofStyle,
   SeasonMode,
   TownDocument,
-} from "../../engine/types";
-import { ResourcePackStatus } from "../../store/editorStore";
+} from "@/engine/types";
+import { ResourcePackStatus } from "@/store/editorStore";
 
 interface RightInspectorPanelProps {
   width: number;

@@ -1,5 +1,5 @@
-import { resolveBlockForVersion } from "../blocks/blockRegistry";
-import { getPaletteForStyle } from "../styles/styleRegistry";
+import { resolveBlockForVersion } from "@/engine/blocks/blockRegistry";
+import { getPaletteForStyle } from "@/engine/styles/styleRegistry";
 import {
   ArchitectureBlueprint,
   MinecraftVersion,
@@ -8,7 +8,7 @@ import {
   StylePainter,
   StylePaletteVariant,
   VoxelGridBuilderLike,
-} from "../types";
+} from "@/engine/types";
 
 export const NEUTRAL_WHITEBOX_PALETTE: StylePaletteVariant = {
   id: "whitebox",

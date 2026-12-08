@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { buildProceduralAtlas } from "../engine/blocks/proceduralAtlas";
+import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
 import {
   ControlsConfig,
   DEFAULT_CONTROLS_CONFIG,
-} from "../engine/settings/controlsConfig";
+} from "@/engine/settings/controlsConfig";
 import {
   BakeResult,
   CameraNavMode,
@@ -22,7 +22,7 @@ import {
   ToolType,
   ViewportCursorInfo,
   ViewportShading,
-} from "../engine/types";
+} from "@/engine/types";
 import { GridCursorOverlay, HoverTarget, StyleHoverTarget } from "./GridCursorOverlay";
 import { MeadowGroundSystem } from "./MeadowGroundSystem";
 import { createVoxelMaterial } from "./shaders/voxelShader";

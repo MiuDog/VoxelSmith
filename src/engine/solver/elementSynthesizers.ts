@@ -1,5 +1,5 @@
-import { SeededRng } from "../rng";
-import { SceneElement, StylePaletteVariant, VoxelGridBuilderLike } from "../types";
+import { SeededRng } from "@/engine/rng";
+import { SceneElement, StylePaletteVariant, VoxelGridBuilderLike } from "@/engine/types";
 
 export interface ElementSynthContext {
   styleId: string;

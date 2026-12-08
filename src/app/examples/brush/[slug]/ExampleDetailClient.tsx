@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, ChevronRight, Sparkles } from "lucide-react";
-import { ExampleViewerCanvas } from "../../../../components/ExampleViewerCanvas";
-import { ViewControlsModal } from "../../../../components/editor/ViewControlsModal";
-import { EXAMPLE_PRESETS, getExamplePreset } from "../../../../engine/presets/exampleTowns";
+import { ExampleViewerCanvas } from "@/components/ExampleViewerCanvas";
+import { ViewControlsModal } from "@/components/editor/ViewControlsModal";
+import { EXAMPLE_PRESETS, getExamplePreset } from "@/engine/presets/exampleTowns";
 
 export function ExampleDetailClient({ slug }: { slug: string }) {
   const preset = getExamplePreset(slug) ?? EXAMPLE_PRESETS[0];

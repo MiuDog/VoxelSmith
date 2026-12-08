@@ -7,7 +7,7 @@ import {
   EditorOperation,
   MinecraftVersion,
   ViewportCursorInfo,
-} from "../../engine/types";
+} from "@/engine/types";
 
 interface EditorStatusBarProps {
   operation: EditorOperation;

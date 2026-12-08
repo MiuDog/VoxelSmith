@@ -1,5 +1,5 @@
-import { cellKey } from "../../macro/macroGrid";
-import { hashCoords, SeededRng } from "../../rng";
+import { cellKey } from "@/engine/macro/macroGrid";
+import { hashCoords, SeededRng } from "@/engine/rng";
 import {
   Facing,
   MacroGridAnalysis,
@@ -7,14 +7,14 @@ import {
   StylePaletteVariant,
   TownDocument,
   VoxelGridBuilderLike,
-} from "../../types";
+} from "@/engine/types";
 import {
   buildExteriorStaircase,
   buildFramedDoor,
   buildShutteredWindow,
   placeDeckProps,
-} from "../../solver/detailPrimitives";
-import { buildMedievalRoofs } from "../../solver/roofSolver";
+} from "@/engine/solver/detailPrimitives";
+import { buildMedievalRoofs } from "@/engine/solver/roofSolver";
 
 export const MEDIEVAL_PALETTES: StylePaletteVariant[] = [
   {

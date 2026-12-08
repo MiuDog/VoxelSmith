@@ -1,6 +1,6 @@
-import { cellKey } from "../macro/macroGrid";
-import { SeededRng } from "../rng";
-import { getStructureDefinition, listStructures } from "../structures/structureRegistry";
+import { cellKey } from "@/engine/macro/macroGrid";
+import { SeededRng } from "@/engine/rng";
+import { getStructureDefinition, listStructures } from "@/engine/structures/structureRegistry";
 import {
   ArchitectureBlueprint,
   Facing,
@@ -13,8 +13,8 @@ import {
   StructureCatalogItem,
   StructureGenerator,
   TownDocument,
-} from "../types";
-import { facingDelta, oppositeFacing } from "../voxelGridBuilder";
+} from "@/engine/types";
+import { facingDelta, oppositeFacing } from "@/engine/voxelGridBuilder";
 import {
   EXTENDED_STRUCTURE_TYPES,
   synthesizeExtendedStructure,

@@ -1,7 +1,7 @@
-import { cellKey } from "../macro/macroGrid";
-import { SeededRng } from "../rng";
-import { validatePlacement } from "../structures/constraintValidator";
-import { MacroCell, RoofStyle, SeasonMode, TownDocument } from "../types";
+import { cellKey } from "@/engine/macro/macroGrid";
+import { SeededRng } from "@/engine/rng";
+import { validatePlacement } from "@/engine/structures/constraintValidator";
+import { MacroCell, RoofStyle, SeasonMode, TownDocument } from "@/engine/types";
 
 export type ClusterPresetId =
   | "fantasy_hilltown"
