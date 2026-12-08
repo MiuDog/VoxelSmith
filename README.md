@@ -36,7 +36,7 @@ pnpm start
 ```bash
 pnpm typecheck   # TypeScript 嚴格型別檢查 (tsc --noEmit)
 pnpm lint        # ESLint 程式碼品質檢查
-pnpm test        # Vitest 單元與五大匯出格式往返二進位驗證 (6 suites / 16 tests)
+pnpm test        # Vitest 單元與五大匯出格式往返二進位驗證 (8 個測試檔 / 34 個測試)
 ```
 
 ---
@@ -60,9 +60,9 @@ pnpm test        # Vitest 單元與五大匯出格式往返二進位驗證 (6 su
 | `4` | **Stair** | 選取後顯示發光方向節點，點擊即外掛帶扶手與頂部平台的戶外樓梯並自動開門對接 |
 | `5` | **Erase** | 拆除指定巨集格並即時重新求解周圍屋頂與護欄 |
 
-### 視角控制與左下角面板
+### 視角控制與編輯器選單
 - **滑鼠操作**：左鍵拖曳旋轉、右鍵拖曳平移、滾輪向游標縮放；觸控支援單指旋轉、雙指縮放平移。
-- **Studio 抽屜（左下角滑桿圖示）**：提供 **Undo / Redo**、**Reroll Seed**、**風格色盤變體切換**、**Summer / Winter 季節切換**、重新命名與 **下載 `.voxelsmith.json`**。
+- **上方選單列**：提供 **Undo / Redo**、**Reroll Seed**、**風格色盤變體切換**、**Summer / Winter 季節切換**、重新命名與 **下載 `.voxelsmith.json`**。
 
 ### 五種匯出格式（右上角 `Export` 按鈕）
 - **GLB (`.glb`)**：標準 glTF 2.0 二進位 3D 模型（內嵌最近鄰銳利像素貼圖）。
