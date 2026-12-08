@@ -7,13 +7,15 @@
 
 ```
 src/
-  app/          Next.js 路由頁
-  components/   React UI 元件
-  store/        Zustand 編輯器狀態
+  app/          Next.js 路由頁（只放薄薄的 page.tsx）
+  features/
+    editor/       /build 編輯器：BuildPage、components/、hooks/、store/（Zustand slices）
+    projects/     首頁專案清單、檔案匯入、.voxelsmith 開啟／儲存（projectFileStore）
+    examples/     範例藝廊的 3D 檢視
   renderer/     three.js 視窗、游標覆蓋、地面、shader
   workers/      solve → mesh → bake 的 Web Worker
-  platform/     瀏覽器專屬實作：IndexedDB / localStorage 存檔、resource pack 載入
-  shared/       跨層共用：編輯器 UI 型別、視角操作設定
+  platform/     瀏覽器專屬實作：IndexedDB / localStorage 存檔、本機專案檔存取（files/）、resource pack 載入、下載
+  shared/       跨層共用：編輯器 UI 型別、視角操作設定、共用 UI 元件
   engine/       純 TypeScript 核心（本資料夾）
     core/         型別、亂數、格座標與朝向工具、相鄰面決策
     blocks/       方塊註冊表、程序化貼圖集
@@ -33,6 +35,7 @@ src/
 ```
 
 - engine 內每個資料夾只依賴排在它前面的資料夾：`core` → `blocks` → `document` → `terrain` → `primitives` → `voxel` → `styles` → `meshing` → `lighting` → `formats` → `structures` → `generators` → `cluster` → `pipeline` → `presets`。目前沒有任何資料夾層級的循環相依。
+- 頂層依賴方向：`app` → `features` → `renderer` / `workers` / `platform` / `shared` → `engine`。engine 以外只能從 `@/engine`（`src/engine/index.ts`）引用，不可深入 engine 子資料夾；以上皆由 ESLint `no-restricted-imports` 強制。
 - engine 不可使用 `window`、`document`、`localStorage`、`indexedDB`；需要儲存時由 `src/platform/` 注入（例如 `setCustomPackStorage()`）。
 - `src/engine/__tests__/golden.test.ts` 鎖定各範例、風格與結構類型的體素輸出雜湊；只有刻意改變生成結果時才用 `pnpm test -u` 更新快照。
 

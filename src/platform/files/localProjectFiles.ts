@@ -6,7 +6,6 @@
  * browsers (Firefox, Safari, mobile) fall back to an <input type="file"> picker
  * for opening and a download for saving.
  */
-import type { TownDocument } from "@/engine/core/types";
 import {
   PROJECT_FILE_EXTENSION,
   PROJECT_FILE_MIME,
@@ -14,7 +13,9 @@ import {
   projectFileName,
   serializeProjectFile,
   type ParsedProjectFile,
-} from "@/engine/formats/project/projectFile";
+  type TownDocument,
+} from "@/engine";
+import { downloadBytes } from "@/platform/browser/download";
 
 // Minimal typings for the File System Access API (not in lib.dom yet).
 interface FsWritable {
@@ -178,20 +179,6 @@ export async function readDroppedProjectFile(dt: DataTransfer): Promise<OpenedPr
   }
   const file = dt.files?.[0];
   return file ? readProjectFile(file) : null;
-}
-
-export function downloadBytes(bytes: Uint8Array, filename: string, mimeType: string): void {
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  const blob = new Blob([copy.buffer], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 async function ensureWritable(handle: ProjectFileHandle): Promise<boolean> {

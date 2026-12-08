@@ -1,7 +1,7 @@
 /** Open / Save / Save As for the /build editor, on top of projectFileStore. */
 import { saveProjectFile } from "@/platform/files/localProjectFiles";
-import type { TownDocument } from "@/engine/core/types";
-import { useEditorStore } from "./editorStore";
+import type { TownDocument } from "@/engine";
+import { useEditorStore } from "@/features/editor/store/editorStore";
 import {
   APP_VERSION,
   adoptDroppedProject,

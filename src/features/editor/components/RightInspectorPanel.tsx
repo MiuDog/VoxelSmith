@@ -18,17 +18,9 @@ import {
   Sun,
   Trash2,
 } from "lucide-react";
-import { getBlocksForVersion } from "@/engine/blocks/blockRegistry";
-import {
-  CLUSTER_PRESETS,
-  ClusterGeneratorOptions,
-  ClusterPresetId,
-} from "@/engine/cluster/clusterGenerator";
-import { getGridStrides } from "@/engine/core/faceResolver";
-import { getStructureDefinition } from "@/engine/structures/structureRegistry";
-import { CoreBrushType, HistoryEntry, LayerVisibility, MinecraftVersion, RoofStyle, SeasonMode, TownDocument } from "@/engine/core/types";
+import { CLUSTER_PRESETS, ClusterGeneratorOptions, ClusterPresetId, CoreBrushType, getBlocksForVersion, getGridStrides, getStructureDefinition, HistoryEntry, LayerVisibility, MinecraftVersion, RoofStyle, SeasonMode, TownDocument } from "@/engine";
 import { EditorOperation } from "@/shared/types/editor";
-import { ResourcePackStatus } from "@/store/editorStore";
+import { ResourcePackStatus } from "@/features/editor/store/editorStore";
 
 interface RightInspectorPanelProps {
   width: number;

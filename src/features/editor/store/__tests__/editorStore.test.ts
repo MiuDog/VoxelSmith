@@ -1,0 +1,74 @@
+/**
+ * Smoke tests for the editor store actions (runs in Node: no worker, no IndexedDB).
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+import { useEditorStore } from "@/features/editor/store/editorStore";
+
+function cellCount(): number {
+  return Object.keys(useEditorStore.getState().doc.cells).length;
+}
+
+describe("editor store", () => {
+  beforeEach(() => {
+    useEditorStore.getState().createNewTown("1.21.4");
+  });
+
+  it("places, undoes and redoes a building", () => {
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    s.handleBlockClick({ cx: 0, cy: 0, cz: 0 });
+    expect(cellCount()).toBe(1);
+    expect(useEditorStore.getState().canUndo).toBe(true);
+
+    useEditorStore.getState().undo();
+    expect(cellCount()).toBe(0);
+    useEditorStore.getState().redo();
+    expect(cellCount()).toBe(1);
+  });
+
+  it("selects, copies, pastes and deletes cells", () => {
+    const s = useEditorStore.getState();
+    s.setSelectedStructure("building");
+    s.handleBlockClick({ cx: 0, cy: 0, cz: 0 });
+    s.handleBlockClick({ cx: 1, cy: 0, cz: 0 });
+    expect(cellCount()).toBe(2);
+
+    s.selectAllCells();
+    expect(useEditorStore.getState().selectedCellKeys).toHaveLength(2);
+    s.duplicateSelectedCells();
+    expect(cellCount()).toBe(4);
+
+    useEditorStore.getState().deleteSelectedCells();
+    expect(cellCount()).toBe(2);
+  });
+
+  it("erases a cell and switches operations", () => {
+    const s = useEditorStore.getState();
+    s.handleBlockClick({ cx: 2, cy: 0, cz: 2 });
+    s.setActiveOperation("erase_block");
+    expect(useEditorStore.getState().activeOperation).toBe("erase_block");
+    useEditorStore.getState().handleBlockClick({ cx: 2, cy: 0, cz: 2 });
+    expect(cellCount()).toBe(0);
+  });
+
+  it("applies the style brush to the whole document", () => {
+    const s = useEditorStore.getState();
+    s.handleBlockClick({ cx: 0, cy: 0, cz: 0 });
+    s.setStyleBrush({ styleId: "desert", paletteId: undefined });
+    s.applyStyleBrushToAll();
+    expect(useEditorStore.getState().doc.styleId).toBe("desert");
+  });
+
+  it("toggles view state without touching the document", () => {
+    const before = useEditorStore.getState().doc;
+    const s = useEditorStore.getState();
+    s.setShowGrid(false);
+    s.setCameraProjection("orthographic");
+    s.toggleLayer("terrain");
+    const after = useEditorStore.getState();
+    expect(after.showGrid).toBe(false);
+    expect(after.cameraProjection).toBe("orthographic");
+    expect(after.layers.terrain).toBe(true);
+    expect(after.doc).toBe(before);
+  });
+});

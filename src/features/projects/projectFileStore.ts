@@ -8,15 +8,15 @@
  * disk is behind the editor", not "work will be lost on reload".
  */
 import { create } from "zustand";
-import type { TownDocument } from "@/engine/core/types";
 import {
   PROJECT_FILE_MIME,
   ProjectFileError,
   projectFileName,
   serializeProjectFile,
-} from "@/engine/formats/project/projectFile";
+  type TownDocument,
+} from "@/engine";
+import { downloadBytes } from "@/platform/browser/download";
 import {
-  downloadBytes,
   openProjectFileWithPicker,
   readDroppedProjectFile,
   type OpenedProjectFile,

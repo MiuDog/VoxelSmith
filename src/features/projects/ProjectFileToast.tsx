@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useProjectFileStore } from "@/store/projectFileStore";
+import { useProjectFileStore } from "./projectFileStore";
 
 /** Short-lived message for project file open / save results. */
 export function ProjectFileToast({ theme = "dark" }: { theme?: "dark" | "light" }) {

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { SeasonMode } from "@/engine/core/types";
+import { SeasonMode } from "@/engine";
 
 const GROUND_VERTEX_SHADER = /* glsl */ `
 varying vec3 vWorldPos;
