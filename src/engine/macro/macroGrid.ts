@@ -1,24 +1,6 @@
 import { hashCoords } from "@/engine/rng";
 import { getGridStrides } from "@/engine/solver/faceResolver";
-import {
-  CellRotation,
-  CoreBrushType,
-  FaceOverrideMode,
-  Facing,
-  HistoryEntry,
-  MacroCell,
-  MacroGridAnalysis,
-  MinecraftVersion,
-  PorchRole,
-  RoofStyle,
-  SceneElement,
-  SemanticFace,
-  StairNode,
-  StructureDefinition,
-  StylePaintEntry,
-  TerrainConfig,
-  TownDocument,
-} from "@/engine/types";
+import { CellRotation, CoreBrushType, FaceOverrideMode, Facing, HistoryEntry, MacroCell, MacroGridAnalysis, MinecraftVersion, PorchRole, RoofStyle, SceneElement, SemanticFace, StairNode, StructureDefinition, StylePaintEntry, TerrainConfig, TownDocument } from "@/engine/core/types";
 
 export function cellKey(cx: number, cy: number, cz: number): string {
   return `${cx},${cy},${cz}`;

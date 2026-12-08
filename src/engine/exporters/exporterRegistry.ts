@@ -1,4 +1,4 @@
-import { ExporterContext, ExporterPlugin } from "@/engine/types";
+import { ExporterContext, ExporterPlugin } from "@/engine/core/types";
 import { glbExporterPlugin } from "./glbExporter";
 import { litematicExporterPlugin } from "./litematicExporter";
 import { mcstructureExporterPlugin } from "./mcstructureExporter";

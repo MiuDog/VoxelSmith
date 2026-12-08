@@ -1,14 +1,6 @@
 import { resolveBlockForVersion } from "@/engine/blocks/blockRegistry";
 import { getPaletteForStyle } from "@/engine/styles/styleRegistry";
-import {
-  ArchitectureBlueprint,
-  MinecraftVersion,
-  SemanticRole,
-  StylePaintEntry,
-  StylePainter,
-  StylePaletteVariant,
-  VoxelGridBuilderLike,
-} from "@/engine/types";
+import { ArchitectureBlueprint, MinecraftVersion, SemanticRole, StylePaintEntry, StylePainter, StylePaletteVariant, VoxelGridBuilderLike } from "@/engine/core/types";
 
 export const NEUTRAL_WHITEBOX_PALETTE: StylePaletteVariant = {
   id: "whitebox",

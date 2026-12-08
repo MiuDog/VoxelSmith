@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { getStyleArchitectureProfile } from "@/engine/solver/styleAdaptation";
 import { listStylePacks } from "@/engine/styles/styleRegistry";
-import { EditorOperation, StyleBrushSettings } from "@/engine/types";
+import { EditorOperation, StyleBrushSettings } from "@/shared/types/editor";
 
 interface BottomContextBarProps {
   activeOperation: EditorOperation;

@@ -1,6 +1,6 @@
 import { gzipSync } from "fflate";
 import { formatBlockStateKey } from "@/engine/blocks/blockRegistry";
-import { ExporterContext, ExporterPlugin } from "@/engine/types";
+import { ExporterContext, ExporterPlugin } from "@/engine/core/types";
 import { NbtTagType, nbt, NbtValue, writeNbt } from "./nbtWriter";
 
 const MC_1_21_4_DATA_VERSION = 4189;

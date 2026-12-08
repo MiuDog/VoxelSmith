@@ -15,7 +15,7 @@ import { EXAMPLE_PRESETS } from "@/engine/presets/exampleTowns";
 import { solveTown } from "@/engine/solver/solveTown";
 import { listStructures } from "@/engine/structures/structureRegistry";
 import { listStylePacks } from "@/engine/styles/styleRegistry";
-import { TownDocument, VoxelGrid } from "@/engine/types";
+import { TownDocument, VoxelGrid } from "@/engine/core/types";
 
 function sha(data: string | Uint8Array): string {
   return createHash("sha256").update(data).digest("hex").slice(0, 16);

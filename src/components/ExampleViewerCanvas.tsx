@@ -5,7 +5,7 @@ import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
 import { bakeVoxelLighting } from "@/engine/baker/voxelRaytraceBaker";
 import { meshVoxelGrid } from "@/engine/mesher/voxelMesher";
 import { solveTown } from "@/engine/solver/solveTown";
-import { TownDocument } from "@/engine/types";
+import { TownDocument } from "@/engine/core/types";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
 
 interface ExampleViewerCanvasProps {

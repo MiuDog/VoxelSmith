@@ -1,4 +1,4 @@
-import { GridConfig, MacroCell, SemanticFace } from "@/engine/types";
+import { GridConfig, MacroCell, SemanticFace } from "@/engine/core/types";
 
 export type ResolvedFaceKind =
   | "none"

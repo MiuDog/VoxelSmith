@@ -3,7 +3,7 @@ import { analyzeMacroGrid } from "@/engine/macro/macroGrid";
 import { SeededRng } from "@/engine/rng";
 import { getStructureDefinition } from "@/engine/structures/structureRegistry";
 import { getPaletteForStyle } from "@/engine/styles/styleRegistry";
-import { ArchitectureSolver, LayerVisibility, MacroGridAnalysis, TownDocument, VoxelGrid } from "@/engine/types";
+import { ArchitectureSolver, LayerVisibility, MacroGridAnalysis, TownDocument, VoxelGrid } from "@/engine/core/types";
 import { VoxelGridBuilder } from "@/engine/voxelGridBuilder";
 import { synthesizeSceneElements } from "./elementSynthesizers";
 import { rotateLocalXZ } from "./extendedStructures";

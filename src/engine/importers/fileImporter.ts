@@ -1,7 +1,7 @@
 import { gunzipSync } from "fflate";
 import { NbtTagType, NbtValue, readNbt } from "@/engine/exporters/nbtWriter";
 import { createEmptyTownDocument } from "@/engine/macro/macroGrid";
-import { BlockState, SceneElement, TownDocument } from "@/engine/types";
+import { BlockState, SceneElement, TownDocument } from "@/engine/core/types";
 
 function maybeGunzip(bytes: Uint8Array): Uint8Array {
   if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {

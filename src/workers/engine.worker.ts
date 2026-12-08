@@ -3,7 +3,7 @@ import { bakeVoxelLighting } from "@/engine/baker/voxelRaytraceBaker";
 import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
 import { meshVoxelGrid } from "@/engine/mesher/voxelMesher";
 import { solveTown } from "@/engine/solver/solveTown";
-import { BakeResult, LayerVisibility, MacroGridAnalysis, MeshData, TownDocument, VoxelGrid } from "@/engine/types";
+import { BakeResult, LayerVisibility, MacroGridAnalysis, MeshData, TownDocument, VoxelGrid } from "@/engine/core/types";
 
 export type WorkerRequest =
   | {

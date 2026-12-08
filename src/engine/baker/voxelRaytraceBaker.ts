@@ -1,6 +1,6 @@
 import { isBlockOpaque } from "@/engine/blocks/blockRegistry";
 import { hashCoords } from "@/engine/rng";
-import { BakeResult, BakeStage, MeshData, VoxelGrid } from "@/engine/types";
+import { BakeResult, BakeStage, MeshData, VoxelGrid } from "@/engine/core/types";
 import { getVoxelAt } from "@/engine/voxelGridBuilder";
 
 // Matches VoxelDreamer's warm afternoon sun direction

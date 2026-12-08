@@ -8,7 +8,7 @@ import {
 } from "@/engine/importers/fileImporter";
 import { getExamplePreset } from "@/engine/presets/exampleTowns";
 import { solveTown } from "@/engine/solver/solveTown";
-import { ExporterContext } from "@/engine/types";
+import { ExporterContext } from "@/engine/core/types";
 
 function countNonAir(grid: ReturnType<typeof solveTown>["grid"]): number {
   let c = 0;

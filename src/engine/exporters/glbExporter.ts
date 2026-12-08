@@ -1,7 +1,7 @@
 import { encodeRgbaToPng } from "@/engine/blocks/pngEncoder";
 import { buildProceduralAtlas } from "@/engine/blocks/proceduralAtlas";
 import { meshVoxelGrid } from "@/engine/mesher/voxelMesher";
-import { ExporterContext, ExporterPlugin } from "@/engine/types";
+import { ExporterContext, ExporterPlugin } from "@/engine/core/types";
 
 function pad4(n: number): number {
   return (n + 3) & ~3;

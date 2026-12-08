@@ -1,19 +1,7 @@
 import { cellKey } from "@/engine/macro/macroGrid";
 import { SeededRng } from "@/engine/rng";
 import { getStructureDefinition, listStructures } from "@/engine/structures/structureRegistry";
-import {
-  ArchitectureBlueprint,
-  Facing,
-  MacroCell,
-  MacroGridAnalysis,
-  RoofStyle,
-  SemanticFace,
-  SemanticRole,
-  SemanticVoxel,
-  StructureCatalogItem,
-  StructureGenerator,
-  TownDocument,
-} from "@/engine/types";
+import { ArchitectureBlueprint, Facing, MacroCell, MacroGridAnalysis, RoofStyle, SemanticFace, SemanticRole, SemanticVoxel, StructureCatalogItem, StructureGenerator, TownDocument } from "@/engine/core/types";
 import { facingDelta, oppositeFacing } from "@/engine/voxelGridBuilder";
 import {
   EXTENDED_STRUCTURE_TYPES,

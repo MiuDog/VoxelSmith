@@ -26,16 +26,8 @@ import {
 } from "@/engine/generator/clusterGenerator";
 import { getGridStrides } from "@/engine/solver/faceResolver";
 import { getStructureDefinition } from "@/engine/structures/structureRegistry";
-import {
-  CoreBrushType,
-  EditorOperation,
-  HistoryEntry,
-  LayerVisibility,
-  MinecraftVersion,
-  RoofStyle,
-  SeasonMode,
-  TownDocument,
-} from "@/engine/types";
+import { CoreBrushType, HistoryEntry, LayerVisibility, MinecraftVersion, RoofStyle, SeasonMode, TownDocument } from "@/engine/core/types";
+import { EditorOperation } from "@/shared/types/editor";
 import { ResourcePackStatus } from "@/store/editorStore";
 
 interface RightInspectorPanelProps {

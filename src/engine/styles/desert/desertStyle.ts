@@ -1,13 +1,6 @@
 import { cellKey } from "@/engine/macro/macroGrid";
 import { SeededRng } from "@/engine/rng";
-import {
-  Facing,
-  MacroGridAnalysis,
-  StylePack,
-  StylePaletteVariant,
-  TownDocument,
-  VoxelGridBuilderLike,
-} from "@/engine/types";
+import { Facing, MacroGridAnalysis, StylePack, StylePaletteVariant, TownDocument, VoxelGridBuilderLike } from "@/engine/core/types";
 import { facingDelta } from "@/engine/voxelGridBuilder";
 import {
   buildExteriorStaircase,

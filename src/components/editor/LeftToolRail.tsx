@@ -14,7 +14,7 @@ import {
   Scissors,
   Sparkles,
 } from "lucide-react";
-import { EditorOperation } from "@/engine/types";
+import { EditorOperation } from "@/shared/types/editor";
 
 interface LeftToolRailProps {
   width: number;

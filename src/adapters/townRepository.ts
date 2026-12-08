@@ -1,4 +1,4 @@
-import { TownDocument } from "@/engine/types";
+import { TownDocument } from "@/engine/core/types";
 
 export interface TownRepository {
   saveTown(doc: TownDocument): Promise<void>;

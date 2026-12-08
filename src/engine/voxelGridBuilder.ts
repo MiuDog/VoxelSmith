@@ -1,5 +1,5 @@
 import { formatBlockStateKey, getBlockDef } from "./blocks/blockRegistry";
-import { BlockState, Facing, VoxelGrid, VoxelGridBuilderLike } from "./types";
+import { BlockState, Facing, VoxelGrid, VoxelGridBuilderLike } from "@/engine/core/types";
 
 function posKey(x: number, y: number, z: number): string {
   return `${x},${y},${z}`;

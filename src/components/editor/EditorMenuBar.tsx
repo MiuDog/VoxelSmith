@@ -16,13 +16,8 @@ import {
   Undo2,
 } from "lucide-react";
 import { listExporters } from "@/engine/exporters/exporterRegistry";
-import {
-  CameraNavMode,
-  CameraProjection,
-  MinecraftVersion,
-  SUPPORTED_MC_VERSIONS,
-  ViewportShading,
-} from "@/engine/types";
+import { MinecraftVersion, SUPPORTED_MC_VERSIONS } from "@/engine/core/types";
+import { CameraNavMode, CameraProjection, ViewportShading } from "@/shared/types/editor";
 import { ResourcePackStatus, SaveStatus } from "@/store/editorStore";
 import { ViewControlsModal } from "./ViewControlsModal";
 

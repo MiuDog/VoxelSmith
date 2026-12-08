@@ -20,11 +20,7 @@ import {
   importFileToTownDocument,
 } from "@/engine/importers/fileImporter";
 import { EXAMPLE_PRESETS } from "@/engine/presets/exampleTowns";
-import {
-  MinecraftVersion,
-  SUPPORTED_MC_VERSIONS,
-  TownDocument,
-} from "@/engine/types";
+import { MinecraftVersion, SUPPORTED_MC_VERSIONS, TownDocument } from "@/engine/core/types";
 
 function formatRelativeTime(ts: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));

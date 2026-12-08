@@ -5,24 +5,8 @@ import {
   ControlsConfig,
   DEFAULT_CONTROLS_CONFIG,
 } from "@/engine/settings/controlsConfig";
-import {
-  BakeResult,
-  CameraNavMode,
-  CameraProjection,
-  CameraViewPreset,
-  CoreBrushType,
-  EditorOperation,
-  GridConfig,
-  MacroCell,
-  MeshData,
-  SeasonMode,
-  StairNode,
-  StructureDefinition,
-  StyleBrushSettings,
-  ToolType,
-  ViewportCursorInfo,
-  ViewportShading,
-} from "@/engine/types";
+import { BakeResult, CoreBrushType, GridConfig, MacroCell, MeshData, SeasonMode, StairNode, StructureDefinition } from "@/engine/core/types";
+import { CameraNavMode, CameraProjection, CameraViewPreset, EditorOperation, StyleBrushSettings, ToolType, ViewportCursorInfo, ViewportShading } from "@/shared/types/editor";
 import { GridCursorOverlay, HoverTarget, StyleHoverTarget } from "./GridCursorOverlay";
 import { MeadowGroundSystem } from "./MeadowGroundSystem";
 import { createVoxelMaterial } from "./shaders/voxelShader";

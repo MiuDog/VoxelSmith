@@ -1,4 +1,4 @@
-import { StylePack, StylePaletteVariant } from "@/engine/types";
+import { StylePack, StylePaletteVariant } from "@/engine/core/types";
 import { arcaneSakuraStylePack } from "./arcaneSakura/arcaneSakuraStyle";
 import { castleStylePack } from "./castle/castleStyle";
 import { desertStylePack } from "./desert/desertStyle";

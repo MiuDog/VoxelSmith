@@ -1,5 +1,5 @@
 import { BlockDefinition, getBlockDef, isBlockOpaque } from "@/engine/blocks/blockRegistry";
-import { BlockState, Facing, MeshData, QuadRecord, VoxelGrid } from "@/engine/types";
+import { BlockState, Facing, MeshData, QuadRecord, VoxelGrid } from "@/engine/core/types";
 import { getVoxelAt } from "@/engine/voxelGridBuilder";
 
 interface BoxBounds {

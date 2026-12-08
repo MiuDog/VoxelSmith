@@ -1,5 +1,5 @@
 import { SeededRng } from "@/engine/rng";
-import { Facing, StylePaletteVariant, VoxelGridBuilderLike } from "@/engine/types";
+import { Facing, StylePaletteVariant, VoxelGridBuilderLike } from "@/engine/core/types";
 import { facingDelta, oppositeFacing } from "@/engine/voxelGridBuilder";
 
 /**

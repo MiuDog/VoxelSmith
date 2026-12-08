@@ -13,7 +13,7 @@ import {
   loadVanillaAtlasFromZip,
 } from "@/engine/blocks/vanillaResourcePack";
 import { cellKey } from "@/engine/macro/macroGrid";
-import { MinecraftVersion } from "@/engine/types";
+import { MinecraftVersion } from "@/engine/core/types";
 import { VoxelViewportEngine } from "@/renderer/VoxelViewportEngine";
 import { useEditorStore } from "@/store/editorStore";
 

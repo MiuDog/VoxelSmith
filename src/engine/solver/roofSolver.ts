@@ -1,5 +1,5 @@
 import { SeededRng } from "@/engine/rng";
-import { MacroCell, StylePaletteVariant, VoxelGridBuilderLike } from "@/engine/types";
+import { MacroCell, StylePaletteVariant, VoxelGridBuilderLike } from "@/engine/core/types";
 import { cellKey } from "@/engine/macro/macroGrid";
 
 interface WingRect {

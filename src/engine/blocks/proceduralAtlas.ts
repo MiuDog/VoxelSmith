@@ -1,5 +1,5 @@
 import { hashCoords } from "@/engine/rng";
-import { ProceduralAtlasData } from "@/engine/types";
+import { ProceduralAtlasData } from "@/engine/core/types";
 
 export interface AtlasProvider {
   id: string;

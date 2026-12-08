@@ -9,7 +9,7 @@ import { exportSchem } from "@/engine/exporters/schemExporter";
 import { exportStructureNbt } from "@/engine/exporters/structureNbtExporter";
 import { getExamplePreset } from "@/engine/presets/exampleTowns";
 import { solveTown } from "@/engine/solver/solveTown";
-import { ExporterContext } from "@/engine/types";
+import { ExporterContext } from "@/engine/core/types";
 
 function decodeVarInts(bytes: Uint8Array, expectedCount: number): number[] {
   const out: number[] = [];

@@ -1,10 +1,4 @@
-import {
-  MacroGridAnalysis,
-  StylePack,
-  StylePaletteVariant,
-  TownDocument,
-  VoxelGridBuilderLike,
-} from "@/engine/types";
+import { MacroGridAnalysis, StylePack, StylePaletteVariant, TownDocument, VoxelGridBuilderLike } from "@/engine/core/types";
 import { medievalStylePack } from "@/engine/styles/medieval/medievalStyle";
 
 export const GOTHIC_EURO_PALETTES: StylePaletteVariant[] = [

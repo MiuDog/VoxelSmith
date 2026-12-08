@@ -24,30 +24,8 @@ import {
   importStructurePackFile,
 } from "@/engine/structures/structureRegistry";
 import { getStylePack } from "@/engine/styles/styleRegistry";
-import {
-  BakeResult,
-  BakeStage,
-  CameraNavMode,
-  CameraProjection,
-  CoreBrushType,
-  EditorOperation,
-  Facing,
-  HistoryEntry,
-  LayerVisibility,
-  MacroCell,
-  MacroGridAnalysis,
-  MeshData,
-  MinecraftVersion,
-  RoofStyle,
-  SeasonMode,
-  SemanticFace,
-  StructurePackBundle,
-  StyleBrushSettings,
-  TownDocument,
-  ViewportCursorInfo,
-  ViewportShading,
-  VoxelGrid,
-} from "@/engine/types";
+import { BakeResult, BakeStage, CoreBrushType, Facing, HistoryEntry, LayerVisibility, MacroCell, MacroGridAnalysis, MeshData, MinecraftVersion, RoofStyle, SeasonMode, SemanticFace, StructurePackBundle, TownDocument, VoxelGrid } from "@/engine/core/types";
+import { CameraNavMode, CameraProjection, EditorOperation, StyleBrushSettings, ViewportCursorInfo, ViewportShading } from "@/shared/types/editor";
 import { EngineWorkerClient } from "@/workers/workerClient";
 
 export type SaveStatus = "idle" | "updating" | "refining" | "saved";

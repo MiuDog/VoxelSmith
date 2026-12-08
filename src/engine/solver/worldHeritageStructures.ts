@@ -1,4 +1,4 @@
-import { CellRotation, MacroCell, SemanticFace, SemanticRole } from "@/engine/types";
+import { CellRotation, MacroCell, SemanticFace, SemanticRole } from "@/engine/core/types";
 import { BlueprintWriter, rotateLocalXZ } from "./extendedStructures";
 
 export const WORLD_HERITAGE_STRUCTURE_TYPES = new Set<string>([
